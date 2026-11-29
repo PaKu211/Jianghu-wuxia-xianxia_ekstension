@@ -1,0 +1,11 @@
+# Corrupted Den (0.60.6-alpha.1)
+
+New explicitly activated `corrupted-den-investigation-v1` policy, linked to the verified `firstWave.denOffer` receipt. No changes to previous catalogs or authored map. Canonical event `nq_bt_den` and objective `follow_the_refugees` require reaching and understanding the source; the policy additionally requires an actual living return and explicit report. `qw_bt_alphas_plea` becomes eligible only after a verified report and a later legitimate time-advancing action. Alpha encounter and Cleansing remain unimplemented.
+
+## Player flow (spoiler-free)
+
+Enable the policy, accept or decline; begin at Eastern Approach, physically move to Outpost Clearing, choose three careful (12 ticks, 2/4/6 HP) or pressing (6 ticks, 5/10/15 HP) stages, then physically move back and report (1 tick). 64-tick overall deadline. Time and HP are engine balancing. No compulsory combat. The source's unmapped forest interior is represented as a depth overlay anchored at the outpost, not another authored area; Ancient Den is a different location. Existing party can accompany ordinary movement, but independent expedition-team AI is not simulated. The overlay records observations and exposure, not global ecological mutations, samples or inventory. No automatic loot, money, relationships or faction changes. Withdrawal, route departure, defeat and expiry retain partial observations and resource costs but no completion or next lead. No automatic retry; rewind/fork/import an earlier save. Creator edits can assist, never fabricate historical evidence.
+
+## Information boundary
+
+Journal and engine narrator projection map only committed evidence IDs in the active branch to their text. No raw authored beats/private text, future options or causal proof are sent before discovery. Den event summaries are neutral and narrator ignores raw Den history text in favor of ledger evidence. With a tight context budget, the latest observed fact is prioritized when it fits; the journal is authoritative. Existing public world lore may mention general divine qi or seals, not the Den's causal findings. Arbitrary roleplay text, external host prompt injection, live model hallucination, and third-party lorebooks are outside the local engine guarantee. Raw engine code is not a secret store; owner source and Evidence are development artifacts, not player lore.

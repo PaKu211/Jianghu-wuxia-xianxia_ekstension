@@ -1,0 +1,10 @@
+/** Usage: node scripts/benchmark_g103i_patch.mjs /path/to/predecessor/jianghu-engine */
+import assert from 'node:assert/strict';import {pathToFileURL} from 'node:url';import {resolve} from 'node:path';import {performance} from 'node:perf_hooks';import {changes} from '../src/core/state-patch.js';import {canonical,clone,hashObject} from '../src/core/crypto.js';
+const old=(await import(pathToFileURL(resolve(process.argv[2],'src/core/state-patch.js')).href)).changes;
+// Synthetic bounded ledgers: existing contacts, a few changed rows, arrays and atomic branches.
+const base={actors:{pc:{hp:100,qi:80},npc:{hp:30}},logicalTick:0,sourceSystems:{skills:['Alchemy','Sword Art'],xp:10},worldLife:{actors:['NPC A','NPC B']},npcRelationships:{trust:2},wallets:{pc:{spirit_stones:100}},economyLedger:{entries:Array.from({length:64},(_,i)=>({id:`purchase-${i}`,amount:i%15+1,tick:i}))},npcMemory:{contacts:Object.fromEntries(Array.from({length:64},(_,i)=>[`npc-${i}`,{visits:i,history:[i, i+1],area:'Market Square'}]))}};
+const pairs=Array.from({length:256},(_,i)=>{const next=clone(base);next.logicalTick=i+1;next.actors.pc.qi=i%100;next.npcMemory.contacts[`npc-${i%64}`].visits++;if(i%3===0)next.sourceSystems.xp++;if(i%5===0)next.economyLedger.entries.pop();if(i%7===0)delete next.wallets.pc.spirit_stones;return [base,next];});
+for(const [a,b] of pairs)assert.equal(canonical(changes(a,b)),canonical(old(a,b)));
+function run(fn){const start=performance.now();let count=0;for(let rep=0;rep<5;rep++)for(const [a,b] of pairs)count+=fn(a,b).length;return {ms:performance.now()-start,count};}
+run(old);run(changes);const samples=[];for(let i=0;i<5;i++){const a=i%2?run(changes):run(old),b=i%2?run(old):run(changes);samples.push(i%2?{old:b,current:a}:{old:a,current:b});}
+const median=values=>values.sort((a,b)=>a-b)[Math.floor(values.length/2)];console.log(JSON.stringify({pairs:pairs.length,patchesPerSample:samples[0].old.count,oldMedianMs:median(samples.map(x=>x.old.ms)),currentMedianMs:median(samples.map(x=>x.current.ms)),samples,outputHash:await hashObject(pairs.map(([a,b])=>changes(a,b)))},null,2));

@@ -1,0 +1,15 @@
+Jianghu Engine 0.59.4-alpha.1 (development alpha)
+Back up your host extension directory and export campaign saves before replacing.
+Install only the MAIN_EXTENSION archive in the host's third-party extension directory.
+Main source and evidence are owner-only; public lorebooks unchanged.
+
+Creator Tools > NPC combat/party systems > NPC livelihood: enable peer market,
+then peer agreements. Requires two eligible local custom party workers. Propose one
+pill, then ask both NPCs to decide or cancel. Settlement uses actual paid stock.
+Creator Tools > World Director: enable authored events, then source investigation.
+Return to the source venue after reading a report, or ask a met contact with
+recorded local attendance. Neither action proves the whole story. With reviewed
+story offers and causal follow-ups active, a matching checked report can continue
+a retained completed news review. No extra payouts or automatic model requests.
+Do not downgrade a save containing new events; restore the pre-upgrade backup.
+Native hosts and live providers require independent acceptance.

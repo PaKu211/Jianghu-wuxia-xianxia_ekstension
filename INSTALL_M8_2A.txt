@@ -1,0 +1,4 @@
+Jianghu Engine MAIN 0.23.0-alpha.27 — M8.2A local candidate
+Back up chat/campaign exports and replace the old extension folder (do not merge). Reload host. Use disposable chats first; native host/provider acceptance remains pending. Source ZIP contains private lore, not for public installation.
+RPG actions: attach canon story only on genesis, allocate/train/learn as before. Two additional learned techniques can use Cast selected combat ability. Recovery pills require owned source stock and missing HP/Qi. Equip Iron Practice Sword or Plum Blossom Sword before using explicit equipped source sword attack. All are manual actions; no automatic AI changes. Existing ATTACK, starter inventory, and cost-only activation remain unchanged.
+New saves with sourceConsumables are forward-only; keep pre-upgrade backups before returning to old extension. See INSTALL_M8_1.txt in source for previous UI guidance.

@@ -1,0 +1,2 @@
+Jianghu Engine 0.59.8-alpha.1 — development alpha
+Back up the previous extension and campaign. Install the MAIN_EXTENSION archive, not the owner-only source or evidence. Replace the jianghu-engine folder in the supported host extension directory. Enable World Expeditions, NPC Network and Expanded Authored Quests, then prepare Poison Antidote Emergency. Select it in Creator Tools > World Director and use Supervised antidote case. Existing roleplay attestations remain available. Restore a pre-upgrade save to downgrade.

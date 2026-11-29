@@ -1,0 +1,4 @@
+Jianghu Engine 0.57.2-alpha.1 — development alpha
+Back up your campaign; replace the prior extension directory with this one and reload the host.
+Creator Tools > Persistent NPC goals & motivation > Enable social & area awareness (after social intelligence).
+Manual goals remain available. Backups from before opt-in are suitable for rollback; new states are not guaranteed to downgrade.

@@ -1,0 +1,1 @@
+export const REALMS = ['Uncultivated','Qi Condensation','Foundation Establishment','Core Formation','Nascent Soul','Spirit Severing','Dao Seeking','Earth Immortal','Celestial Foundation','Saint Transformation','Heaven Immortal','Ascendant','True Immortal'];

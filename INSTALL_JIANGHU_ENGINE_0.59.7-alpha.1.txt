@@ -1,0 +1,12 @@
+Jianghu Engine 0.59.7-alpha.1 (development alpha)
+Back up extension and campaign saves before replacing. Install only MAIN_EXTENSION
+in the host third-party extension directory; source/evidence are owner-only.
+Enable World Expeditions, NPC Network and expanded authored quests (guided setup).
+Prepare Spirit Vein Divine Stone by meeting Gwang-Dol and surveying Mining Shaft.
+Select the quest in Creator Tools > World Director and use Sealed mineral sample.
+Consult, record a decision, optionally deliver the one sealed sample to the named
+contact or return it to Gwang-Dol. Black-market route records a plan only.
+No sale, payment, loose stone, exposure, transformation or faction-wide outcome.
+Existing roleplay attestation and Creator Tools are retained; new events cannot
+be replayed by older extensions. Restore the backup to downgrade.
+Native SillyTavern/TauriTavern, live model and human playtesting are separate gates.

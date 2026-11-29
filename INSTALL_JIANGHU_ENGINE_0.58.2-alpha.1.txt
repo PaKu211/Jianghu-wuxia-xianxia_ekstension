@@ -1,0 +1,3 @@
+Jianghu Engine 0.58.2-alpha.1 - authored openings and local news pilot
+Back up the campaign and installed extension. Extract MAIN_EXTENSION into the host extension directory; manifest.json must be directly inside jianghu-engine. Restart/reload the host. See README for ST/TT paths.
+Creator Tools > World Director > Enable authored events. Separate branch opt-in. Observe at the designated venue, dismiss, or ignore. Public reports travel through up to two existing same-realm expedition links; no automatic quest, reward, NPC mutation, or forced scene. Pause prevents new openings, not elapsed time or existing receipts. Save V1/V2 formats unchanged. Restore a pre-opt-in backup to downgrade. Native hosts/live providers not directly tested.

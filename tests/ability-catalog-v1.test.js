@@ -1,0 +1,176 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {execFileSync} from 'node:child_process';
+import {initialState,murim} from '../src/core/rulesets.js';
+import {canonical,clone} from '../src/core/crypto.js';
+import {REGISTRY,SOURCE_SHA256} from '../src/source-systems/data/public-registry.js';
+import {MAX_TRAINING_SESSIONS} from '../src/source-systems/training.js';
+import {CURRENT_COMBAT_ABILITIES} from '../src/source-systems/combat-effects.js';
+import {POWER_FORMAT} from '../src/source-systems/combat-power.js';
+import {ABILITY_CATALOG,ITEM_CATALOG,ABILITY_EFFECTS,NEW_ABILITY_NAMES,LEGACY_ABILITY_NAMES,dryRunCatalogAbility,implementationCoverage,previewAbilityEffect,applyAbilityEffect,assertAbilityEffects,advanceAbilityEffects,absorbAbilityDefense,abilityMovementBlocked,abilityQiBlocked,abilityCombatModifiers,abilityEffectOptions,abilityEffectsView} from '../src/source-systems/ability-catalog.js';
+
+const source=JSON.parse(readFileSync(new URL('../worldpack/New World.json',import.meta.url),'utf8'));
+const command=(kind,payload={})=>({kind,payload,actorId:'pc_001',origin:'manual-ui'});
+// Unit-only prerequisite stress fixture. This deliberately is not represented
+// as a naturally earned campaign or used as proof of acquisition reachability.
+async function fixture(){
+ const s=await initialState();s.revision=100;s.logicalTick=10000;
+ s.actors.pc_001.qi=1000;s.actors.pc_001.maxQi=1000;s.actors.pc_001.hp=50;
+ s.actors.npc_001={...s.actors.npc_001,locationId:s.actors.pc_001.locationId,areaId:s.actors.pc_001.areaId,hp:1000,maxHp:1000,qi:1000,maxQi:1000,realmId:s.actors.pc_001.realmId};
+ s.sourceSystems={format:'jianghu-main-source-v4',storyStart:'Hearth and Home',selectedTraits:[],selectedSkills:Object.keys(REGISTRY.skills),inventory:{},equipped:{},learnedAbilities:[...NEW_ABILITY_NAMES],lastUsed:{},attributeAllocation:Object.fromEntries(REGISTRY.settings.attributeNames.map(n=>[n,40])),progression:{attributeIncreases:{}},training:Object.fromEntries(Object.keys(REGISTRY.skills).map(n=>[n,{sessions:MAX_TRAINING_SESSIONS,lastTick:s.logicalTick}]))};
+ s.sourcePower={format:POWER_FORMAT,sourceHash:SOURCE_SHA256};
+ return s;
+}
+function act(state,kind,payload={},face=20){
+ const draft=clone(state),c=command(kind,payload),gate=previewAbilityEffect(draft,c);
+ const summary=applyAbilityEffect(draft,c,gate,{face},murim);draft.revision++;
+ advanceAbilityEffects(state,draft);assertAbilityEffects(draft);
+ return {state:draft,summary,gate};
+}
+async function enabled(){return act(await fixture(),'ABILITY_EFFECTS_ENABLE').state;}
+function payload(name,targetId='npc_001'){return ABILITY_EFFECTS[name].target==='self'?{name}:{name,targetId};}
+function deny(s,c,code){const before=canonical(s);assert.throws(()=>previewAbilityEffect(s,c),new RegExp(code));assert.equal(canonical(s),before);}
+
+test('AC1-01 all 632 requirements and 311 item bonus records match independent raw source',()=>{
+ assert.equal(Object.keys(ABILITY_CATALOG).length,632);assert.equal(Object.keys(ITEM_CATALOG).length,311);
+ assert.deepEqual(Object.keys(ABILITY_CATALOG),Object.keys(source.abilities).sort());
+ assert.deepEqual(Object.keys(ITEM_CATALOG),Object.keys(source.itemTypes).sort());
+ for(const [name,a] of Object.entries(source.abilities)){
+  const compiled=ABILITY_CATALOG[name];assert.equal(compiled.bonus,a.bonus,name);assert.equal(compiled.cooldown,a.cooldown,name);assert.deepEqual(compiled.requirements,a.requirements,name);assert.ok(Object.isFrozen(compiled));assert.ok(Object.isFrozen(compiled.requirements));
+ }
+ let bonuses=0;for(const [name,x] of Object.entries(source.itemTypes)){assert.deepEqual(ITEM_CATALOG[name].bonuses,x.bonuses,name);bonuses+=x.bonuses.length;assert.ok(Object.isFrozen(ITEM_CATALOG[name].bonuses));}
+ assert.equal(bonuses,307);assert.deepEqual(LEGACY_ABILITY_NAMES,CURRENT_COMBAT_ABILITIES);assert.equal(LEGACY_ABILITY_NAMES.length,17);assert.equal(NEW_ABILITY_NAMES.length,32);
+});
+
+test('AC1-02 catalog compilation stays lazy on kernel import and never interprets arbitrary names',()=>{
+ const code="const {REGISTRY}=await import('./src/source-systems/data/public-registry.js');await import('./src/source-systems/ability-catalog.js');console.log(JSON.stringify(['traits','gameModes','premadeCharacters','traitCategories'].map(k=>typeof Object.getOwnPropertyDescriptor(REGISTRY,k).get==='function')));";
+ assert.deepEqual(JSON.parse(execFileSync(process.execPath,['--input-type=module','-e',code],{cwd:new URL('..',import.meta.url),encoding:'utf8'})),[true,true,true,true]);
+ for(const name of ['__proto__','constructor','not-a-source-ability'])assert.equal(dryRunCatalogAbility(null,name).code,'UNKNOWN_ABILITY');
+});
+
+test('AC1-03 every catalog ability has independent resource totals and exact cooldown boundaries',()=>{
+ const base={logicalTick:1000,characterLevel:200,attributes:Object.fromEntries(source.attributeSettings.attributeNames.map(n=>[n,100])),skills:Object.fromEntries(Object.keys(source.skills).map(n=>[n,100])),traits:Object.keys(source.traits),resources:{Qi:10000,Vitality:10000,Willpower:10000,'Meditation Depth':5},learnedAbilities:Object.keys(source.abilities),lastUsed:{}};
+ let nonQi=0;
+ for(const [name,a] of Object.entries(source.abilities)){
+  const before=canonical(base),result=dryRunCatalogAbility(base,name);assert.equal(result.ok,true,`${name}: ${result.code}`);
+  const costs={};for(const r of a.requirements)if(r.type==='resource')costs[r.variable]=(costs[r.variable]??0)+r.amount;
+  assert.deepEqual(result.costs,costs,name);assert.equal(canonical(base),before);
+  if(Object.keys(costs).some(k=>k!=='Qi'))nonQi++;
+  if(a.cooldown>0){const p={...base,lastUsed:{[name]:1000}};assert.equal(dryRunCatalogAbility(p,name,{tick:1000+a.cooldown-1}).code,'ABILITY_COOLDOWN',name);assert.equal(dryRunCatalogAbility(p,name,{tick:1000+a.cooldown}).ok,true,name);}
+ }
+ assert.equal(nonQi,46);
+ const unavailable=clone(base);delete unavailable.resources.Willpower;
+ assert.equal(dryRunCatalogAbility(unavailable,'Iron Will Stance').code,'ABILITY_REQUIREMENT_UNMET');
+});
+
+test('AC1-04 coverage separates catalog, prerequisite, concrete component, and full narrative semantics',()=>{
+ const c=implementationCoverage();assert.deepEqual(c.counts,{abilities:632,items:311,legacyAbilityComponents:17,newAbilityComponents:32,unsupportedAbilityEffects:583,itemBonusEntries:307,legacyConsumables:3});
+ assert.equal(c.abilities.filter(a=>a.fullSourceEffect).length,0);assert.equal(c.items.filter(a=>a.fullSourceEffect).length,0);
+ assert.equal(c.abilities.find(a=>a.name==='Architecture - Fortress Doctrine').effectRoute,'unsupported');
+ assert.equal(ITEM_CATALOG['Beast Healing Pill'].legacyConsumable,false);assert.equal(ITEM_CATALOG['Meditation Cushion'].legacyConsumable,false);
+ assert.equal(c.abilities.find(a=>a.name==='Fist Art - Celestial Hammer Strike').omissions.includes('No crater creation or area damage'),true);
+ assert.equal(JSON.stringify(c).includes('hiddenInfo'),false);
+});
+
+test('AC1-05 explicit opt-in is one-time and grants no resources, skills, or inventory',async()=>{
+ const s=await fixture(),before=clone(s),x=act(s,'ABILITY_EFFECTS_ENABLE').state;
+ assert.deepEqual(s,before);assert.equal(x.logicalTick,s.logicalTick);assert.deepEqual(x.actors,s.actors);assert.deepEqual(x.sourceSystems,s.sourceSystems);
+ assert.equal(x.abilityEffects.uses,0);assert.deepEqual(x.abilityEffects.active,{});
+ deny(x,command('ABILITY_EFFECTS_ENABLE'),'ABILITY_EFFECTS_ALREADY_ENABLED');
+ deny(s,command('ABILITY_EXECUTE',{name:'Bruise-Fading Breath'}),'ABILITY_EFFECTS_NOT_ENABLED');
+});
+
+test('AC1-06 each of 32 curated names has an executable state component and pays source costs',async()=>{
+ for(const name of NEW_ABILITY_NAMES){
+  const s=await enabled(),p=payload(name),r=act(s,'ABILITY_EXECUTE',p),a=source.abilities[name],e=ABILITY_EFFECTS[name];
+  const qiCost=a.requirements.filter(q=>q.type==='resource'&&q.variable==='Qi').reduce((n,q)=>n+q.amount,0);
+  assert.equal(r.state.actors.pc_001.qi,s.actors.pc_001.qi-qiCost,name);
+  assert.equal(r.state.logicalTick,s.logicalTick+1,name);assert.equal(r.state.sourceSystems.lastUsed[name],r.state.logicalTick,name);
+  assert.equal(r.state.abilityEffects.uses,1,name);assert.deepEqual(r.state.sourceSystems.inventory,s.sourceSystems.inventory,name);
+  if(e.kind==='restore'){const id=e.target==='self'?'pc_001':'npc_001';assert.ok(r.state.actors[id].hp>s.actors[id].hp||r.state.actors[id].meridianIntegrity>s.actors[id].meridianIntegrity,name);}
+  else if(e.kind==='strike')assert.ok(r.state.actors.npc_001.hp<s.actors.npc_001.hp,name);
+  else assert.equal(Object.values(r.state.abilityEffects.active)[0].name,name);
+ }
+});
+
+test('AC1-07 unsupported effect, wrong origin/target, unknown fields, distance, ownership, funds fail without mutation',async()=>{
+ const s=await enabled();deny(s,command('ABILITY_EXECUTE',{name:'Architecture - Fortress Doctrine'}),'ABILITY_EFFECT_UNSUPPORTED');
+ deny(s,{...command('ABILITY_EXECUTE',{name:'Bruise-Fading Breath'}),actorId:'npc_001'},'ABILITY_PLAYER_REQUIRED');
+ deny(s,command('ABILITY_EXECUTE',{name:'Bone-Cracking Fist',targetId:'pc_001'}),'INVALID_TARGET');
+ deny(s,command('ABILITY_EXECUTE',{name:'Bone-Cracking Fist',targetId:'__proto__'}),'INVALID_TARGET');
+ deny(s,command('ABILITY_EXECUTE',{name:'Bruise-Fading Breath',amount:99999}),'ABILITY_PAYLOAD_INVALID');
+ const far=clone(s);far.actors.npc_001.areaId='not-local';deny(far,command('ABILITY_EXECUTE',payload('Bone-Cracking Fist')),'OUT_OF_RANGE');
+ const unlearned=clone(s);unlearned.sourceSystems.learnedAbilities=[];deny(unlearned,command('ABILITY_EXECUTE',{name:'Bruise-Fading Breath'}),'ABILITY_NOT_LEARNED');
+ const poor=clone(s);poor.actors.pc_001.qi=0;deny(poor,command('ABILITY_EXECUTE',{name:'Bruise-Fading Breath'}),'ABILITY_REQUIREMENT_UNMET');
+});
+
+test('AC1-08 altered gate or missing random roll cannot spend resources or create a receipt',async()=>{
+ const s=await enabled(),c=command('ABILITY_EXECUTE',payload('Bone-Cracking Fist')),gate=previewAbilityEffect(s,c),before=canonical(s);
+ assert.throws(()=>applyAbilityEffect(s,c,{...gate,costs:{Qi:0}},{face:20},murim),/ABILITY_GATE_MISMATCH/);assert.equal(canonical(s),before);
+ assert.throws(()=>applyAbilityEffect(s,c,gate,null,murim),/ABILITY_ROLL_REQUIRED/);assert.equal(canonical(s),before);
+});
+
+test('AC1-09 misses spend actual source costs; stronger realm cannot be defeated or bound',async()=>{
+ const s=await enabled();s.actors.npc_001.defenseRating=1000;
+ const miss=act(s,'ABILITY_EXECUTE',payload('Bone-Cracking Fist'));assert.match(miss.summary,/missed/);assert.equal(miss.state.actors.npc_001.hp,s.actors.npc_001.hp);assert.ok(miss.state.actors.pc_001.qi<s.actors.pc_001.qi);
+ const high=await enabled();high.actors.npc_001.realmId='Core Formation';
+ assert.equal(act(high,'ABILITY_EXECUTE',payload('Bone-Cracking Fist')).state.actors.npc_001.hp,high.actors.npc_001.hp);
+ const one=await enabled();one.actors.npc_001.realmId='Foundation Establishment';one.actors.npc_001.hp=1;
+ assert.equal(act(one,'ABILITY_EXECUTE',payload("Legend's Fist")).state.actors.npc_001.hp,1);
+ assert.equal(act(one,'ABILITY_EXECUTE',payload('Root Binding')).state.abilityEffects.active.bind,undefined);
+});
+
+test('AC1-10 layer consumption, expiry boundary, halve semantics, and immobilization are concrete',async()=>{
+ let s=act(await enabled(),'ABILITY_EXECUTE',{name:'Blade Qi Armor'}).state;const cast=s.logicalTick;
+ assert.deepEqual(absorbAbilityDefense(s,'pc_001',13,cast+1),{damage:3,absorbed:10,reduced:0});assert.equal(s.abilityEffects.active.ward.hitsRemaining,2);
+ assert.deepEqual(absorbAbilityDefense(s,'pc_001',0,cast+1),{damage:0,absorbed:0,reduced:0});assert.equal(s.abilityEffects.active.ward.hitsRemaining,2);
+ absorbAbilityDefense(s,'pc_001',13,cast+2);absorbAbilityDefense(s,'pc_001',13,cast+3);assert.equal(s.abilityEffects.active.ward,undefined);
+ s=act(await enabled(),'ABILITY_EXECUTE',{name:'Iron Bell Stance'}).state;assert.equal(abilityMovementBlocked(s,'pc_001'),true);assert.equal(absorbAbilityDefense(s,'pc_001',9,s.logicalTick+1).damage,5);assert.equal(abilityMovementBlocked(s,'pc_001'),false);
+ s=act(await enabled(),'ABILITY_EXECUTE',{name:'Wind Barrier'}).state;const expires=s.abilityEffects.active.ward.expiresAt;
+ const boundary=clone(s);assert.equal(absorbAbilityDefense(boundary,'pc_001',22,expires).damage,1);
+ assert.equal(absorbAbilityDefense(s,'pc_001',22,expires+1).damage,22);
+ const ended=clone(s);ended.logicalTick=expires;advanceAbilityEffects(s,ended);assert.deepEqual(ended.abilityEffects.active,{});assertAbilityEffects(ended);
+});
+
+test('AC1-11 bounded drain advances only elapsed source ticks, never resets or compounds on refresh',async()=>{
+ const s=act(await enabled(),'ABILITY_EXECUTE',payload('Root Binding')).state,after=clone(s);
+ after.logicalTick+=100;advanceAbilityEffects(s,after);assert.equal(after.actors.npc_001.qi,s.actors.npc_001.qi-6);assert.equal(after.abilityEffects.active.bind,undefined);
+ const refreshed=clone(after);advanceAbilityEffects(after,refreshed);assert.equal(refreshed.actors.npc_001.qi,after.actors.npc_001.qi);assertAbilityEffects(after);
+});
+
+test('AC1-12 status suppression expires and realm protection is retained',async()=>{
+ let s=act(await enabled(),'ABILITY_EXECUTE',payload('Soul Chain Bind')).state;
+ assert.equal(abilityQiBlocked(s,'npc_001'),true);assert.equal(abilityQiBlocked(s,'npc_001',true),false);assert.equal(abilityQiBlocked(s,'pc_001'),false);
+ const end=clone(s);end.logicalTick=s.abilityEffects.active.silence.expiresAt;advanceAbilityEffects(s,end);assert.equal(abilityQiBlocked(end,'npc_001'),false);
+ s=act(await enabled(),'ABILITY_EXECUTE',payload('Sealing Formation Bind')).state;assert.equal(abilityQiBlocked(s,'npc_001',true),true);
+ s=act(await enabled(),'ABILITY_EXECUTE',payload('Deep Sea Fist - Pressure Crusher')).state;
+ assert.deepEqual(abilityCombatModifiers(s,'npc_001','pc_001'),{hit:-2,defense:0});
+});
+
+test('AC1-13 restoration is capped, cannot revive, and no-op restoration refuses payment',async()=>{
+ const s=await enabled();s.actors.pc_001.hp=s.actors.pc_001.maxHp-2;
+ const out=act(s,'ABILITY_EXECUTE',{name:'Bruise-Fading Breath'}).state;assert.equal(out.actors.pc_001.hp,out.actors.pc_001.maxHp);
+ const full=await enabled();full.actors.pc_001.hp=full.actors.pc_001.maxHp;deny(full,command('ABILITY_EXECUTE',{name:'Bruise-Fading Breath'}),'ABILITY_RESTORE_AT_CAP');
+ const dead=await enabled();dead.actors.npc_001.hp=0;dead.actors.npc_001.alive=false;deny(dead,command('ABILITY_EXECUTE',payload('Divine Qi - Healing Radiance')),'INVALID_TARGET');
+});
+
+test('AC1-14 forged ledger state is rejected; death removes every temporary component',async()=>{
+ const s=act(await enabled(),'ABILITY_EXECUTE',{name:'Wind Barrier'}).state;
+ for(const mutate of [x=>x.abilityEffects.active.ward.expiresAt++,x=>x.abilityEffects.active.ward.hitsRemaining=999,x=>x.abilityEffects.active.ward.name='Qi Ward',x=>x.abilityEffects.active.ward.targetId='npc_001',x=>x.abilityEffects.policy='unversioned']){const bad=clone(s);mutate(bad);assert.throws(()=>assertAbilityEffects(bad),/ABILITY_EFFECTS_STATE_INVALID/);}
+ const dead=clone(s);dead.actors.pc_001.hp=0;dead.actors.pc_001.alive=false;advanceAbilityEffects(s,dead);assert.deepEqual(dead.abilityEffects.active,{});assertAbilityEffects(dead);
+});
+
+test('AC1-15 UI options and coverage views remain pure and disclose omitted semantics',async()=>{
+ const s=await enabled(),before=canonical(s),opts=abilityEffectOptions(s),view=abilityEffectsView(s);
+ assert.equal(opts.length,32);assert.equal(view.enabled,true);assert.equal(view.uses,0);assert.ok(opts.every(x=>x.scope&&x.limits.length));assert.equal(canonical(s),before);
+ const learned=clone(s);learned.sourceSystems.learnedAbilities=['Bruise-Fading Breath'];assert.deepEqual(abilityEffectOptions(learned).map(x=>x.name),['Bruise-Fading Breath']);
+});
+
+test('AC1-16 reviewed V3 execution is bounded; enable, V2, and mixed manual markers stay denied',async()=>{
+ const s=await enabled(),manual=command('ABILITY_EXECUTE',{name:'Bruise-Fading Breath'});
+ const reviewed={...manual,origin:'gm-reviewed',gmSchema:3};assert.equal(previewAbilityEffect(s,reviewed).kind,'ABILITY_EXECUTE');
+ deny(s,{...reviewed,gmSchema:2},'ABILITY_PLAYER_REQUIRED');
+ deny(s,{...manual,gmSchema:3},'ABILITY_PLAYER_REQUIRED');
+ deny(s,{...command('ABILITY_EFFECTS_ENABLE'),origin:'gm-reviewed',gmSchema:3},'ABILITY_PLAYER_REQUIRED');
+});

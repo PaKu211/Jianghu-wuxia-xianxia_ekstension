@@ -1,0 +1,10 @@
+import assert from 'node:assert/strict';import {resolve} from 'node:path';import {pathToFileURL} from 'node:url';import {CampaignRepository,MemoryStorage} from '../src/core/repository.js';import {parseExplicitPlayerAction,stageGMProposal,approveGMProposal} from '../src/ai/gm-orchestrator.js';import {command,setup,ice,targetId,hitId} from './typed_fixture.mjs';
+const old=await import(pathToFileURL(resolve(process.argv[2],'src/core/repository.js')).href);
+for(const mode of ['plain','social','world-source','active-frost']){
+ const prior=new old.CampaignRepository(new old.MemoryStorage());let s=mode==='active-frost'?await setup(prior,`upgrade34-${mode}`):(await prior.create({campaignId:`upgrade34-${mode}`})).state;
+ async function go(k,p={},id){const r=await prior.dispatch(command(s,k,p,id));assert.ok(r.ok,r.code);s=r.nextState;}
+ if(mode==='social'){await go('MEET_NPC',{name:'Ferry Captain Yoon'});await go('SOCIAL_APPROACH',{name:'Ferry Captain Yoon',topic:'greeting'});}
+ if(mode==='world-source'){await go('SOURCE_ATTACH',{storyStart:'Fish and Fire',traits:[],skills:['Sword Art','Qi Circulation']});await go('WORLD_LIFE_ENABLE');await go('SOURCE_TRACK_QUEST',{questId:"The River's Warning"});await go('MEET_NPC',{name:'Ferry Captain Yoon'});await go('SOCIAL_APPROACH',{name:'Ferry Captain Yoon',topic:'local_guidance'});}
+ if(mode==='active-frost')await go('COMBAT_CAST',{name:ice,targetId},await hitId(s));
+ const h=await prior.read();for(const format of ['v1','v2']){const repo=new CampaignRepository(new MemoryStorage()),n=await repo.importBundle(await prior.exportBundle('branch-main',{format}));assert.equal(n.stateHash,h.stateHash);assert.equal((await repo.verifyReplay()).stateHash,h.stateHash);const p=await stageGMProposal(n.state,parseExplicitPlayerAction('pergi ke Spirit Herb Market',n.state));assert.ok(p.ok,p.code);const r=await approveGMProposal(repo,p);assert.equal((await repo.verifyReplay()).stateHash,r.stateHash);console.log(`PASS alpha.33 ${mode} ${format} hash ${h.stateHash}; new travel + replay`);}
+}

@@ -1,0 +1,10 @@
+import type {GMProposal} from '../../src/ai/gm-contracts.js';
+import type {CreatorPayloads,VerifiedCreatorCommand} from '../../src/creator/creator-tools.js';
+const a:GMProposal={version:4,kind:'CREATOR_CONFIG',payload:{agentMode:'auto'}};
+const b:GMProposal={version:4,kind:'CREATOR_CURRENCY',payload:{currency:'spirit_stones',operation:'multiply',amount:10}};
+const c:CreatorPayloads['CREATOR_RESOURCE']={resource:'realm',operation:'set',amount:1};
+const d:CreatorPayloads['CREATOR_ITEM']={itemId:'Pill',operation:'add',quantity:'10'};
+const e:CreatorPayloads['CREATOR_DEFINE_ITEM']={itemId:'Sword',description:'',slot:'weapon',bonuses:[{type:'script',variable:'hp',value:10}],quantity:1};
+const f:VerifiedCreatorCommand={actorId:'pc_001',origin:'manual-ui',kind:'CREATOR_RESOURCE',payload:{currency:'spirit_stones',operation:'set',amount:5}};
+const g:GMProposal={version:4,kind:'CREATOR_RESTORE',payload:{grant:100}};
+const h:GMProposal={version:4,kind:'CREATOR_CURRENCY',payload:{currency:'spirit_stones',operation:'add',amount:true}};

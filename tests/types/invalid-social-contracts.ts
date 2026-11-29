@@ -1,0 +1,11 @@
+import {applyRelationship,relationshipView} from '../../src/world/relationships.js';
+import {recordSocialApproach} from '../../src/world/social-consequences.js';
+import {recordPublicReport} from '../../src/world/npc-intelligence.js';
+import {formatWorldPulse} from '../../src/world/living-world.js';
+import type {SocialState,WorldCommand,RelationshipContact} from '../../src/world/social-contracts.js';
+declare const s:SocialState,c:WorldCommand,g:RelationshipContact;
+applyRelationship(s,c,{...g,kept:'1'});
+relationshipView({logicalTick:'0'});
+recordSocialApproach(s,{name:'NPC',role:'Merchant'},'bribe',1);
+recordPublicReport(s,'NPC','pulse-8-n','9');
+formatWorldPulse({id:'x',tick:1,kind:'SECRET',regionId:'r',locationId:'l',areaId:'a',name:'NPC'});

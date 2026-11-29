@@ -1,0 +1,30 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Jianghu browser host smoke</title><link rel="stylesheet" href="../src/ui/style.css"><style>body{background:#0f1f24;color:#ddd;font:16px system-ui}#smoke-results{white-space:pre-wrap;position:fixed;top:0;left:0;right:0;z-index:5000;background:#293c36;font:12px monospace;padding:8px;pointer-events:none}</style><script>
+  let persisted={};const originalFetch=globalThis.fetch.bind(globalThis);
+  const context={chatMetadata:{},chatId:'smoke-local',characterId:0,characters:[{name:'Fixture',avatar:'fixture.png'}],chat:[],getRequestHeaders(){return {};},async saveMetadata(){persisted=structuredClone(this.chatMetadata);},eventTypes:{},eventSource:{on(){}}};
+  globalThis.SillyTavern={getContext:()=>({...context})};
+  globalThis.fetch=async(url,opts)=>String(url)==='/api/chats/get'?{ok:true,json:async()=>[{chat_metadata:persisted}]}:originalFetch(url,opts);
+</script></head><body><pre id="smoke-results">RUNNING</pre><script type="module">
+ import '../src/index.js';
+ const sleep=ms=>new Promise(resolve=>setTimeout(resolve,ms));
+ const check=async(fn,timeout=6000)=>{const start=Date.now();while(Date.now()-start<timeout){const value=fn();if(value)return value;await sleep(20);}throw Error('TIMEOUT')};
+ const run=async()=>{
+   await check(()=>document.getElementById('jianghu-launcher'));
+   document.getElementById('jianghu-launcher').click();
+   await check(()=>document.getElementById('jianghu-host').textContent.includes('sillytavern'));
+   document.getElementById('jh-create').click();
+   await check(()=>document.getElementById('jianghu-state').textContent.includes('Amber Brew Village') || document.getElementById('jh-diagnostics').textContent.includes('branch-main'));
+   document.getElementById('jh-map-panel').open=true;
+   await check(()=>document.querySelectorAll('.jh-atlas-location').length>20);
+   const before=document.getElementById('jianghu-state').textContent;
+   const button=await check(()=>[...document.querySelectorAll('.jh-area-row button')].find(b=>b.textContent.includes('Brew House')));
+   button.click();
+   await check(()=>document.getElementById('jh-diagnostics').textContent.includes('"revision": 1'));
+   await check(()=>document.getElementById('jh-map-root').textContent.includes('Current area: Brew House'));
+   const state=document.getElementById('jianghu-state').textContent;
+   const pinCount=document.querySelectorAll('.jh-atlas-location').length;
+   if(pinCount<30)throw Error('MAP_MARKER_COUNT '+pinCount);
+   document.getElementById('smoke-results').textContent='SMOKE PASS: frontend loads; campaign creates; world map has '+pinCount+' Mortal Realm markers; internal-area move commits; UI reflects Brew House; no remote network tiles';
+   document.body.dataset.smoke='passed';
+ };
+ run().catch(e=>{document.body.dataset.smoke='failed';document.getElementById('smoke-results').textContent='SMOKE FAIL: '+(e.stack||e.message)});
+</script></body></html>

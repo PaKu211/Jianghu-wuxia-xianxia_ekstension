@@ -1,0 +1,7 @@
+Jianghu Engine 0.46.0-alpha.1 - Combat Studio
+
+Back up your campaign with Export first. Close the host and extract the MAIN_EXTENSION folder jianghu-engine into the active user extensions directory. Remove duplicate installations, restart host, enable extension, open an existing saved chat, then open Jianghu. New commands require this version and cannot be downgraded.
+
+Creator Tools > World Studio: Enable World Studio, then Enable realm combat hierarchy if needed. Create a technique with a unique lowercase slug, name, effect, amount, Qi cost and cooldown. Select a saved technique. Targeted attacks require a living combat actor in the same explicit area; choose its name in Combat target. These are actual combat actions, not safe spars. Ward protects the player against one incoming damaging hit for up to four ticks; weaken reduces hit/defense by up to 12 for four ticks. Creative definitions cost no time and do not reset cooldown or change active effect snapshots. Agent V4 definition edits respect Off / Review / Auto. Targeted GM V3 casts require review and confirmation; Auto is only for creative edits.
+
+Development alpha: see report for exact executed gates. No native host, physical device or live provider certification is implied. No model weights or credentials bundled.

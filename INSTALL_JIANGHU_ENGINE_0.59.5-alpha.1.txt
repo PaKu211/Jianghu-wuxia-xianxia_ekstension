@@ -1,0 +1,19 @@
+Jianghu Engine 0.59.5-alpha.1 (development alpha)
+Back up the host extension directory and export campaign saves before replacing.
+Install only the MAIN_EXTENSION archive in the host's third-party extension directory.
+Main source and evidence are owner-only; public lorebooks unchanged.
+Creator Tools > NPC livelihood > Peer agreements: after closing the pending offer,
+enable rolling agreement archive. The latest 32 proposals remain individually
+visible; older closed settlements are aggregated without changing ownership or
+balances. Original events remain in replay history. This opt-in is permanent.
+Creator Tools > World Director: enable procedural stories and reviewed story offers,
+then negotiated story arcs. Publish a candidate for a fresh local proposal, accept
+it, then ask both NPCs to decide. Refusal is a valid story outcome, never a forced
+trade. A matching new proposal may continue a retained refusal once.
+Authored events > Local investigation: enable source investigation and evidence
+notebook. Compare two already learned receipts for the selected event. Save/edit
+or delete assessments. Notes are included in campaign exports, not narrator prompts.
+Configuration & diagnostics: optional tone, focus, pacing, narrative latitude.
+These are session presentation settings only, with no mechanical authority.
+Do not downgrade a save containing new events; restore the pre-upgrade backup.
+Native hosts and live providers require independent acceptance.

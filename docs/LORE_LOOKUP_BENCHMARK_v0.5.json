@@ -1,0 +1,15 @@
+{
+  "benchmark": "Local Node.js 22 lookup benchmark, not provider API tokens",
+  "iterations": 400,
+  "querySetSize": 50,
+  "exactResultMismatches": 0,
+  "legacyFullScanMs": 1353.55,
+  "indexedLookupMs": 12.17,
+  "speedup": 111.2,
+  "defaultContextUnits": 240,
+  "defaultContextUsedUnits": 237,
+  "publicLoreSnippets": 2,
+  "contextIsLocal": true,
+  "apiCallsAdded": 0,
+  "tokenBudgetMetric": "ceil(UTF-8 bytes/3): conservative proxy, not provider tokenizer"
+}

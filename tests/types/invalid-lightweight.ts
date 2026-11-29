@@ -1,0 +1,11 @@
+import {projectRegion,zoomAt} from '../../src/world/map-layout.js';
+import {planAtlasLine} from '../../src/world/route-planner.js';
+import {reviewedV2} from '../../src/ai/reviewed-actions.js';
+import {cumulativeSkillXP} from '../../src/source-systems/training.js';
+import {selectPublicLore} from '../../src/world/lore-lookup.js';
+projectRegion({x:'1',y:0});
+zoomAt(1,0,0,'zoom');
+planAtlasLine({regions:[],locations:{}},'a','b');
+reviewedV2(5);
+cumulativeSkillXP('2');
+selectPublicLore({}, {maxItems:'3'});

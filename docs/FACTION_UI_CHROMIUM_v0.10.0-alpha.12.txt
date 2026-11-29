@@ -1,0 +1,3 @@
+PASS FACTION-MOCK-390: exactly-once gift, correct source NPC, 20 Spirit Stones spent, 2 support, cooldown and no JS errors
+PASS FACTION-MOCK-1280: exactly-once gift, correct source NPC, 20 Spirit Stones spent, 2 support, cooldown and no JS errors
+M3.3 FACTION UI CHROMIUM MOCK HOST PASS; not TauriTavern native acceptance

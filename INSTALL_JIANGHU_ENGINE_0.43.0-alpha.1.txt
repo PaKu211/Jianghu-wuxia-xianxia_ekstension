@@ -1,0 +1,24 @@
+Jianghu Engine 0.43.0-alpha.1 — Quest Studio development release
+
+INSTALL
+1. Export and back up your previous save before replacing this extension.
+2. Extract one jianghu-engine folder from MAIN_EXTENSION into the third-party extensions directory of SillyTavern or TauriTavern, replacing the prior extension. Reload the host.
+3. Open your campaign or create a character, then expand Creator Tools · items & cheats.
+
+QUEST STUDIO (PLAYER-AUTHORED, NONCANONICAL)
+- Open Quest Studio, enter a unique lowercase slug ID, title, description, one objective, and optional Spirit Stones reward. Choose an exact public location, trainable skill, or public NPC. Target suggestions are available.
+- Click Create sidequest, then Start sidequest. Gameplay actions after acceptance (travel, training, NPC meeting, world survey) count; actions before acceptance do not.
+- Claim reward once after all objectives are complete. Creating and accepting are free; ordinary gameplay consumes its normal costs and ticks.
+- AI may propose CREATOR_QUEST_DEFINE under existing Off/Review/Auto Creator controls. AI may NOT accept or claim rewards directly. JSON proposals can define one to three sequential objectives.
+- The engine stores evidence and rewards in the campaign journal; V1/V2 save and replay are supported. Existing source quests remain separate.
+
+LIVE AI TESTING
+- Real AI model testing requires a configured provider; this ZIP contains no LLM weights or credentials.
+- Developer source includes scripts/live_ai_acceptance.mjs, requiring JIANGHU_AI_BASE_URL and JIANGHU_AI_MODEL. Use a local llama.cpp / OpenAI-compatible endpoint or HTTPS provider; optionally set JIANGHU_AI_API_KEY.
+- See docs/QUEST_STUDIO_0_43.md for model test, limitations and detailed usage.
+
+LIMITATIONS
+- This is an alpha development build, not a stable-certified release.
+- Full provider and native-host acceptance were not performed in this build environment.
+- Canonical source quest scripts, hundreds of ability effects, and cross-realm admission are not automatically implemented by Quest Studio.
+- MAIN_SOURCE contains private world/GM data and must not be distributed as the public extension.

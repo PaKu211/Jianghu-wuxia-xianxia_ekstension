@@ -1,0 +1,4 @@
+Jianghu Engine 0.58.4-alpha.1 - development alpha
+
+Back up your campaign and old extension; extract jianghu-engine into the supported host extensions directory. manifest.json must be directly inside jianghu-engine. Reload the host. See docs/QUEST_RESOLUTION_0_58_4.md in source and the release guide.
+Creator Tools > World Director > Enable authored quest triggers. Finish preparation; optional resolution controls then appear. Native host/provider acceptance not run. Restore a pre-activation backup to downgrade.

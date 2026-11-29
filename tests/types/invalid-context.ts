@@ -1,0 +1,11 @@
+import {composeNarratorContext,shouldRecallMemories} from '../../src/world/context.js';
+import {projectRoleplay,hudMarkup} from '../../src/ui/roleplay.js';
+import {appendContext} from '../../src/core/prompt.js';
+import type {PresentationState} from '../../src/world/context-contracts.js';
+declare const s:PresentationState;
+composeNarratorContext(s,{budgetTokens:'180'});
+composeNarratorContext(s,{profile:'max'});
+shouldRecallMemories('remember',{memories:[{revision:'2'}]});
+projectRoleplay({state:{...s,revision:'2'}});
+hudMarkup({name:'incomplete'});
+appendContext('not an array',s);

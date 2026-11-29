@@ -1,0 +1,7 @@
+Jianghu Engine 0.47.0-alpha.1 - NPC Combat & Loot
+
+Back up your campaign with Export first. Close the host and extract the MAIN_EXTENSION folder jianghu-engine into the active user extensions directory. Remove duplicate installations, restart host, enable extension, open a saved chat, then open Jianghu. New commands require this version and cannot be downgraded.
+
+Creator Tools > NPC Combat & Loot: enable realm combat hierarchy, then enable NPC Combat. Select a verified local NPC, choose duel (nonlethal) or hostile (lethal) explicitly. Physical strike costs zero Qi. Existing compatible techniques can target the active NPC; the opponent replies deterministically on each elapsed round. Retreat preserves HP. Hostile kills grant one pending orb per bound NPC per branch. Claim locally; no automatic inventory grant. Explicit NPC HP/Qi edits outside active encounters do not create or reset reward entitlements. V3 gameplay requires confirmation; V4 edits obey Off/Review/Auto. Existing Creator item/currency edits remain available.
+
+Development alpha: no native host, physical device or live provider certification implied. No model weights or credentials bundled. See GUIDE and REPORT for implemented scope and limitations.

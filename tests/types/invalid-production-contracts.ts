@@ -1,0 +1,12 @@
+import {applyProduction,productionView} from '../../src/source-systems/production.js';
+import {applySupply,procureSupply} from '../../src/source-systems/faction-supply.js';
+import {reduceSourceCommand} from '../../src/source-systems/canonical-source.js';
+import type {ProductionState,ActionCommand} from '../../src/source-systems/production-contracts.js';
+import type {SourceState} from '../../src/source-systems/canonical-contracts.js';
+declare const s:ProductionState,c:ActionCommand,source:SourceState;
+applyProduction(s,c,'11');
+applySupply(s,c,false);
+procureSupply(s,'15');
+productionView({...s,productionEconomy:{version:1,enabledAt:0,gathered:'1',crafted:0,sold:0,lastGather:null,lastSale:null,produced:0,bought:0}});
+const badRedeem:import('../../src/source-systems/canonical-contracts.js').SourcePayloads['SOURCE_REDEEM_STONES']={quantity:'2'};
+const badNote:import('../../src/source-systems/canonical-contracts.js').SourcePayloads['SOURCE_RECORD_OBSERVATION']={questId:'q',kind:'OTHER',text:42};

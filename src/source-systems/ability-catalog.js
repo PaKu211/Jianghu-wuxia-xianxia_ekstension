@@ -1,0 +1,292 @@
+import {absorbNpcTacticalGuard} from '../world/npc-tactics.js';
+/** Versioned ability components and an honest, structured catalog compiler.
+ * Descriptions are reference data, never executable scripts. Only the explicit
+ * table below can change state. Historical COMBAT_CAST mappings are unchanged.
+ */
+import {studioCombatModifiers,absorbStudioWard} from '../creator/studio-combat.js';
+import {REGISTRY,SOURCE_SHA256} from './data/public-registry.js';
+import {canonical,safeAdd} from '../core/crypto.js';
+import {exactKeys as exact,boundedInteger as integer} from './gameplay-contracts.js';
+import {sourceAbilityProfile} from './ability-profile.js';
+import {checkAbilityUse} from './source-rules.js';
+import {SOURCE_CONSUMABLES} from './consumables.js';
+import {sameCombatArea} from './combat-location.js';
+import {powerModifiers,powerHit,powerRawDamage,powerHpDamage} from './combat-power.js';
+import {manualOrReviewedV3} from '../ai/reviewed-actions-v3.js';
+import {rpgResourcePool,rpgSpendResources,rpgCombatModifiers} from './rpg-progression.js';
+
+export const ABILITY_KINDS=Object.freeze(['ABILITY_EFFECTS_ENABLE','ABILITY_EXECUTE']);
+export const ABILITY_EFFECTS_FORMAT='jianghu-ability-effects-v1';
+export const ABILITY_EFFECTS_POLICY='jianghu-ability-components-v1';
+const REQUIRED_TYPES=new Set(['skill','attribute','trait','resource','characterLevel']);
+const BONUS_TYPES=new Set(['skill','attribute','resource','stat']);
+const ACTIVE_SLOTS=Object.freeze(['ward','resistance','bind','silence','weaken']);
+// Historical names are pinned here to keep the dependency graph one-way when
+// combat-effects consumes the new mitigation hooks. Tests compare this list
+// against the original resolver; an accidental divergence fails acceptance.
+export const LEGACY_ABILITY_NAMES=Object.freeze(['Qi Ward','Qi Burst','Qi Reinforcement','Qi Healing Circulation','Ice Prison Bind','Qi Infusion Strike','Qi Circulation - Emergency Meridian Reset','Flame Palm Strike','Flame Blade - Azure Lotus','Ice Blade - Frozen Star Slash','Basic Iron Fist','Stone Palm Strike','Mountain-Crushing Palm','Sword Qi Slash','Sword Art - Crescent Moon Slash','Plum Blossom First Form Morning Dew','Plum Blossom Second Form Wind Through Branches']);
+/** @typedef {'restore'|'ward'|'resistance'|'bind'|'silence'|'strike'} EffectKind */
+/** @typedef {{kind:EffectKind,target:'self'|'enemy'|'living',duration:number,amount:number,meridian:number,hits:number,halve:boolean,rooted:boolean,qiPerTick:number,bonus:number,armorPierce:number,hit:number,defense:number,damageType:string,masterySkill:string,blocksRecovery:boolean,scope:string,limits:readonly string[]}} AbilityEffect */
+/** @typedef {{name:string,targetId:string,castTick:number,expiresAt:number,hitsRemaining:number}} ActiveAbilityEffect */
+/** @typedef {{format:string,policy:string,sourceHash:string,enabledRevision:number,enabledTick:number,uses:number,lastCast:{name:string,targetId:string,tick:number,revision:number}|null,active:Record<string,ActiveAbilityEffect>}} AbilityEffectsLedger */
+/** @typedef {import('./ability-profile.js').ProfileState & import('./gameplay-contracts.js').CombatPowerState & import('./rpg-contracts.js').RpgState & {abilityEffects?:AbilityEffectsLedger,worldStudio?:{combat?:import('../creator/studio-combat.js').StudioCombat}}} AbilityState */
+/** @typedef {import('./gameplay-contracts.js').ActionCommand} ActionCommand */
+/** @typedef {{kind:'ABILITY_EFFECTS_ENABLE',tick:number,revision:number}|{kind:'ABILITY_EXECUTE',name:string,targetId:string,tick:number,revision:number,costs:Record<string,number>,effect:AbilityEffect}} AbilityGate */
+/** @typedef {{techniques:{basic_sword:{hitThreshold:number,baseDamage:number}}}} AbilityRules */
+/** @param {string} code @returns {never} */
+function fail(code){throw Error(code);}
+/** @param {EffectKind} kind @param {Partial<Omit<AbilityEffect,'kind'>>} options @returns {AbilityEffect} */
+function effect(kind,options){return Object.freeze({kind,target:'self',duration:0,amount:0,meridian:0,hits:0,halve:false,rooted:false,qiPerTick:0,bonus:0,armorPierce:0,hit:0,defense:0,damageType:'physical',masterySkill:'Qi Circulation',blocksRecovery:false,scope:'Explicit bounded component',...options,limits:Object.freeze([...(options.limits??[])])});}
+/** Every number that is not a source prerequisite, cooldown, or strike bonus is
+ * local balance for this immutable v1 policy. Scope omissions are user-visible.
+ * @type {Record<string,AbilityEffect>} */
+const mapped={
+ 'Bruise-Fading Breath':effect('restore',{amount:12,scope:'Self: restores up to 12 HP',limits:['No bone repair, poison cure, or regeneration of severed parts']}),
+ 'Marrow-Deep Recovery Pulse':effect('restore',{amount:24,scope:'Self: restores up to 24 HP',limits:['Hairline-fracture recovery is represented by HP; no limb reconstruction']}),
+ 'Undying Marrow Recovery':effect('restore',{amount:60,scope:'Self: restores up to 60 HP',limits:['Cannot revive; hunger and anatomy are not simulated']}),
+ 'Divine Qi - Healing Radiance':effect('restore',{target:'living',amount:18,meridian:10,scope:'One living local patient: HP and meridian recovery',limits:['No revival, body-part reconstruction, or permanent maximum increase']}),
+ 'Wind Barrier':effect('ward',{duration:4,amount:21,hits:1,scope:'Self: one incoming hit absorbs up to 21 damage',limits:['No projectile redirection or knockback']}),
+ 'Blade Qi Armor':effect('ward',{duration:7,amount:10,hits:3,scope:'Self: three plates, each absorbs up to 10 from one hit',limits:['No retaliatory sword damage']}),
+ 'Formation Armor':effect('ward',{duration:6,amount:9,hits:3,scope:'Self: three protective marks, 9 absorption per hit',limits:['No permanent tattoo or crafting system']}),
+ 'Earthen Fortress':effect('ward',{duration:5,amount:27,hits:1,scope:'Self: one defensive earth barrier',limits:['No terrain alteration or group protection']}),
+ 'Golden Bell Shield':effect('ward',{duration:6,amount:24,hits:2,scope:'Self: two guarded hits',limits:['No sound propagation or projectile deflection simulation']}),
+ 'Thickened Blood Ward':effect('ward',{duration:4,amount:38,hits:1,scope:'Self: one heavy-blow ward; cannot renew while active',limits:['No blood physiology simulation']}),
+ 'Iron Bell Stance':effect('ward',{duration:2,amount:0,hits:1,halve:true,rooted:true,scope:'Self: halves the next incoming strike',limits:['No offensive counterattack is generated']}),
+ 'Eight Trigram Barrier':effect('ward',{duration:8,amount:11,hits:3,scope:'Self: three rotating barrier layers',limits:['Yin/yang damage-type rotation is not simulated']}),
+ 'Root Fortress':effect('ward',{duration:7,amount:30,hits:2,scope:'Self: two layers of living-root protection',limits:['No ally protection, terrain creation, or regenerating roots']}),
+ 'Defensive Qi Circulation':effect('resistance',{duration:3,amount:3,scope:'Self: reduces each incoming hit by up to 3',limits:['No automatic defense against every narrative disruption']}),
+ 'Iron Body Stance':effect('resistance',{duration:3,amount:4,rooted:true,masterySkill:'Body Tempering',scope:'Self: rooted stance with 4 damage reduction',limits:['Does not grant invulnerability']}),
+ 'Iron Skin Refinement':effect('resistance',{duration:5,amount:6,masterySkill:'Body Tempering',scope:'Self: reduces each incoming hit by up to 6',limits:['No permanent skin alteration']}),
+ 'Forge-Iron Guard Stance':effect('resistance',{duration:5,amount:8,rooted:true,masterySkill:'Body Tempering',scope:'Self: stationary guard with 8 damage reduction',limits:['Slow movement is conservatively represented as a stationary stance']}),
+ 'Metal Qi - Body of Ten Thousand Blades':effect('resistance',{duration:6,amount:12,masterySkill:'Metal Qi Cultivation',scope:'Self: reduces each incoming hit by up to 12',limits:['No metallic anatomy or passive retaliation']}),
+ 'Root Binding':effect('bind',{target:'enemy',duration:3,qiPerTick:2,scope:'One local target: movement restraint and 2 Qi drain per tick',limits:['No soil enrichment, strength escape, or fire escape']}),
+ 'Binding Chain Snare':effect('bind',{target:'enemy',duration:3,scope:'One local target: movement restraint',limits:['No escalating constriction or automatic escape checks']}),
+ 'Wood Qi - Rooting Grasp':effect('bind',{target:'enemy',duration:5,masterySkill:'Wood Qi Cultivation',scope:'One local target: non-damaging restraint',limits:['No area capture or disarm']}),
+ 'Soul Chain Bind':effect('silence',{target:'enemy',duration:4,masterySkill:'Soul Cultivation',scope:'One local target: blocks Qi technique use',limits:['No suppression of ordinary physical actions or non-Qi powers']}),
+ 'Sealing Formation Bind':effect('silence',{target:'enemy',duration:4,blocksRecovery:true,masterySkill:'Formation Mastery',scope:'One local target: blocks Qi use and Qi recovery',limits:['No permanent realm reduction or cultivation seal']}),
+ 'Bone-Cracking Fist':effect('strike',{target:'enemy',bonus:11,armorPierce:2,masterySkill:'Body Tempering',scope:'One local target: direct fist impact, ignores 2 armor',limits:['No persistent fractures or aching-hand injury']}),
+ 'Silver-Boned Palm Strike':effect('strike',{target:'enemy',bonus:18,armorPierce:4,masterySkill:'Body Tempering',scope:'One local target: palm impact, ignores 4 armor',limits:['No armor destruction or arm-recoil injury']}),
+ 'Ringing Fist':effect('strike',{target:'enemy',bonus:22,armorPierce:4,masterySkill:'Body Tempering',scope:'One local target: direct fist impact',limits:['No sound propagation, armor destruction, or arm numbness']}),
+ "Legend's Fist":effect('strike',{target:'enemy',bonus:27,masterySkill:'Body Tempering',scope:'One local target: direct fist impact with realm protections',limits:['No terrain destruction or guaranteed victory']}),
+ 'Fist Art - Iron Bone Breaker':effect('strike',{target:'enemy',bonus:8,armorPierce:100,masterySkill:'Fist Technique',scope:'One local target: direct resonance impact bypasses armor up to 100',limits:['No fracture status; a miss still deals no damage']}),
+ 'Deep Sea Fist - Pressure Crusher':effect('strike',{target:'enemy',bonus:10,duration:2,hit:-2,masterySkill:'Fist Technique',scope:'One local target: impact and short attack suppression',limits:['No broken bones, lung simulation, or healing prohibition']}),
+ 'Fist Art - Celestial Hammer Strike':effect('strike',{target:'enemy',bonus:14,masterySkill:'Fist Technique',scope:'One local target: direct ethereal-fist impact',limits:['No crater creation or area damage']}),
+ 'Lightning Qi - Nine Heavens Judgment Bolt':effect('strike',{target:'enemy',bonus:40,damageType:'lightning',masterySkill:'Lightning Qi Cultivation',scope:'One local target: direct lightning impact',limits:['No valley-wide propagation, environmental damage, or automatic hit']}),
+ 'Fist Art - Meridian Seal Strike':effect('strike',{target:'enemy',bonus:9,duration:3,blocksRecovery:false,masterySkill:'Fist Technique',scope:'One local target: direct strike and temporary Qi-use seal',limits:['No cumulative permanent meridian shutdown']})
+};
+for(const [name,e] of Object.entries(mapped)){
+ const source=REGISTRY.abilities[name];
+ if(!source||LEGACY_ABILITY_NAMES.includes(name)||(e.kind==='strike'&&e.bonus!==source.bonus))fail('ABILITY_MAPPING_DRIFT');
+}
+export const ABILITY_EFFECTS=Object.freeze(mapped);
+export const NEW_ABILITY_NAMES=Object.freeze(Object.keys(ABILITY_EFFECTS).sort());
+/** @param {unknown} name @returns {AbilityEffect|null} */
+export function abilityEffect(name){return typeof name==='string'&&Object.hasOwn(ABILITY_EFFECTS,name)?ABILITY_EFFECTS[name]:null;}
+/** @param {unknown} name */
+export function abilityRequiresRoll(name){return abilityEffect(name)?.target==='enemy';}
+
+/** Metadata compiles lazily once per name; importing the kernel does not open
+ * the large lazy trait registry or allocate 943 secondary metadata objects.
+ * @template T @param {string[]} names @param {(name:string)=>T} compile @returns {Readonly<Record<string,T>>} */
+function lazyCatalog(names,compile){
+ /** @type {Record<string,T>} */ const result=Object.create(null);
+ for(const name of [...names].sort()){
+  /** @type {T|undefined} */ let cached;
+  Object.defineProperty(result,name,{enumerable:true,get(){return cached??=(compile(name));}});
+ }
+ return Object.freeze(result);
+}
+const compiledAbilities=lazyCatalog(Object.keys(REGISTRY.abilities),name=>{
+ const a=REGISTRY.abilities[name];
+ if(a.name!==name||!integer(a.bonus,0,1_000_000)||!integer(a.cooldown,0,1_000_000)||!Array.isArray(a.requirements))fail('ABILITY_CATALOG_INVALID');
+ for(const r of a.requirements){
+  if(!REQUIRED_TYPES.has(r.type)||!integer(r.amount,0,100_000_000)||
+   (r.type!=='characterLevel'&&(typeof r.variable!=='string'||!r.variable)))fail('ABILITY_REQUIREMENT_INVALID');
+  if(r.type==='skill'&&!Object.hasOwn(REGISTRY.skills,r.variable??''))fail('ABILITY_REQUIREMENT_INVALID');
+  if(r.type==='attribute'&&!REGISTRY.settings.attributeNames.includes(r.variable??''))fail('ABILITY_REQUIREMENT_INVALID');
+  if(r.type==='trait'&&!Object.hasOwn(REGISTRY.traits,r.variable??''))fail('ABILITY_REQUIREMENT_INVALID');
+  if(r.type==='resource'&&!REGISTRY.settings.resourceNames.includes(r.variable??''))fail('ABILITY_REQUIREMENT_INVALID');
+ }
+ return Object.freeze({name,bonus:a.bonus,cooldown:a.cooldown,requirements:Object.freeze(a.requirements.map(r=>Object.freeze({...r}))),effectRoute:LEGACY_ABILITY_NAMES.includes(name)?'legacy-combat':abilityEffect(name)?'ability-components-v1':'unsupported',effect:abilityEffect(name)});
+});
+const compiledItems=lazyCatalog(Object.keys(REGISTRY.itemTypes),name=>{
+ const x=REGISTRY.itemTypes[name];if(x.name!==name||!Array.isArray(x.bonuses))fail('ITEM_CATALOG_INVALID');
+ for(const b of x.bonuses){
+  if(!BONUS_TYPES.has(b.type)||typeof b.variable!=='string'||!b.variable||!Number.isSafeInteger(b.value))fail('ITEM_BONUS_INVALID');
+  if(b.type==='skill'&&!Object.hasOwn(REGISTRY.skills,b.variable))fail('ITEM_BONUS_INVALID');
+  if(b.type==='attribute'&&!REGISTRY.settings.attributeNames.includes(b.variable))fail('ITEM_BONUS_INVALID');
+  if(b.type==='resource'&&!REGISTRY.settings.resourceNames.includes(b.variable))fail('ITEM_BONUS_INVALID');
+  if(b.type==='stat'&&!['damage','armor'].includes(b.variable))fail('ITEM_BONUS_INVALID');
+ }
+ return Object.freeze({name,category:x.category,slot:x.slot||null,tier:x.tier??null,bonuses:Object.freeze(x.bonuses.map(b=>Object.freeze({...b}))),legacyConsumable:Object.hasOwn(SOURCE_CONSUMABLES,name)});
+});
+export const ABILITY_CATALOG=compiledAbilities;
+export const ITEM_CATALOG=compiledItems;
+/** Read-only source prerequisite evaluation for any of the 632 names. A ready
+ * prerequisite result is deliberately not an executable-effect approval.
+ * @param {import('./source-rules.js').AbilityProfile|null|undefined} profile @param {string} name @param {{tick?:number}} options */
+export function dryRunCatalogAbility(profile,name,options={}){
+ const metadata=Object.hasOwn(ABILITY_CATALOG,name)?ABILITY_CATALOG[name]:null;
+ if(!metadata)return {ok:false,code:'UNKNOWN_ABILITY',effectAvailable:false,effectRoute:'unsupported'};
+ const gate=checkAbilityUse(profile??null,name,options);
+ return {...gate,effectAvailable:metadata.effectRoute!=='unsupported',effectRoute:metadata.effectRoute,sourceHash:SOURCE_SHA256};
+}
+/** Coverage is multidimensional: compile != availability != effects != full prose.
+ * @returns {{sourceHash:string,abilities:object[],items:object[],counts:Record<string,number>}} */
+export function implementationCoverage(){
+ const abilities=Object.values(ABILITY_CATALOG).map(a=>({name:a.name,metadata:true,structuredPrerequisites:true,requiredResources:a.requirements.filter(r=>r.type==='resource').map(r=>r.variable),effectRoute:a.effectRoute,executableComponent:a.effectRoute!=='unsupported',fullSourceEffect:false,scope:a.effect?.scope??(a.effectRoute==='legacy-combat'?'Legacy bounded component':'No executable effect'),omissions:a.effect?.limits??[],ownershipAndAcquisition:'requires campaign evidence'}));
+ const items=Object.values(ITEM_CATALOG).map(x=>({name:x.name,metadata:true,structuredBonuses:x.bonuses.length,equipmentProjection:!!x.slot,bonusTypes:[...new Set(x.bonuses.map(b=>b.type))],legacyConsumable:x.legacyConsumable,fullSourceEffect:false,acquisition:'requires campaign evidence'}));
+ return {sourceHash:SOURCE_SHA256,abilities,items,counts:{abilities:abilities.length,items:items.length,legacyAbilityComponents:LEGACY_ABILITY_NAMES.length,newAbilityComponents:NEW_ABILITY_NAMES.length,unsupportedAbilityEffects:abilities.filter(a=>!a.executableComponent).length,itemBonusEntries:Object.values(ITEM_CATALOG).reduce((n,x)=>n+x.bonuses.length,0),legacyConsumables:Object.keys(SOURCE_CONSUMABLES).length}};
+}
+
+/** @param {AbilityState} state */
+export function assertAbilityEffects(state){
+ const x=state.abilityEffects;if(x===undefined)return;
+ if(!exact(x,['format','policy','sourceHash','enabledRevision','enabledTick','uses','lastCast','active'])||x.format!==ABILITY_EFFECTS_FORMAT||x.policy!==ABILITY_EFFECTS_POLICY||x.sourceHash!==SOURCE_SHA256||state.sourceSystems?.format!=='jianghu-main-source-v4'||state.rulesetId!=='murim-starter'||
+  !integer(x.enabledRevision,1,state.revision)||!integer(x.enabledTick,0,state.logicalTick)||!integer(x.uses,0,state.revision-x.enabledRevision)||!x.active||Array.isArray(x.active)||typeof x.active!=='object'||Object.keys(x.active).some(k=>!ACTIVE_SLOTS.includes(k)))fail('ABILITY_EFFECTS_STATE_INVALID');
+ if(x.uses===0){if(x.lastCast!==null||Object.keys(x.active).length)fail('ABILITY_EFFECTS_STATE_INVALID');}
+ else{
+  const c=x.lastCast;
+  if(!c||!exact(c,['name','targetId','tick','revision'])||!abilityEffect(c.name)||!Object.hasOwn(state.actors,c.targetId)||!integer(c.tick,x.enabledTick+1,state.logicalTick)||!integer(c.revision,x.enabledRevision+1,state.revision)||(state.sourceSystems.lastUsed[c.name]??-1)<c.tick)fail('ABILITY_EFFECTS_STATE_INVALID');
+ }
+ for(const [slot,row] of Object.entries(x.active)){
+  const e=abilityEffect(row?.name),target=state.actors[row?.targetId];
+  const expectedSlot=e?.kind==='strike'?(row?.name==='Fist Art - Meridian Seal Strike'?'silence':'weaken'):e?.kind;
+  if(!e||slot!==expectedSlot||!exact(row,['name','targetId','castTick','expiresAt','hitsRemaining'])||!state.actors.pc_001.alive||!target?.alive||!state.sourceSystems.learnedAbilities.includes(row.name)||!integer(row.castTick,x.enabledTick+1,state.logicalTick)||!integer(row.expiresAt,state.logicalTick+1,Number.MAX_SAFE_INTEGER)||row.expiresAt!==safeAdd(row.castTick,e.duration)||(state.sourceSystems.lastUsed[row.name]??-1)<row.castTick||!integer(row.hitsRemaining,slot==='ward'?1:0,slot==='ward'?e.hits:0)||(e.target==='self'?row.targetId!=='pc_001':row.targetId==='pc_001'))fail('ABILITY_EFFECTS_STATE_INVALID');
+ }
+}
+/** @param {AbilityState} state @param {ActionCommand} command @returns {AbilityGate} */
+export function previewAbilityEffect(state,command){
+ if(!ABILITY_KINDS.includes(command.kind))fail('ABILITY_COMMAND_UNKNOWN');
+ if(command.actorId!=='pc_001'||!manualOrReviewedV3(command))fail('ABILITY_PLAYER_REQUIRED');
+ if(state.rulesetId!=='murim-starter'||state.sourceSystems?.format!=='jianghu-main-source-v4')fail('ABILITY_PROFILE_REQUIRED');
+ if(!state.actors.pc_001?.alive||state.actors.pc_001.hp<1)fail('ACTOR_INCAPACITATED');
+ assertAbilityEffects(state);
+ const revision=safeAdd(state.revision,1);
+ if(command.kind==='ABILITY_EFFECTS_ENABLE'){
+  if(command.origin!=='manual-ui'||Object.hasOwn(command,'gmSchema')||!exact(command.payload,[]))fail('ABILITY_ENABLE_PAYLOAD_INVALID');
+  if(state.abilityEffects)fail('ABILITY_EFFECTS_ALREADY_ENABLED');
+  return {kind:'ABILITY_EFFECTS_ENABLE',tick:state.logicalTick,revision};
+ }
+ if(!state.abilityEffects)fail('ABILITY_EFFECTS_NOT_ENABLED');
+ const name=command.payload.name,e=abilityEffect(name);if(typeof name!=='string'||!e)fail('ABILITY_EFFECT_UNSUPPORTED');
+ if(!exact(command.payload,e.target==='self'?['name']:['name','targetId']))fail('ABILITY_PAYLOAD_INVALID');
+ const targetId=e.target==='self'?'pc_001':command.payload.targetId;
+ if(typeof targetId!=='string'||!Object.hasOwn(state.actors,targetId)||!state.actors[targetId].alive||(e.target==='enemy'&&targetId==='pc_001'))fail('INVALID_TARGET');
+ if(!sameCombatArea(state.actors.pc_001,state.actors[targetId]))fail('OUT_OF_RANGE');
+ if(e.target==='enemy'&&!state.sourcePower)fail('ABILITY_COMBAT_POWER_REQUIRED');
+ const tick=safeAdd(state.logicalTick,1);if(e.duration)safeAdd(tick,e.duration);
+ const profile=sourceAbilityProfile(state);profile.resources={...profile.resources,...rpgResourcePool(state)};
+ const gate=checkAbilityUse(profile,name,{tick});if(!gate.ok)fail(gate.code);
+ if(abilityQiBlocked(state,'pc_001')&&(gate.costs.Qi??0)>0)fail('ABILITY_QI_SEALED');
+ if((gate.costs.Vitality??0)>=state.actors.pc_001.hp)fail('ABILITY_VITALITY_SAFETY');
+ if(name==='Thickened Blood Ward'&&state.abilityEffects.active.ward?.name===name)fail('ABILITY_WARD_ALREADY_ACTIVE');
+ const target=state.actors[targetId];
+ if(e.kind==='restore'&&target.hp===target.maxHp&&(e.meridian===0||target.meridianIntegrity===100))fail('ABILITY_RESTORE_AT_CAP');
+ return {kind:'ABILITY_EXECUTE',name,targetId,tick,revision,costs:{...gate.costs},effect:e};
+}
+/** @param {AbilityState} draft @param {ActionCommand} command @param {AbilityGate} gate @param {{face:number}|null} dice @param {AbilityRules|undefined} rules */
+export function applyAbilityEffect(draft,command,gate,dice=null,rules=undefined){
+ const checked=previewAbilityEffect(draft,command);
+ if(canonical(checked)!==canonical(gate))fail('ABILITY_GATE_MISMATCH');
+ if(checked.kind==='ABILITY_EFFECTS_ENABLE'){
+  draft.abilityEffects={format:ABILITY_EFFECTS_FORMAT,policy:ABILITY_EFFECTS_POLICY,sourceHash:SOURCE_SHA256,enabledRevision:checked.revision,enabledTick:checked.tick,uses:0,lastCast:null,active:{}};
+  return `Enabled ${NEW_ABILITY_NAMES.length} additional bounded ability components; unsupported effects remain explicit`;
+ }
+ const e=checked.effect,x=draft.abilityEffects,source=draft.sourceSystems;
+ if(!x||!source)fail('ABILITY_EFFECTS_NOT_ENABLED');
+ if(e.target==='enemy'&&(!dice||!integer(dice.face,1,20)||!rules))fail('ABILITY_ROLL_REQUIRED');
+ rpgSpendResources(draft,checked.costs);
+ draft.logicalTick=checked.tick;source.lastUsed[checked.name]=checked.tick;
+ x.uses=safeAdd(x.uses,1);x.lastCast={name:checked.name,targetId:checked.targetId,tick:checked.tick,revision:checked.revision};
+ const actor=draft.actors.pc_001,target=draft.actors[checked.targetId];
+ /** @param {string} slot */
+ const install=slot=>{x.active[slot]={name:checked.name,targetId:checked.targetId,castTick:checked.tick,expiresAt:safeAdd(checked.tick,e.duration),hitsRemaining:e.kind==='ward'?e.hits:0};};
+ if(e.kind==='restore'){
+  const hp=Math.min(e.amount,target.maxHp-target.hp),meridian=Math.min(e.meridian,100-target.meridianIntegrity);
+  target.hp+=hp;target.meridianIntegrity+=meridian;
+  return `${checked.name}: restored ${hp} HP and ${meridian} meridian to ${target.displayName}; bounded recovery, no revival`;
+ }
+ if(e.kind==='ward'||e.kind==='resistance'){install(e.kind);return `${checked.name}: ${e.scope}; expires tick ${checked.tick+e.duration}`;}
+ if(!dice||!rules)fail('ABILITY_ROLL_REQUIRED');
+ const skill=rules.techniques.basic_sword,mastery=actor.masteryByTechnique.basic_sword??0;
+ const power=powerModifiers(draft,'pc_001',checked.targetId,e.masterySkill);
+ const mods=abilityCombatModifiers(draft,'pc_001',checked.targetId,checked.tick);
+ const attackerRpg=rpgCombatModifiers(draft,'pc_001'),targetRpg=rpgCombatModifiers(draft,checked.targetId);
+ const hit=powerHit(actor,target,mastery,dice.face,skill.hitThreshold,{hit:power.hit+mods.hit-mods.defense+attackerRpg.hit-targetRpg.defense});
+ if(!hit)return `${checked.name} missed ${target.displayName}; source resource cost and cooldown paid`;
+ if(e.kind==='bind'||e.kind==='silence'){
+  if(power.gap<0)return `${checked.name}: higher realm resisted ${e.kind}; source resource cost and cooldown paid`;
+  install(e.kind);return `${checked.name}: ${target.displayName} ${e.kind==='bind'?'movement restrained':'Qi technique use sealed'} until tick ${checked.tick+e.duration}`;
+ }
+ const armor=Math.max(0,target.armorRating+targetRpg.armor-e.armorPierce),rpgDamage=e.damageType==='physical'?attackerRpg.physicalDamage:attackerRpg.qiDamage;
+ const raw=powerRawDamage(skill.baseDamage+Math.floor(mastery/10)+e.bonus+rpgDamage-armor,power);
+ const defended=absorbAbilityDefense(draft,checked.targetId,raw,checked.tick,e.damageType);
+ const dealt=powerHpDamage(defended.damage,target,power);target.hp-=dealt;target.alive=target.hp>0;
+ if(target.alive&&dealt>0&&power.gap>=0&&e.duration)install(checked.name==='Fist Art - Meridian Seal Strike'?'silence':'weaken');
+ return `${checked.name}: ${dealt} ${e.damageType} HP damage to ${target.displayName}; ${e.scope}${power.gap<0?'; upward defeat blocked':''}`;
+}
+/** @param {ActiveAbilityEffect|undefined} row @param {number} tick */
+const activeAt=(row,tick)=>!!row&&tick<=row.expiresAt;
+/** @param {Pick<AbilityState,'abilityEffects'|'logicalTick'>} state @param {string} actorId */
+export function abilityMovementBlocked(state,actorId){
+ const x=state.abilityEffects;if(!x)return false;const tick=safeAdd(state.logicalTick,1);
+ if(x.active.bind?.targetId===actorId&&activeAt(x.active.bind,tick))return true;
+ return ['ward','resistance'].some(slot=>x.active[slot]?.targetId===actorId&&activeAt(x.active[slot],tick)&&abilityEffect(x.active[slot].name)?.rooted);
+}
+/** @param {Pick<AbilityState,'abilityEffects'|'logicalTick'>} state @param {string} actorId @param {boolean} recovery */
+export function abilityQiBlocked(state,actorId,recovery=false){const row=state.abilityEffects?.active.silence;return !!row&&row.targetId===actorId&&activeAt(row,safeAdd(state.logicalTick,1))&&(!recovery||!!abilityEffect(row.name)?.blocksRecovery);}
+/** @param {Pick<AbilityState,'abilityEffects'|'logicalTick'|'worldStudio'>} state @param {string} actorId @param {string} targetId @param {number} tick */
+export function abilityCombatModifiers(state,actorId,targetId,tick=state.logicalTick+1){
+ const row=state.abilityEffects?.active.weaken,e=row&&activeAt(row,tick)?abilityEffect(row.name):null;
+ const custom=studioCombatModifiers(state,actorId,targetId,tick);
+ return {hit:(row?.targetId===actorId?(e?.hit??0):0)+custom.hit,defense:(row?.targetId===targetId?(e?.defense??0):0)+custom.defense};
+}
+/** Hit-only mitigation. Call after armor/legacy wards and before the realm HP
+ * floor. Misses must not call this function or consume a layer.
+ * @param {Pick<AbilityState,'abilityEffects'|'worldStudio'> & {npcCombat?:import('../world/npc-combat-contracts.js').NpcCombatLedger}} draft @param {string} targetId @param {number} damage @param {number} impactTick @param {string} damageType */
+export function absorbAbilityDefense(draft,targetId,damage,impactTick,damageType='physical'){
+ if(!integer(damage,0,Number.MAX_SAFE_INTEGER)||!integer(impactTick,0,Number.MAX_SAFE_INTEGER))fail('ABILITY_DAMAGE_INVALID');
+ const x=draft.abilityEffects;if(damage===0)return {damage,absorbed:0,reduced:0};
+ if(!x){const studio=absorbStudioWard(draft,targetId,damage,impactTick);const absorbed=studio+absorbNpcTacticalGuard(draft,targetId,damage-studio,impactTick);return {damage:damage-absorbed,absorbed,reduced:0};}
+ let reduced=0,absorbed=0;
+ const resistance=x.active.resistance;
+ if(resistance?.targetId===targetId&&activeAt(resistance,impactTick))reduced=Math.min(damage,abilityEffect(resistance.name)?.amount??0);
+ damage-=reduced;const ward=x.active.ward;
+ if(damage>0&&ward?.targetId===targetId&&activeAt(ward,impactTick)){
+  const e=abilityEffect(ward.name);if(!e)fail('ABILITY_EFFECTS_STATE_INVALID');
+  absorbed=e.halve?Math.floor(damage/2):Math.min(damage,e.amount);
+  if(--ward.hitsRemaining<=0)delete x.active.ward;
+ }
+ absorbed+=absorbStudioWard(draft,targetId,damage-absorbed,impactTick);
+ absorbed+=absorbNpcTacticalGuard(draft,targetId,damage-absorbed,impactTick);
+ return {damage:damage-absorbed,absorbed,reduced};
+}
+/** Advance only explicit spell components. General recharge belongs to RPG.
+ * @param {AbilityState} before @param {AbilityState} draft */
+export function advanceAbilityEffects(before,draft){
+ const x=draft.abilityEffects;if(!x)return '';
+ let summary='';const row=before.abilityEffects?.active.bind,e=row?abilityEffect(row.name):null;
+ if(row&&e?.qiPerTick&&draft.actors[row.targetId]?.alive){
+  const elapsed=Math.max(0,Math.min(draft.logicalTick,row.expiresAt)-Math.max(before.logicalTick,row.castTick));
+  const target=draft.actors[row.targetId],lost=Math.min(target.qi,elapsed*e.qiPerTick);target.qi-=lost;
+  if(lost)summary=`; ${row.name} drained ${lost} Qi`;
+ }
+ for(const [slot,a] of Object.entries(x.active))if(!draft.actors.pc_001.alive||!draft.actors[a.targetId]?.alive||draft.logicalTick>=a.expiresAt)delete x.active[slot];
+ return summary;
+}
+/** @param {AbilityState|null|undefined} state */
+export function abilityEffectOptions(state){
+ if(!state?.sourceSystems)return [];
+ return NEW_ABILITY_NAMES.filter(name=>state.sourceSystems?.learnedAbilities.includes(name)).map(name=>{
+  const e=ABILITY_EFFECTS[name],targets=e.target==='self'?['pc_001']:Object.keys(state.actors).filter(id=>state.actors[id].alive&&(e.target==='living'||id!=='pc_001')&&sameCombatArea(state.actors.pc_001,state.actors[id]));
+  const targetId=targets[0]??'',payload=e.target==='self'?{name}:{name,targetId};let reason='';
+  try{previewAbilityEffect(state,{actorId:'pc_001',origin:'manual-ui',kind:'ABILITY_EXECUTE',payload});}catch(error){reason=error instanceof Error?error.message:String(error);}
+  return {name,target:e.target,targetIds:targets,scope:e.scope,limits:e.limits,ready:!reason,reason};
+ });
+}
+/** @param {AbilityState|null|undefined} state */
+export function abilityEffectsView(state){
+ const x=state?.abilityEffects;if(!x)return {enabled:false,mapped:NEW_ABILITY_NAMES.length,uses:0,active:[]};
+ return {enabled:true,mapped:NEW_ABILITY_NAMES.length,uses:x.uses,active:Object.entries(x.active).map(([kind,row])=>({kind,name:row.name,targetId:row.targetId,expiresAt:row.expiresAt,hitsRemaining:row.hitsRemaining,scope:abilityEffect(row.name)?.scope??''}))};
+}

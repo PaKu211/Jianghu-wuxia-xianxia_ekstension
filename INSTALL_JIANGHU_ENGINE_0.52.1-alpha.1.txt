@@ -1,0 +1,4 @@
+Jianghu Engine 0.52.1-alpha.1 - NPC Livelihood & Funded Exchange
+Back up saves and previous extension, replace the jianghu-engine folder in your third-party extensions directory (avoid loading both). Restart the host. Creator Tools > NPC Combat & Loot > enable existing roster, cultivation, and resources, then NPC livelihood. Use a living Qi-capable recruited custom NPC at Amber Brew Village / Spring Path. See docs/guide for costs and limits. Development alpha; native host/provider not certified. Public lorebooks separate; source owner-only with private world.
+
+Creator Tools: enable NPC livelihood, then autonomous peer exchange; separately enable local eyewitness reports under relationships.

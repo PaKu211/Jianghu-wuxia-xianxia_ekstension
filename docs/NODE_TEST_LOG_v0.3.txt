@@ -1,0 +1,458 @@
+
+> jianghu-engine@0.3.0-alpha.2 test
+> node --test tests/*.test.js
+
+TAP version 13
+# Subtest: MAP-T01 geography faithfully indexes 48 regions, 354 locations, 588 areas
+ok 1 - MAP-T01 geography faithfully indexes 48 regions, 354 locations, 588 areas
+  ---
+  duration_ms: 2.6227
+  type: 'test'
+  ...
+# Subtest: MAP-T02 all locations have authored source region and numeric coordinates
+ok 2 - MAP-T02 all locations have authored source region and numeric coordinates
+  ---
+  duration_ms: 2.386544
+  type: 'test'
+  ...
+# Subtest: MAP-T03 realm filters are separated and eight unknown sites are not visible initially
+ok 3 - MAP-T03 realm filters are separated and eight unknown sites are not visible initially
+  ---
+  duration_ms: 0.942229
+  type: 'test'
+  ...
+# Subtest: MAP-T04 internal graph preserves the source-directed passages
+ok 4 - MAP-T04 internal graph preserves the source-directed passages
+  ---
+  duration_ms: 0.203677
+  type: 'test'
+  ...
+# Subtest: MAP-T05 unknown locations and disconnected areas have no fabricated routes
+ok 5 - MAP-T05 unknown locations and disconnected areas have no fabricated routes
+  ---
+  duration_ms: 0.09945
+  type: 'test'
+  ...
+# Subtest: MAP-T06 proximity does not represent a traversable travel link
+ok 6 - MAP-T06 proximity does not represent a traversable travel link
+  ---
+  duration_ms: 8.628436
+  type: 'test'
+  ...
+# Subtest: MAP-T07 start location/area are canon names, not prior fictitious courtyard
+ok 7 - MAP-T07 start location/area are canon names, not prior fictitious courtyard
+  ---
+  duration_ms: 12.509319
+  type: 'test'
+  ...
+# Subtest: MAP-T08 legal move spends one turn and moves only acting PC
+ok 8 - MAP-T08 legal move spends one turn and moves only acting PC
+  ---
+  duration_ms: 5.559332
+  type: 'test'
+  ...
+# Subtest: MAP-T09 illegal teleport to nonadjacent area rejects without spending a tick
+ok 9 - MAP-T09 illegal teleport to nonadjacent area rejects without spending a tick
+  ---
+  duration_ms: 1.185445
+  type: 'test'
+  ...
+# Subtest: MAP-T10 non-existent destination and malformed area are rejected
+ok 10 - MAP-T10 non-existent destination and malformed area are rejected
+  ---
+  duration_ms: 1.711227
+  type: 'test'
+  ...
+# Subtest: MAP-T11 location move is replayable and idempotent
+ok 11 - MAP-T11 location move is replayable and idempotent
+  ---
+  duration_ms: 18.211626
+  type: 'test'
+  ...
+# Subtest: MAP-T12 obsolete save without areaId fails closed on movement but still loads
+ok 12 - MAP-T12 obsolete save without areaId fails closed on movement but still loads
+  ---
+  duration_ms: 1.035819
+  type: 'test'
+  ...
+# Subtest: MAP-T13 source-pinned geography hash rejects changed maps, not silent movement
+ok 13 - MAP-T13 source-pinned geography hash rejects changed maps, not silent movement
+  ---
+  duration_ms: 0.716078
+  type: 'test'
+  ...
+# Subtest: G0-T01 manifest install contract is frontend only
+ok 14 - G0-T01 manifest install contract is frontend only
+  ---
+  duration_ms: 0.983121
+  type: 'test'
+  ...
+# Subtest: G0-T02 host capability probe falls back safely
+ok 15 - G0-T02 host capability probe falls back safely
+  ---
+  duration_ms: 0.198379
+  type: 'test'
+  ...
+# Subtest: G0-T05 ST metadata is namespaced and rollback on failure
+ok 16 - G0-T05 ST metadata is namespaced and rollback on failure
+  ---
+  duration_ms: 1.616605
+  type: 'test'
+  ...
+# Subtest: G0-T04 TT adapter uses namespace and current chat handle
+ok 17 - G0-T04 TT adapter uses namespace and current chat handle
+  ---
+  duration_ms: 0.399111
+  type: 'test'
+  ...
+# Subtest: G0-T11 prompt projection is read-only and non-duplicating
+ok 18 - G0-T11 prompt projection is read-only and non-duplicating
+  ---
+  duration_ms: 11.087128
+  type: 'test'
+  ...
+# Subtest: G0-T12 core uses no Node server plugins
+ok 19 - G0-T12 core uses no Node server plugins
+  ---
+  duration_ms: 0.324339
+  type: 'test'
+  ...
+# Subtest: G0-T10 history is not scanned for state in read-only projection
+ok 20 - G0-T10 history is not scanned for state in read-only projection
+  ---
+  duration_ms: 5.25898
+  type: 'test'
+  ...
+# Subtest: source world manifest and lorebook privacy
+ok 21 - source world manifest and lorebook privacy
+  ---
+  duration_ms: 19.529872
+  type: 'test'
+  ...
+# Subtest: G0-T18 SillyStorage.delete restores prior metadata if host save throws
+ok 22 - G0-T18 SillyStorage.delete restores prior metadata if host save throws
+  ---
+  duration_ms: 0.569688
+  type: 'test'
+  ...
+# Subtest: WORLD-T01 initially undiscovered source sites and NPCs are not in public lorebook
+ok 23 - WORLD-T01 initially undiscovered source sites and NPCs are not in public lorebook
+  ---
+  duration_ms: 9.915723
+  type: 'test'
+  ...
+# Subtest: M1-T01 deterministic same inputs, independent clones, replay
+ok 24 - M1-T01 deterministic same inputs, independent clones, replay
+  ---
+  duration_ms: 19.10199
+  type: 'test'
+  ...
+# Subtest: M1-T03 invalid commands atomic and zero events
+ok 25 - M1-T03 invalid commands atomic and zero events
+  ---
+  duration_ms: 2.015315
+  type: 'test'
+  ...
+# Subtest: M1-T06 stale revisions rejected
+ok 26 - M1-T06 stale revisions rejected
+  ---
+  duration_ms: 0.882098
+  type: 'test'
+  ...
+# Subtest: M1-T08 invalid breakthrough does not spend Qi, pill or RNG
+ok 27 - M1-T08 invalid breakthrough does not spend Qi, pill or RNG
+  ---
+  duration_ms: 2.448928
+  type: 'test'
+  ...
+# Subtest: M1-T09 success breakthrough exact fixture
+ok 28 - M1-T09 success breakthrough exact fixture
+  ---
+  duration_ms: 2.949121
+  type: 'test'
+  ...
+# Subtest: M1-T10 failed breakthrough exact fixture
+ok 29 - M1-T10 failed breakthrough exact fixture
+  ---
+  duration_ms: 7.766827
+  type: 'test'
+  ...
+# Subtest: M1-T11 realm jump blocked on first transition
+ok 30 - M1-T11 realm jump blocked on first transition
+  ---
+  duration_ms: 1.011623
+  type: 'test'
+  ...
+# Subtest: M1-T12 combat miss spends Qi but no target HP
+ok 31 - M1-T12 combat miss spends Qi but no target HP
+  ---
+  duration_ms: 2.496118
+  type: 'test'
+  ...
+# Subtest: M1-T13 successful hit uses exact damage calculation
+ok 32 - M1-T13 successful hit uses exact damage calculation
+  ---
+  duration_ms: 2.44975
+  type: 'test'
+  ...
+# Subtest: M1-T14 insufficient Qi combat reject
+ok 33 - M1-T14 insufficient Qi combat reject
+  ---
+  duration_ms: 1.033136
+  type: 'test'
+  ...
+# Subtest: M1-T15 dead actor cannot act
+ok 34 - M1-T15 dead actor cannot act
+  ---
+  duration_ms: 0.830231
+  type: 'test'
+  ...
+# Subtest: M1-T16 purchase atomically decrements balance and adds inventory
+ok 35 - M1-T16 purchase atomically decrements balance and adds inventory
+  ---
+  duration_ms: 5.327212
+  type: 'test'
+  ...
+# Subtest: M1-T17 insufficient funds and capacity rejects without spend
+ok 36 - M1-T17 insufficient funds and capacity rejects without spend
+  ---
+  duration_ms: 0.937372
+  type: 'test'
+  ...
+# Subtest: M1-T18 meditate resource caps and time advances once
+ok 37 - M1-T18 meditate resource caps and time advances once
+  ---
+  duration_ms: 5.54423
+  type: 'test'
+  ...
+# Subtest: M1-T23 generic kernel supports source-faithful Murim realm list and Xianxia fixture
+ok 38 - M1-T23 generic kernel supports source-faithful Murim realm list and Xianxia fixture
+  ---
+  duration_ms: 1.702935
+  type: 'test'
+  ...
+# Subtest: M1-T26 cannot grant from manual-ui or unknown resources
+ok 39 - M1-T26 cannot grant from manual-ui or unknown resources
+  ---
+  duration_ms: 0.568517
+  type: 'test'
+  ...
+# Subtest: M1-T28 integer overflows and malformed payloads fail cleanly
+ok 40 - M1-T28 integer overflows and malformed payloads fail cleanly
+  ---
+  duration_ms: 3.65836
+  type: 'test'
+  ...
+# Subtest: M1-T24 no network, fetch, or LLM use in kernel
+ok 41 - M1-T24 no network, fetch, or LLM use in kernel
+  ---
+  duration_ms: 5.657711
+  type: 'test'
+  ...
+# Subtest: G0-T03 chat isolation by separate storages
+ok 42 - G0-T03 chat isolation by separate storages
+  ---
+  duration_ms: 18.68541
+  type: 'test'
+  ...
+# Subtest: G0-T06 crash after writing commit but before head preserves prior
+ok 43 - G0-T06 crash after writing commit but before head preserves prior
+  ---
+  duration_ms: 7.330109
+  type: 'test'
+  ...
+# Subtest: G0-T07 corrupt head/record fails closed, does not reset
+ok 44 - G0-T07 corrupt head/record fails closed, does not reset
+  ---
+  duration_ms: 2.130579
+  type: 'test'
+  ...
+# Subtest: G0-T13 export/import roundtrip verified
+ok 45 - G0-T13 export/import roundtrip verified
+  ---
+  duration_ms: 13.15721
+  type: 'test'
+  ...
+# Subtest: G0-T17 save failure does not publish success
+ok 46 - G0-T17 save failure does not publish success
+  ---
+  duration_ms: 3.649366
+  type: 'test'
+  ...
+# Subtest: G0-T15 concurrent dispatch guard allows only one revision
+ok 47 - G0-T15 concurrent dispatch guard allows only one revision
+  ---
+  duration_ms: 4.828886
+  type: 'test'
+  ...
+# Subtest: M1-T04 repeated identical command receipts preserve revision
+ok 48 - M1-T04 repeated identical command receipts preserve revision
+  ---
+  duration_ms: 16.138414
+  type: 'test'
+  ...
+# Subtest: M1-T05 same ID with distinct payload conflicts
+ok 49 - M1-T05 same ID with distinct payload conflicts
+  ---
+  duration_ms: 7.309127
+  type: 'test'
+  ...
+# Subtest: M1-T19 fork from prior revision drops old rewards
+ok 50 - M1-T19 fork from prior revision drops old rewards
+  ---
+  duration_ms: 7.537502
+  type: 'test'
+  ...
+# Subtest: M1-T20 descendant history never leaks into fork
+ok 51 - M1-T20 descendant history never leaks into fork
+  ---
+  duration_ms: 8.582605
+  type: 'test'
+  ...
+# Subtest: M1-T21 crash between calculation and commit cannot persist state
+ok 52 - M1-T21 crash between calculation and commit cannot persist state
+  ---
+  duration_ms: 3.083534
+  type: 'test'
+  ...
+# Subtest: M1-T22 tampered event detected on replay
+ok 53 - M1-T22 tampered event detected on replay
+  ---
+  duration_ms: 6.737556
+  type: 'test'
+  ...
+# Subtest: M1-T01 replay matches canonical hash
+ok 54 - M1-T01 replay matches canonical hash
+  ---
+  duration_ms: 29.650955
+  type: 'test'
+  ...
+# Subtest: G0-T06 orphan index from aborted commit never blocks future command reuse
+ok 55 - G0-T06 orphan index from aborted commit never blocks future command reuse
+  ---
+  duration_ms: 5.676939
+  type: 'test'
+  ...
+# Subtest: M1-T07 RNG golden vector 1
+ok 56 - M1-T07 RNG golden vector 1
+  ---
+  duration_ms: 9.275269
+  type: 'test'
+  ...
+# Subtest: M1-T07 RNG golden vector 2
+ok 57 - M1-T07 RNG golden vector 2
+  ---
+  duration_ms: 0.855198
+  type: 'test'
+  ...
+# Subtest: M1-T07 RNG golden vector 3
+ok 58 - M1-T07 RNG golden vector 3
+  ---
+  duration_ms: 0.765964
+  type: 'test'
+  ...
+# Subtest: M1-T07 RNG golden vector 4
+ok 59 - M1-T07 RNG golden vector 4
+  ---
+  duration_ms: 1.357143
+  type: 'test'
+  ...
+# Subtest: M1-T07 RNG golden vector 5
+ok 60 - M1-T07 RNG golden vector 5
+  ---
+  duration_ms: 0.863671
+  type: 'test'
+  ...
+# Subtest: M1-T07 RNG golden vector 6
+ok 61 - M1-T07 RNG golden vector 6
+  ---
+  duration_ms: 0.662418
+  type: 'test'
+  ...
+# Subtest: M1-T02 canonical object order and array preservation
+ok 62 - M1-T02 canonical object order and array preservation
+  ---
+  duration_ms: 1.889365
+  type: 'test'
+  ...
+# Subtest: M1-T28 invalid dice inputs rejected
+ok 63 - M1-T28 invalid dice inputs rejected
+  ---
+  duration_ms: 0.553073
+  type: 'test'
+  ...
+# Subtest: TOK-T01 public context only uses expected categories and excludes hiddenInfo fields
+ok 64 - TOK-T01 public context only uses expected categories and excludes hiddenInfo fields
+  ---
+  duration_ms: 17.664643
+  type: 'test'
+  ...
+# Subtest: TOK-T02 concise state is below fixed 240-token conservative byte estimate
+ok 65 - TOK-T02 concise state is below fixed 240-token conservative byte estimate
+  ---
+  duration_ms: 9.302539
+  type: 'test'
+  ...
+# Subtest: TOK-T03 public snippets of current place and region fit within 600 tokens without private fields
+ok 66 - TOK-T03 public snippets of current place and region fit within 600 tokens without private fields
+  ---
+  duration_ms: 0.832053
+  type: 'test'
+  ...
+# Subtest: TOK-T04 strict 240/360/600 budgets hold with adversarially long query
+ok 67 - TOK-T04 strict 240/360/600 budgets hold with adversarially long query
+  ---
+  duration_ms: 13.513131
+  type: 'test'
+  ...
+# Subtest: TOK-T05 public lore anchors local place before remote title matches
+ok 68 - TOK-T05 public lore anchors local place before remote title matches
+  ---
+  duration_ms: 3.710598
+  type: 'test'
+  ...
+# Subtest: TOK-T06 no GM-private, no raw query injection, no hallucinated travel
+ok 69 - TOK-T06 no GM-private, no raw query injection, no hallucinated travel
+  ---
+  duration_ms: 57.982111
+  type: 'test'
+  ...
+# Subtest: TOK-T07 prompt projection is de-duplicated and does not mutate original messages
+ok 70 - TOK-T07 prompt projection is de-duplicated and does not mutate original messages
+  ---
+  duration_ms: 1.522483
+  type: 'test'
+  ...
+# Subtest: TOK-T08 all reference context is local synchronous selection; zero network/AI calls
+ok 71 - TOK-T08 all reference context is local synchronous selection; zero network/AI calls
+  ---
+  duration_ms: 1.385727
+  type: 'test'
+  ...
+# Subtest: TOK-T09 automatic player-region lookup includes locally anchored region without manual hint
+ok 72 - TOK-T09 automatic player-region lookup includes locally anchored region without manual hint
+  ---
+  duration_ms: 0.849179
+  type: 'test'
+  ...
+# Subtest: TOK-T10 two-word subject matching retrieves partial name without full title
+ok 73 - TOK-T10 two-word subject matching retrieves partial name without full title
+  ---
+  duration_ms: 21.130382
+  type: 'test'
+  ...
+# Subtest: WORLD-T02 hidden NPC excluded from optimized public index
+ok 74 - WORLD-T02 hidden NPC excluded from optimized public index
+  ---
+  duration_ms: 0.368646
+  type: 'test'
+  ...
+1..74
+# tests 74
+# suites 0
+# pass 74
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 394.940862

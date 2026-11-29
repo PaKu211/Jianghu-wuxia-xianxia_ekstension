@@ -1,0 +1,4 @@
+
+> jianghu-engine@0.2.0-alpha.1 typecheck
+> tsc --noEmit -p tsconfig.json
+

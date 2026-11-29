@@ -1,0 +1,66 @@
+#!/usr/bin/env python3
+"""M7.0 mock SillyTavern browser smoke. Not native TauriTavern acceptance."""
+import pathlib,subprocess,hashlib
+from playwright.sync_api import sync_playwright
+ROOT=pathlib.Path(__file__).resolve().parents[1]
+script=subprocess.run(['node',str(ROOT/'scripts/build_inline_host_fixture.cjs')],capture_output=True,text=True,check=True).stdout
+html='''<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1"><style>'''+(ROOT/'src/ui/style.css').read_text()+'''</style></head><body><script>
+window.__JH_ST_CONTEXT={chatMetadata:{},chatId:'m7-source-test',chat:[],async saveMetadata(){},eventTypes:{},eventSource:{on(){}}};
+</script><script>'''+script+'''</script></body></html>'''
+with sync_playwright() as p:
+ browser=p.chromium.launch(headless=True,executable_path='/usr/bin/chromium',args=['--no-sandbox','--disable-dev-shm-usage'])
+ for width in (390,1280):
+  page=browser.new_page(viewport={'width':width,'height':850});page.set_default_timeout(5000);errors=[]
+  print('created page',flush=True)
+  page.on('pageerror',lambda e:errors.append(str(e)))
+  page.expose_function('__shaBytes',lambda arr:list(hashlib.sha256(bytes(arr)).digest()))
+  page.set_content('<!doctype html><html><body></body></html>')
+  page.evaluate('''() => {
+    Object.defineProperty(crypto,'subtle',{configurable:true,value:{digest:async (_,buf)=>new Uint8Array(await window.__shaBytes(Array.from(new Uint8Array(buf)))).buffer}});
+    Object.defineProperty(crypto,'randomUUID',{configurable:true,value:()=>{
+      const a=crypto.getRandomValues(new Uint8Array(16));return [...a].map(v=>v.toString(16).padStart(2,'0')).join('');
+    }});
+  }''')
+  page.set_content(html,wait_until='domcontentloaded')
+  print('loaded',flush=True)
+  page.locator('#jianghu-launcher').click()
+  print('launcher clicked',flush=True)
+  page.wait_for_function("document.getElementById('jianghu-host').textContent.includes('sillytavern')")
+  page.locator('#jh-create').click()
+  print('create clicked',flush=True)
+  page.wait_for_function("document.getElementById('jianghu-state').textContent.includes('Rev 0')")
+  print('created',flush=True)
+  page.locator('#jh-source-panel').evaluate('(e)=>e.open=true')
+  assert page.locator('#jh-source-start option').count()==94
+  page.locator('#jh-source-start').select_option('A Seat at the Table')
+  print('attach click',flush=True)
+  page.locator('#jh-source-attach').click()
+  print('attach clicked',flush=True)
+  page.wait_for_function("document.getElementById('jianghu-state').textContent.includes('Rev 1')")
+  assert page.locator('#jh-source-active').is_visible()
+  assert 'Spirit Wok' in page.locator('#jh-source-item').inner_text()
+  assert 'Culinary Dao' in page.locator('#jh-source-quest').inner_text()
+  page.locator('#jh-source-item').select_option('Spirit Wok')
+  print('equip click',flush=True)
+  page.locator('#jh-source-equip').click()
+  page.wait_for_function("document.getElementById('jianghu-state').textContent.includes('Rev 2')")
+  print('track click',flush=True)
+  page.locator('#jh-source-track').click()
+  page.wait_for_function("document.getElementById('jianghu-state').textContent.includes('Rev 3')")
+  page.locator('#jh-source-note').fill('Visited market and asked for rare spices.')
+  print('note click',flush=True)
+  page.locator('#jh-source-note-add').click()
+  page.wait_for_function("document.getElementById('jianghu-state').textContent.includes('Rev 4')")
+  assert 'Tracked quests: 1' in page.locator('#jh-source-summary').inner_text()
+  assert 'player notes: 1' in page.locator('#jh-source-summary').inner_text()
+  page.locator('#jh-verify').evaluate('(e)=>e.closest("details").open=true')
+  print('verify click',flush=True)
+  page.locator('#jh-verify').click()
+  page.wait_for_function("document.getElementById('jianghu-status').textContent.includes('verified') || document.getElementById('jianghu-status').textContent.includes('Verified')",timeout=20000)
+  assert not errors,errors
+  if width==390:page.locator('#jh-source-panel').screenshot(path='/mnt/data/JIANGHU_M7_0_SOURCE_PANEL_MOBILE.png')
+  if width==1280:page.locator('#jh-source-panel').screenshot(path='/mnt/data/JIANGHU_M7_0_SOURCE_PANEL_DESKTOP.png')
+  print(f'PASS M7 SOURCE MAIN HOST UI {width}px: attach, equip, quest track/observe, replay; {len(script)} JS bytes')
+  page.close()
+ browser.close()
+print('PASS M7 MAIN BROWSER SMOKE: mock host, NOT native TauriTavern')

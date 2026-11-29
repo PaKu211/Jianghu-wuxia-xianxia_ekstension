@@ -1,0 +1,2 @@
+Jianghu Engine 0.60.1-alpha.1 — Local Mandate Seal investigation
+Back up extension and campaigns. Replace extension with this package; retain existing saves. After a verified Frontier Siege gate watch, open World Director and inspect the gate support. Choose repair, report or conceal. Local scenario only; no global seal fix.

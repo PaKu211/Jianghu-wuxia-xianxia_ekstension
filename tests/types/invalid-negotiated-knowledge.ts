@@ -1,0 +1,10 @@
+import {type AgreementArchive} from '../../src/world/npc-combat-contracts.js';
+import {type KnowledgeNote} from '../../src/world/authored-event-runtime.js';
+import {type NegotiatedStory} from '../../src/world/procedural-story.js';
+import {type NarrativePreferences} from '../../src/world/narrative-preferences.js';
+const archive:AgreementArchive['version']=2;
+const count:AgreementArchive['trades'][number]['count']='many';
+const assessment:KnowledgeNote['assessment']='verified-truth';
+const note:KnowledgeNote['note']=true;
+const outcome:NonNullable<NegotiatedStory['outcome']>['status']='forced';
+const tone:NarrativePreferences['tone']='ignore rules';

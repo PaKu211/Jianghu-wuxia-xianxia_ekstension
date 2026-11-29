@@ -1,0 +1,16 @@
+Jianghu Engine 0.59.6-alpha.1 (development alpha)
+Back up the extension and export campaign saves before replacing.
+Install only MAIN_EXTENSION in the host's third-party extension directory.
+Owner-only source and evidence contain private authored data.
+Creator Tools > World Director > Guided campaign setup: choose Authored
+exploration, Local investigation, Regional trade, or Reviewed procedural stories.
+Review and enable each step individually. Existing paused features remain paused.
+Alternatively enable World Expeditions, then Enable four additional authored quests.
+The expansion adds optional preparations for Spirit Vein Divine Stone, The Demon
+Pagoda's Whisper, Frontier Siege, and Poison Antidote Emergency. Use actual local
+survey/contact actions, then optionally confirm authored story objectives in order.
+No combat victory, artifact, antidote, or quest payout is implied by preparation.
+Catalog expansion is permanent for that branch; pause new offers if desired.
+Legacy six-rule campaigns retain their exact catalog and replay until opt-in.
+Do not downgrade a campaign containing new events; restore a pre-upgrade backup.
+Native host, live provider and human playtesting remain separate acceptance gates.

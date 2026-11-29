@@ -1,0 +1,5 @@
+Jianghu Engine 0.58.6-alpha.1 - development alpha
+
+Back up campaign and old extension. Extract jianghu-engine into the supported host extensions directory; manifest.json must be directly inside it. Reload host. See docs/REGIONAL_MARKET_0_58_6.md (source) and release guide.
+Creator Tools > World Director > Enable regional grain market. Requires regional agriculture, world expeditions, NPC network V2 and main-source V4. Optional per branch. Farm and market trades require present, met, non-hostile authored contacts. Cargo is trade-only, separate from normal inventory. Pause prevents new capture and orders; existing freight arrives normally. Other creator controls remain available.
+Native host/provider acceptance not run. Restore a pre-activation backup to downgrade.

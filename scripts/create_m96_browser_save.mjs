@@ -1,0 +1,4 @@
+import {CampaignRepository,MemoryStorage} from '../src/core/repository.js';
+const repo=new CampaignRepository(new MemoryStorage());let s=(await repo.create({campaignId:'m96-browser'})).state;
+for(const [kind,payload] of [['SOURCE_ATTACH',{storyStart:'A Seat at the Table',traits:[],skills:['Alchemy']}],['SOURCE_ASSIGN_ATTRIBUTES',{attributes:{body:13,agility:13,endurance:13,spirit:13,comprehension:13,presence:11}}],['SOURCE_ENABLE_PROGRESSION',{}],['WORLD_LIFE_ENABLE',{}],['SOURCE_TRAIN_EXTENDED',{name:'Alchemy'}],['SOURCE_TRAIN_EXTENDED',{name:'Alchemy'}],['SOURCE_EQUIP',{itemId:'Alchemy Cauldron'}],['MOVE_AREA',{toArea:'Spring Path'}]]){const r=await repo.dispatch({commandId:`fixture_${s.revision}`,campaignId:s.campaignId,branchId:s.branchId,actorId:'pc_001',origin:'manual-ui',expectedRevision:s.revision,kind,payload});if(!r.ok)throw Error(r.code);s=r.nextState;}
+console.log(JSON.stringify(await repo.exportBundle()));

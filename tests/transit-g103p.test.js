@@ -1,0 +1,15 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {initialState} from '../src/core/rulesets.js';
+import {previewTravel,applyTravel,travelOptions} from '../src/world/travel.js';
+import {checkTradeOffer,recordTradeOffer,validateNegotiationEvidence} from '../src/world/negotiation.js';
+import {apply} from '../src/core/kernel.js';
+const destination='Spirit Herb Market';
+const cmd={actorId:'pc_001',origin:'manual-ui',kind:'TRAVEL_LOCATION',payload:{toLocation:destination}};
+const trade={name:'Noh Su-Ah',itemId:'training_herb',quantity:1,offer:20};
+async function prepareTrade(){let s=await initialState({startingLocationId:destination});for(const [kind,payload] of [['MEET_NPC',{name:trade.name}],['SOCIAL_APPROACH',{name:trade.name,topic:'trade'}]]){const r=await apply(s,{...cmd,kind,payload,commandId:`prepare-${s.revision}`,campaignId:s.campaignId,branchId:s.branchId,expectedRevision:s.revision});assert.ok(r.ok,r.code);s=r.nextState;}return s;}
+test('G103P-01 forged travel gate does not mutate wallet, position or clock',async()=>{const s=await initialState(),gate=previewTravel(s,cmd);for(const changed of [{...gate,fare:0},{...gate,arrivalTick:1},{...gate,from:'wrong'},{...gate,ticks:1}]){const before=structuredClone(s);assert.throws(()=>applyTravel(s,changed),/TRAVEL_GATE_INVALID/);assert.deepEqual(s,before);}});
+test('G103P-02 stale travel gate and dead actor fail without mutation',async()=>{const s=await initialState(),gate=previewTravel(s,cmd);s.logicalTick++;let before=structuredClone(s);assert.throws(()=>applyTravel(s,gate),/TRAVEL_GATE_INVALID/);assert.deepEqual(s,before);s.logicalTick--;s.actors.pc_001.alive=false;before=structuredClone(s);assert.throws(()=>applyTravel(s,gate),/TRAVEL_GATE_INVALID/);assert.deepEqual(s,before);});
+test('G103P-03 travel ledger overflow fails before debit or movement',async()=>{const s=await initialState(),gate=previewTravel(s,cmd);s.worldTravel={format:'jianghu-public-hub-transit-v1',mapHash:s.worldMapHash,trips:1,totalFare:Number.MAX_SAFE_INTEGER,last:{from:destination,to:s.actors.pc_001.locationId,arrivalTick:0}};const before=structuredClone(s);assert.throws(()=>applyTravel(s,gate));assert.deepEqual(s,before);});
+test('G103P-04 missing wallet is rejected and absent campaign has no travel options',async()=>{const s=await initialState();delete s.wallets.pc_001.spirit_stones;assert.throws(()=>previewTravel(s,cmd),/TRAVEL_FUNDS_INSUFFICIENT/);assert.deepEqual(travelOptions(null),[]);});
+test('G103P-05 negotiation rejects inherited and non-string item identifiers, remains nonbinding',async()=>{const s=await prepareTrade();for(const itemId of ['constructor','__proto__','toString',['training_herb']])assert.throws(()=>checkTradeOffer(s,{...trade,itemId}),/OFFER_ITEM_NOT_LISTED|OFFER_INVALID/);const before=structuredClone(s),r=recordTradeOffer(s,trade,s.logicalTick+1);assert.deepEqual(s,before);assert.equal(r.status,'AT_OR_ABOVE_REFERENCE');assert.equal(validateNegotiationEvidence(r.evidence,s.logicalTick+1,s.rulesetId),true);});

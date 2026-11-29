@@ -1,0 +1,16 @@
+{
+  "display_name": "Jianghu Engine",
+  "version": "0.60.12-alpha.1",
+  "author": "PaKu211 / Jianghu Engine contributors",
+  "description": "Jianghu RPG; realm admission audit and clean-install quality release (no crossing or gameplay change)",
+  "loading_order": 250,
+  "requires": [],
+  "optional": [],
+  "js": "src/index.js",
+  "css": "src/ui/style.css",
+  "generate_interceptor": "jianghuGenerateInterceptor",
+  "hooks": {
+    "enable": "enable",
+    "disable": "disable"
+  }
+}

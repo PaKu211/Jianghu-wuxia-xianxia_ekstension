@@ -1,0 +1,3 @@
+Jianghu Engine 0.34.0-alpha.38 (local candidate; native acceptance not certified)
+Back up chat and campaign. Replace the old extension folder with the new jianghu-engine directory; do not install both. Keep public lorebooks unchanged. Reload host.
+For a new source campaign choose Alchemy at creation, assign attributes and enable progression, train Alchemy twice, equip Alchemy Cauldron. Enable living world and production in source panel. Move to Spring Path to gather and refine. To sell, visit Noh Su-Ah, meet and discuss trade; first buy a regular pill after production activation to fund her reserve. Sell herbs, wait for WORK at market, then buy produced pill. No auto rewards. Test on a disposable chat first; prior versions cannot be assumed to read new saves.

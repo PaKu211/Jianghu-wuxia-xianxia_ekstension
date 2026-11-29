@@ -1,0 +1,13 @@
+import {sealEvent} from '../../src/core/event-contracts.js';
+import {applyPatch} from '../../src/core/state-patch.js';
+import type {ActorState,GameCommand,EventBody,CommandResult,CampaignStateCore} from '../../src/core/event-contracts.js';
+declare const actor: ActorState;
+declare const command: GameCommand;
+declare const body: EventBody;
+declare const state: CampaignStateCore;
+actor.hp='100';
+command.gmSchema=5;
+sealEvent({...body,sequence:'1'});
+applyPatch(state,[{path:['actors'],op:'set'}],new Set(['actors']));
+applyPatch(state,[{path:[1],op:'remove'}],new Set(['actors']));
+const bad: CommandResult<CampaignStateCore>={ok:false,code:'denied',revision:0,events:[],receipt:{summary:'bad'},nextState:state};

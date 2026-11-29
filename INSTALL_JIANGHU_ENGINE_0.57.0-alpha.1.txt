@@ -1,0 +1,5 @@
+Jianghu Engine 0.57.0-alpha.1 - development alpha
+
+Back up saves before installing. Extract the extension under the SillyTavern/TauriTavern third-party extension directory, replacing the previous Jianghu Engine files. Use the public lorebooks when needed. Owner source contains private world data; do not distribute it.
+
+Creator Tools > Persistent NPC goals & motivation: enable the prior NPC systems and goals, then choose an Auto temperament for a living local custom party member. Enroll work/training separately. See docs/NPC_PERSONALITY_0_57.md in source.

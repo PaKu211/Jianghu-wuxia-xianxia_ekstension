@@ -1,0 +1,10 @@
+import {safeAdd} from '../../src/core/crypto.js';
+import {roll} from '../../src/core/rng.js';
+import {SerialQueue} from '../../src/core/serial-queue.js';
+import {createHostGMModel} from '../../src/host/gm-model.js';
+import {publishHostPrompt} from '../../src/host/prompt.js';
+safeAdd('1',2);
+roll({seed:'seed',branchId:'branch',commandId:'command',sides:'20'});
+new SerialQueue().run(123);
+createHostGMModel({timeoutMs:'100'});
+publishHostPrompt({},'text',()=>123);

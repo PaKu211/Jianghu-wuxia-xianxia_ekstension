@@ -1,0 +1,2 @@
+Jianghu Engine 0.55.1-alpha.1 - Persistent NPC Goals & Motivation
+Back up a valid V2 save. Replace the old extension folder; do not install two versions. Restart host. Open Creator Tools > NPC Combat > Persistent NPC goals. Enable livelihood and cultivation first; enroll a local custom party member. Enable goals, choose balanced/cultivate/gather/rest/legacy and a target. No time or resource is granted by setting a goal. Existing tasks remain separately pausable. Public lorebooks separate; source owner-only. Development alpha, native hosts and live AI not certified.

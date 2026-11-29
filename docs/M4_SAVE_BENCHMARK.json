@@ -1,0 +1,18 @@
+{
+  "benchmark": "M4-LONG-CAMPAIGN",
+  "scenario": "WAIT 1 tick repeated",
+  "commands": 320,
+  "checkpointInterval": 16,
+  "legacyV1ExportBytes": 1329887,
+  "compactV2ExportBytes": 632358,
+  "exportSavingsPercent": 52.45,
+  "rawRecordSavingsPercent": 52.47,
+  "compactToLegacyRatio": 0.475,
+  "replayMatched": true,
+  "elapsedWriteMs": 1838.2,
+  "cautions": [
+    "JSON UTF-8 bytes only; host storage overhead and ZIP compressibility may differ",
+    "No measurements of LLM billable tokens or native TauriTavern disk writes",
+    "Elapsed duration is environment-specific and is not a mobile performance claim"
+  ]
+}

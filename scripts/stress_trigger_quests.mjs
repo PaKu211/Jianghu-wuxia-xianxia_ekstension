@@ -1,0 +1,39 @@
+/** Deterministic full-catalog tour plus long wait/preview load. No synthetic moves. */
+import assert from 'node:assert/strict';
+import {performance} from 'node:perf_hooks';
+import {initialState} from '../src/core/rulesets.js';
+import {apply,replay,assertState} from '../src/core/kernel.js';
+import {canonical,hashObject,clone} from '../src/core/crypto.js';
+import {getCharacterStart} from '../src/source-systems/character-starts.js';
+import {WORLD_EXPEDITION_LOCATIONS as locations} from '../src/world/world-expedition-map.js';
+import {WORLD_EXPEDITION_LINKS as links} from '../src/world/world-expedition-network.js';
+import {routeWithinLocation} from '../src/world/geography.js';
+import {localScheduledNPCs} from '../src/world/npc-autonomy.js';
+import {TRIGGER_QUEST_CATALOG as catalog} from '../src/world/trigger-quest-catalog.js';
+import {triggerQuestsView} from '../src/world/trigger-quests.js';
+import {worldDirectorView} from '../src/world/world-director.js';
+import {composeNarratorContext} from '../src/world/context.js';
+const seed='0123456789abcdef0123456789abcdef';
+function path(start,to){const q=[[start]],seen=new Set([start]);while(q.length){const p=q.shift(),n=p.at(-1);if(n===to)return p;for(const e of links){const x=e.from===n?e.to:e.to===n?e.from:null;if(x&&!seen.has(x)&&locations[x].realm===locations[start].realm){seen.add(x);q.push([...p,x]);}}}throw Error('NO_ROUTE');}
+async function run(){const begin=performance.now(),genesis=await initialState({campaignId:'trigger-stress',seed});let s=clone(genesis),events=[],denials=0,projections=0;
+ async function go(kind,payload={},ok=true){const old=canonical(s),r=await apply(s,{commandId:`stress_${s.revision}_${kind}`,actorId:'pc_001',origin:'manual-ui',campaignId:s.campaignId,branchId:s.branchId,expectedRevision:s.revision,kind,payload});assert.equal(r.ok,ok,kind+': '+r.code);assert.equal(canonical(s),old);if(ok){events.push(...r.events);s=r.nextState;}else{denials++;assert.equal(canonical(r.nextState),old);assert.equal(r.events.length,0);}}
+ async function move(to){const p=s.actors.pc_001;if(!to||p.areaId===to)return;const route=routeWithinLocation(p.locationId,p.areaId,to);assert.ok(route);for(const a of route.slice(1))await go('MOVE_AREA',{toArea:a});}
+ async function travel(to){for(const loc of path(s.actors.pc_001.locationId,to).slice(1)){await move(locations[s.actors.pc_001.locationId].entryArea);await go('WORLD_EXPEDITION_TRAVEL',{toLocation:loc});}}
+ async function meet(name,area){await move(area);for(let i=0;i<64;i++){if(localScheduledNPCs(s,{limit:32}).some(n=>n.name===name)){await go('MEET_NPC',{name});return;}await go('WAIT',{ticks:1});}throw Error('CONTACT_NOT_AVAILABLE');}
+ const p=getCharacterStart('Awakening in Foreign Flesh');await go('CHARACTER_CREATE',{storyStart:p.name,displayName:'Stress researcher',traits:p.requiredTraits,skills:[],attributes:{body:13,agility:13,endurance:13,spirit:13,comprehension:13,presence:11},locationId:p.locationId,areaId:p.areaId});await go('WORLD_EXPEDITION_ENABLE');await go('TRIGGER_QUESTS_ENABLE');await go('WAIT',{ticks:3});const assets={wallets:clone(s.wallets),inventory:clone(s.sourceSystems.inventory),tracked:clone(s.sourceSystems.tracked)};
+ const get=id=>s.triggerQuests.records.find(r=>r.questId===id);
+ const names={'Farmer Soo-Jin':'Garden of Ages','Arena Champion Ryu':'Grand Arena','Beggar King Ryeon':'Main Bazaar'};
+ // Each rule is reached through real location travel. Complete all ten preparation receipts.
+ for(const d of [catalog[1],catalog[3],catalog[0],catalog[2],catalog[5],catalog[4]]){
+  if(!get(d.quest.id)){const cond=d.conditions.find(c=>c.type==='party-location');await travel(cond?.value??d.quest.location);if(!get(d.quest.id))await go('WAIT',{ticks:3});}
+  assert.equal(get(d.quest.id).status,'offered');await go('TRIGGER_QUEST_ACCEPT',{questId:d.quest.id});for(const o of d.quest.preparation){await travel(o.location);if(o.kind==='survey'){await move(o.area);await go('WAIT',{ticks:12});await go('WORLD_EXPEDITION_SURVEY');}else await meet(o.name,names[o.name]);}assert.equal(get(d.quest.id).status,'prepared');await go('TRIGGER_QUEST_ACCEPT',{questId:d.quest.id},false);
+ }
+ assert.equal(s.triggerQuests.records.length,6);assert.equal(s.triggerQuests.records.reduce((n,r)=>n+r.evidence.length,0),10);
+ for(let i=0;i<500;i++){
+  if(i%25===0)await go('TRIGGER_QUESTS_PAUSE',{paused:!s.triggerQuests.paused});else await go('WAIT',{ticks:1000});
+  if(i%5===0){const before=canonical(s);triggerQuestsView(s);worldDirectorView(s,{focus:'story'});composeNarratorContext(s,{query:'I observe the countryside',budgetTokens:1400});assert.equal(canonical(s),before);projections+=3;}
+  if(i%20===0)await go('TRIGGER_QUEST_ABANDON',{questId:catalog[0].quest.id},false);
+ }
+ assert.deepEqual(s.wallets,assets.wallets);assert.deepEqual(s.sourceSystems.inventory,assets.inventory);assert.deepEqual(s.sourceSystems.tracked,assets.tracked);assert.equal(s.triggerQuests.records.length,6);assert.equal(s.triggerQuests.records.reduce((n,r)=>n+r.evidence.length,0),10);assertState(s);assert.deepEqual(await replay(genesis,events),s);
+ return {commits:events.length,ticks:s.logicalTick,offers:s.triggerQuests.records.length,prepared:s.triggerQuests.records.filter(r=>r.status==='prepared').length,receipts:10,denials,projections,head:await hashObject(s),eventHead:s.eventHeadHash,ledgerBytes:Buffer.byteLength(canonical(s.triggerQuests)),elapsedMs:Math.round(performance.now()-begin)};}
+const a=await run(),b=await run();const stable=({elapsedMs,...r})=>r;assert.deepEqual(stable(a),stable(b));console.log(JSON.stringify({pass:true,deterministic:true,runs:[a,b]},null,2));

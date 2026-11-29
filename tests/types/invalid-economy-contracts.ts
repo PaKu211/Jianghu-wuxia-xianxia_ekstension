@@ -1,0 +1,12 @@
+import {applySourcePurchase,shopStock} from '../../src/source-systems/acquisition.js';
+import {npcPositionAt,recordNPCMeeting} from '../../src/world/npc-autonomy.js';
+import {recordPurchase} from '../../src/world/faction-economy.js';
+import {observeLife} from '../../src/world/life.js';
+import type {ShopState,ActionCommand} from '../../src/source-systems/acquisition.js';
+import type {LifeState,Goal} from '../../src/world/life.js';
+declare const shop:ShopState,command:ActionCommand,life:LifeState,goal:Goal;
+applySourcePurchase(shop,command,{total:'25',tick:1});
+npcPositionAt('Noh Su-Ah','1');
+recordNPCMeeting(life,1,2);
+recordPurchase(shop,{itemId:'herb',quantity:1,currency:'gold',amount:5},1);
+observeLife(life,{...goal,energy:'100'});

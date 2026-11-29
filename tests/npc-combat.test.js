@@ -1,0 +1,59 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {CampaignRepository,MemoryStorage} from '../src/core/repository.js';
+import {apply,assertState,replay} from '../src/core/kernel.js';
+import {clone,canonical} from '../src/core/crypto.js';
+import {roll} from '../src/core/rng.js';
+import {sealEvent} from '../src/core/event-contracts.js';
+import {npcCombatCandidates,npcCombatView} from '../src/world/npc-combat.js';
+import {localScheduledNPCs} from '../src/world/npc-autonomy.js';
+import {PUBLIC_NPC_COMBAT} from '../src/world/npc-combat-index.js';
+import {parseGMJSON,parseExplicitPlayerAction,gmModelPrompt,stageGMProposal,approveGMProposal,applyCreatorProposal} from '../src/ai/gm-orchestrator.js';
+const attrs={body:13,agility:13,endurance:13,spirit:13,comprehension:13,presence:11};
+const def={abilityId:'npc-test-strike',name:'Test Hammer',description:'A bounded physical technique.',effect:'damage_physical',amount:1000000,qiCost:0,cooldown:1};
+const command=(s,kind,payload={},extra={})=>({commandId:'npc_test_'+s.revision+'_'+kind,campaignId:s.campaignId,branchId:s.branchId,actorId:'pc_001',origin:'manual-ui',expectedRevision:s.revision,kind,payload,...extra});
+async function face(s,desired,index=0){for(let n=0;n<1000;n++){const commandId=`npc_${s.revision}_${index}_${desired}_${n}`;if((await roll({seed:s.seed,branchId:s.branchId,commandId,drawIndex:index})).face===desired)return {commandId};}throw Error('NO_TEST_ROLL');}
+async function fixture(id='npc-test',enabled=true,recovery=false){
+ const storage=new MemoryStorage(),repo=new CampaignRepository(storage);let s=(await repo.create({campaignId:id,seed:'0123456789abcdef0123456789abcdef'})).state;
+ async function go(kind,payload={},extra={}){const c=command(s,kind,payload,extra),r=await repo.dispatch(c);assert.ok(r.ok,kind+': '+r.code);s=r.nextState;return {r,c};}
+ async function deny(kind,payload,code,extra={}){const h=(await repo.read()).stateHash,r=await repo.dispatch(command(s,kind,payload,extra));assert.equal(r.ok,false,kind);if(code)assert.equal(r.code,code,kind);assert.equal((await repo.read()).stateHash,h);return r;}
+ await go('SOURCE_ATTACH',{storyStart:'The Heavens Take Notice',traits:[],skills:['Qi Circulation','Sword Art','Fist Technique']});await go('SOURCE_ASSIGN_ATTRIBUTES',{attributes:attrs});await go('SOURCE_ENABLE_PROGRESSION');await go('COMBAT_POWER_ENABLE');await go('STUDIO_ENABLE');if(recovery){await go('RPG_ENABLE');await go('RESOURCE_RECOVERY_ENABLE');}if(enabled)await go('NPC_COMBAT_ENABLE');await go('CREATOR_DEFINE_ABILITY',def);
+ return {storage,repo,go,deny,get s(){return s;},async refresh(){s=(await repo.read()).state;}};
+}
+const custom=async(f,id='test-rival')=>{await f.go('CREATOR_DEFINE_NPC',{npcId:id,name:'Rival '+id,role:'Wanderer',description:'Explicit custom fixture'});return 'encnpc_c_'+id;};
+const begin=(f,id,stakes='hostile')=>f.go('NPC_COMBAT_BEGIN',{npcId:id,stakes});
+const cast=async(f,id)=>f.go('STUDIO_CAST_TARGET',{abilityId:def.abilityId,targetId:id},await face(f.s,20));
+async function verify(f){const head=(await f.repo.read()).stateHash;assert.equal((await f.repo.verifyReplay()).stateHash,head);for(const format of ['v1','v2']){const restored=new CampaignRepository(new MemoryStorage()),r=await restored.importBundle(await f.repo.exportBundle('branch-main',{format}));assert.equal(r.stateHash,head);assert.equal((await restored.verifyReplay()).stateHash,head);}}
+const proposal=(version,kind,payload)=>parseGMJSON(JSON.stringify({version,action:{kind,payload}}));
+test('NPC-01 opt-in, authored local binding, no proxy or travel bypass',async()=>{
+ const f=await fixture('npc-optin',false);assert.equal(f.s.npcCombat,undefined);await f.deny('NPC_COMBAT_ENABLE',{},'NPC_COMBAT_ENABLE_INVALID',{origin:'ai-model'});await f.go('NPC_COMBAT_ENABLE');assert.equal(Object.keys(PUBLIC_NPC_COMBAT).length,343);
+ const n=npcCombatCandidates(f.s).find(n=>n.name==='Ferry Captain Yoon');assert.ok(n,JSON.stringify(npcCombatCandidates(f.s)));await f.deny('NPC_COMBAT_BEGIN',{npcId:'encnpc_a_000',stakes:'hostile'},'NPC_COMBAT_BEGIN_INVALID');await begin(f,n.id,'duel');assert.equal(f.s.actors[n.id].realmId,n.realmId);assert.equal(f.s.actors[n.id].hp,n.maxHp);assert.equal(f.s.npcCombat.bindings[n.id].name,n.name);assert.ok(!localScheduledNPCs(f.s).some(x=>x.name===n.name));await f.deny('NPC_COMBAT_STRIKE',{targetId:'npc_001'},'NPC_COMBAT_WRONG_TARGET');await f.deny('ATTACK',{targetId:'pc_001',techniqueId:'basic_sword'},'NPC_COMBAT_NPC_AUTOMATED',{actorId:n.id});await f.deny('WAIT',{ticks:2},'NPC_COMBAT_ONE_ROUND');await f.deny('MEDITATE',{},'NPC_COMBAT_FINISH_OR_RETREAT');await f.go('NPC_COMBAT_RETREAT');await f.deny('NPC_COMBAT_STRIKE',{targetId:n.id},'NPC_COMBAT_NOT_ACTIVE');await verify(f);
+});
+test('NPC-02 hostile settlement, local claim, inventory provenance, duplicate, replay and fork',async()=>{
+ const f=await fixture('npc-loot',true,true),id=await custom(f);await begin(f,id);const before=clone(f.s),cash=before.wallets.pc_001.spirit_stones,inv=canonical(before.sourceSystems.inventory);const {r}=await cast(f,id);assert.deepEqual(await replay(before,r.events),r.nextState);assert.equal(f.s.actors[id].alive,false);assert.equal(f.s.npcCombat.lastOutcome.outcome,'kill');assert.equal(f.s.resourceRecovery.victories,1);const reward=clone(f.s.npcCombat.rewards[id]);assert.equal(reward.claimedRevision,null);assert.equal(canonical(f.s.sourceSystems.inventory),inv);assert.equal(f.s.wallets.pc_001.spirit_stones,cash);assert.ok(!npcCombatCandidates(f.s).some(n=>n.id===id));
+ const head=await f.repo.read();f.storage.failOn='head/branch-main';await assert.rejects(f.repo.dispatch(command(f.s,'NPC_LOOT_CLAIM',{npcId:id})),/INJECTED_STORAGE_FAILURE/);f.storage.failOn=null;assert.equal((await f.repo.read()).stateHash,head.stateHash);
+ const claim=await f.go('NPC_LOOT_CLAIM',{npcId:id});assert.equal(f.s.wallets.pc_001.spirit_stones,cash+reward.stones);assert.equal(f.s.sourceSystems.inventory[reward.materialId],(before.sourceSystems.inventory[reward.materialId]??0)+reward.materialQuantity);if(reward.itemId){assert.equal(f.s.sourceSystems.inventory[reward.itemId],1);await f.go('CREATOR_ITEM',{itemId:reward.itemId,operation:'remove',quantity:1});assert.equal(f.s.sourceSystems.inventory[reward.itemId]??0,0);}const h=(await f.repo.read()).stateHash;assert.equal((await f.repo.dispatch(claim.c)).duplicate,true);assert.equal((await f.repo.read()).stateHash,h);await f.deny('NPC_LOOT_CLAIM',{npcId:id},'NPC_LOOT_ALREADY_CLAIMED');
+ const fork=await f.repo.fork({fromRevision:f.s.revision,newBranchId:'after-loot'});assert.ok(fork.state.npcCombat.rewards[id].claimedRevision);assert.equal((await f.repo.dispatch(command(fork.state,'NPC_LOOT_CLAIM',{npcId:id}))).ok,false);await verify(f);
+});
+test('NPC-03 explicit revival never regenerates reward or victory; explicit edits remain permitted',async()=>{
+ const f=await fixture('npc-revive',true,true),id=await custom(f);await begin(f,id);await cast(f,id);await f.go('NPC_LOOT_CLAIM',{npcId:id});const earned=canonical(f.s.npcCombat.rewards[id]);await f.go('CREATOR_NPC_VITALS',{npcId:id,hp:1,qi:0});assert.ok(f.s.actors[id].alive);await f.go('WAIT',{ticks:1});await begin(f,id);await f.deny('CREATOR_NPC_VITALS',{npcId:id,hp:0,qi:0},'NPC_COMBAT_EDIT_INACTIVE_REQUIRED');await cast(f,id);assert.equal(canonical(f.s.npcCombat.rewards[id]),earned);assert.equal(f.s.resourceRecovery.victories,1);assert.equal(f.s.npcCombat.lastOutcome.rewardCreated,false);await verify(f);
+});
+test('NPC-04 duel is nonlethal; retreat preserves damage; surrendered hostile grants nothing',async()=>{
+ const f=await fixture('npc-duel',true,true),id=await custom(f);await begin(f,id,'duel');await cast(f,id);assert.equal(f.s.npcCombat.lastOutcome.outcome,'yield');assert.equal(f.s.actors[id].hp,1);assert.equal(f.s.actors[id].alive,true);assert.deepEqual(f.s.npcCombat.rewards,{});assert.equal(f.s.resourceRecovery.victories,0);await begin(f,id);const tick=f.s.logicalTick;await f.go('NPC_COMBAT_RETREAT');assert.equal(f.s.logicalTick,tick);assert.equal(f.s.actors[id].hp,1);await begin(f,id);await f.go('NPC_COMBAT_YIELD');assert.equal(f.s.npcCombat.lastOutcome.outcome,'yield');assert.deepEqual(f.s.npcCombat.rewards,{});await verify(f);
+});
+test('NPC-05 independent deterministic actual campaign replay; autonomous miss/hit, one draw and one tick',async()=>{
+ async function run(){const f=await fixture('npc-determinism'),id=await custom(f);await begin(f,id);const t=f.s.logicalTick;await f.go('NPC_COMBAT_STRIKE',{targetId:id},await face(f.s,1));assert.equal(f.s.logicalTick,t+1);assert.equal(f.s.npcCombat.active.rounds,1);assert.equal(f.s.npcCombat.lastReply.roll.drawIndex,1);await f.go('WAIT',{ticks:1},await face(f.s,20,1));assert.equal(f.s.npcCombat.lastReply.roll.face,20);assert.equal(f.s.npcCombat.active.rounds,2);await f.go('NPC_COMBAT_RETREAT');await verify(f);return (await f.repo.read()).stateHash;}
+ assert.equal(await run(),await run());
+});
+test('NPC-06 pending item conflict rejects without reroll; explicit removal unlocks original claim',async()=>{
+ const f=await fixture('npc-item-conflict'),id=await custom(f);await begin(f,id);let commandId;for(let i=0;i<1000;i++){const c='npc_item_test_'+i;if((await roll({seed:f.s.seed,branchId:f.s.branchId,commandId:c})).face===20&&(await roll({seed:f.s.seed,branchId:f.s.branchId,commandId:c,drawIndex:5,sides:1000})).face<=500){commandId=c;break;}}assert.ok(commandId);await f.go('STUDIO_CAST_TARGET',{abilityId:def.abilityId,targetId:id},{commandId});const r=clone(f.s.npcCombat.rewards[id]);assert.ok(r.itemId);await f.go('CREATOR_ITEM',{itemId:r.itemId,operation:'add',quantity:1});await f.deny('NPC_LOOT_CLAIM',{npcId:id},'NPC_LOOT_ITEM_ALREADY_OWNED');assert.deepEqual(f.s.npcCombat.rewards[id],r);await f.go('CREATOR_ITEM',{itemId:r.itemId,operation:'remove',quantity:1});await f.go('NPC_LOOT_CLAIM',{npcId:id});assert.equal(f.s.sourceSystems.inventory[r.itemId],1);await verify(f);
+});
+test('NPC-07 defeat via explicit HP edit; death does not create reward',async()=>{
+ const f=await fixture('npc-defeat'),id=await custom(f);await begin(f,id);await f.go('CREATOR_RESOURCE',{resource:'hp',operation:'set',amount:0});assert.equal(f.s.npcCombat.lastOutcome.outcome,'defeat');assert.equal(f.s.npcCombat.active,null);assert.deepEqual(f.s.npcCombat.rewards,{});await f.go('CREATOR_RESTORE');await verify(f);
+});
+test('NPC-08 review schema rejects outcome/loot injection, local explicit parser, permission gating',async()=>{
+ const f=await fixture('npc-agent'),id=await custom(f);assert.throws(()=>proposal(3,'NPC_COMBAT_BEGIN',{npcId:id,stakes:'hostile',reward:999}));assert.throws(()=>proposal(3,'NPC_LOOT_CLAIM',{npcId:id,itemId:'free'}));assert.throws(()=>proposal(4,'NPC_COMBAT_BEGIN',{npcId:id,stakes:'hostile'}));assert.equal(parseExplicitPlayerAction('duel Rival test-rival',f.s)?.payload.npcId,id);await begin(f,id);await cast(f,id);const p=proposal(4,'CREATOR_NPC_VITALS',{npcId:id,hp:1,qi:0});await f.go('CREATOR_CONFIG',{agentMode:'off'});assert.equal((await stageGMProposal(f.s,p)).ok,false);await f.go('CREATOR_CONFIG',{agentMode:'review'});const staged=await stageGMProposal(f.s,p);assert.equal(staged.ok,true,staged.code);await f.go('CREATOR_CONFIG',{agentMode:'auto'});await assert.rejects(approveGMProposal(f.repo,staged),/GM_STALE_PROPOSAL/);const applied=await applyCreatorProposal(f.repo,p);assert.ok(applied.ok);await f.refresh();assert.equal(f.s.actors[id].hp,1);await verify(f);
+});
+test('NPC-09 malformed or forged ledger is rejected; state remains unchanged',async()=>{
+ const f=await fixture('npc-forge'),id=await custom(f);await begin(f,id);await cast(f,id);const s=clone(f.s);s.npcCombat.rewards[id].stones=100000000;assert.throws(()=>assertState(s),/NPC_LOOT_STATE_INVALID/);const x=clone(f.s);x.actors[id].maxHp+=1;assert.throws(()=>assertState(x));await verify(f);
+});

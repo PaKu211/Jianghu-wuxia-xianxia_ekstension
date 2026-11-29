@@ -1,0 +1,12 @@
+import {powerHit,powerRawDamage} from '../../src/source-systems/combat-power.js';
+import {applyCultivation,cultivationStage} from '../../src/source-systems/cultivation.js';
+import {applyTypedStatus} from '../../src/source-systems/typed-effects.js';
+import {applyConsumable} from '../../src/source-systems/consumables.js';
+import type {CultivationState,ActionCommand,StatusState,TypedEffect,ConsumableState} from '../../src/source-systems/gameplay-contracts.js';
+declare const state:CultivationState,command:ActionCommand,status:StatusState,effect:TypedEffect,bag:ConsumableState;
+powerHit({attackRating:'10'},{defenseRating:8},20,1,12,{hit:0});
+powerRawDamage(10,{gap:false,damage:0});
+cultivationStage({sourceCultivation:{format:'f',sourceHash:'h',step:'1',startTick:0,lastAdvanceTick:0}});
+applyCultivation(state,command,{major:'yes'},null);
+applyTypedStatus(status,'burn',{...effect,field:'qi'},'npc_001',{gap:0});
+applyConsumable(bag,command,{effect:{field:'hp',cap:'maxHp',amount:'5'},restored:5,tick:1});

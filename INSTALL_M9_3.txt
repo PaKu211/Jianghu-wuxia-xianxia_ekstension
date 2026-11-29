@@ -1,0 +1,3 @@
+Jianghu Engine 0.31.0-alpha.35 — local release candidate, not native-certified.
+Back up chat and existing extension. Install public extension only (not owner source).
+Extract the jianghu-engine directory into the host's supported third-party extension directory, reload host, and use a separate test chat. Enable living world, meet Ferry Captain Yoon in Amber Brew Village, open Local jobs, review a job and confirm each action. Local jobs are not canon quests. See source docs/M9_3_CONTRACTS.md and previous native acceptance protocol. Never replace your only campaign save.

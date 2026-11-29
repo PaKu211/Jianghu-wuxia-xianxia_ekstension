@@ -1,0 +1,22 @@
+/** Seeded actual repository exercise. No direct actor edits or free grants. */
+import assert from 'node:assert/strict';
+import {CampaignRepository,MemoryStorage} from '../src/core/repository.js';
+import {preview} from '../src/core/kernel.js';
+import {hashObject} from '../src/core/crypto.js';
+import {roll} from '../src/core/rng.js';
+const heal='Healing Qi Pill',sword='Iron Practice Sword',reset='Qi Circulation - Emergency Meridian Reset',strike='Qi Infusion Strike';
+const attrs={body:13,agility:13,endurance:13,spirit:13,comprehension:13,presence:11};
+const stats={attempts:0,commits:0,expectedDenials:0,retries:0,pills:0,equippedHits:0,equippedMisses:0,newCasts:0};const campaigns=[];
+for(let i=0;i<6;i++){
+ const kind=i%3;let rand=(i+1)*4123;const next=n=>{rand=(Math.imul(rand,1664525)+1013904223)>>>0;return rand%n;};
+ const repo=new CampaignRepository(new MemoryStorage());let s=(await repo.create({campaignId:`m82a-stress-${i}`,seed:(BigInt(i+1)*0x1425364758697an).toString(16).padStart(32,'0')})).state;
+ async function go(k,p,actorId='pc_001',expected=null,id=null){const c={commandId:id??`m82s_${i}_${stats.attempts}`,campaignId:s.campaignId,branchId:s.branchId,actorId,origin:'manual-ui',expectedRevision:s.revision,kind:k,payload:p};stats.attempts++;const prior=s,gate=preview(s,c),r=await repo.dispatch(c);assert.equal(r.ok,expected??gate.ok,`${k}: ${r.code}`);if(!r.ok){stats.expectedDenials++;assert.equal((await repo.read()).stateHash,await hashObject(prior));return r;}stats.commits++;s=r.nextState;for(const a of Object.values(s.actors))assert.ok(a.hp>=0&&a.hp<=a.maxHp&&a.qi>=0&&a.qi<=a.maxQi&&a.meridianIntegrity>=0&&a.meridianIntegrity<=100);if(k==='SOURCE_CONSUME_ITEM'){stats.pills++;assert.equal(s.sourceSystems.inventory[heal],undefined);assert.equal(s.sourceConsumables.used[heal],1);}if(k==='COMBAT_EQUIPPED_ATTACK')stats[r.receipt.summary.startsWith('Hit ')?'equippedHits':'equippedMisses']++;if(k==='COMBAT_CAST')stats.newCasts++;if(stats.commits%17===0||k==='SOURCE_CONSUME_ITEM'){const retry=await repo.dispatch(c);assert.ok(retry.duplicate);assert.equal(retry.stateHash,r.stateHash);stats.retries++;}return r;}
+ await go('SOURCE_ATTACH',{storyStart:kind===1?'The Heavens Take Notice':'Tavern Brawl Aftermath',traits:[],skills:kind===2?['Qi Circulation','Insight']:[]},'pc_001',true);
+ if(kind===0){let id;for(let j=0;j<100;j++){const c=`injury_${j}`,d=await roll({seed:s.seed,branchId:s.branchId,commandId:c});if(d.face>=11){id=c;break;}}assert.ok(id);await go('ATTACK',{targetId:'pc_001',techniqueId:'basic_sword'},'npc_001',true,id);await go('SOURCE_CONSUME_ITEM',{itemId:heal},'pc_001',true);await go('SOURCE_CONSUME_ITEM',{itemId:heal},'pc_001',false);}
+ if(kind===1){await go('SOURCE_EQUIP',{itemId:sword},'pc_001',true);await go('COMBAT_EQUIPPED_ATTACK',{targetId:'npc_001'},'pc_001',true);}
+ if(kind===2){await go('SOURCE_ASSIGN_ATTRIBUTES',{attributes:attrs},'pc_001',true);await go('SOURCE_ENABLE_PROGRESSION',{},'pc_001',true);for(const name of ['Qi Circulation','Insight'])for(let j=0;j<70;j++)await go('SOURCE_TRAIN_SKILL',{name},'pc_001',true);for(const name of [strike,reset])await go('SOURCE_LEARN_ABILITY',{name},'pc_001',true);await go('COMBAT_CAST',{name:reset},'pc_001',true);await go('COMBAT_CAST',{name:strike,targetId:'npc_001'},'pc_001',true);}
+ const forkPoint=s.revision;
+ for(let j=0;j<35;j++){const k=next(6);if(k===0)await go('WAIT',{ticks:next(8)+1});else if(k===1)await go('MEDITATE',{});else if(k===2)await go('SOURCE_CONSUME_ITEM',{itemId:heal});else if(k===3)await go('COMBAT_EQUIPPED_ATTACK',{targetId:'npc_001'});else if(k===4)await go('COMBAT_CAST',{name:reset});else await go('COMBAT_CAST',{name:strike,targetId:'npc_001'});}
+ const head=await repo.read();assert.equal((await repo.verifyReplay()).stateHash,head.stateHash);for(const format of ['v1','v2']){const r=new CampaignRepository(new MemoryStorage());assert.equal((await r.importBundle(await repo.exportBundle('branch-main',{format}))).stateHash,head.stateHash);assert.equal((await r.verifyReplay()).stateHash,head.stateHash);}const fork=await repo.fork({fromRevision:forkPoint,newBranchId:`fork-${i}`});assert.ok((await repo.verifyReplay(fork.state.branchId)).ok);assert.equal((await repo.read()).stateHash,head.stateHash);campaigns.push({id:s.campaignId,revision:s.revision,hash:head.stateHash});
+}
+assert.ok(stats.pills===2&&stats.equippedHits+stats.equippedMisses>=2&&stats.newCasts>=4);console.log(JSON.stringify({status:'PASS',...stats,campaigns},null,2));

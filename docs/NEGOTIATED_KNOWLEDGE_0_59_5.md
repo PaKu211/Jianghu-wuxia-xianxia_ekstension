@@ -1,0 +1,15 @@
+# Negotiated arcs, durable knowledge and narrative preferences
+
+Development alpha. All authored data and public lorebooks are unchanged. Back up before upgrading. Existing campaigns retain legacy behavior until each branch feature is enabled.
+
+## Rolling agreement archive
+With peer agreements enabled and no open proposal, enable the rolling archive. It folds older closed records into status counts and directional buyer/seller/item settlement counts, with an archive revision/tick cutoff. The last 32 proposals remain available. The existing economic reconstruction and familiarity consume both archived counts and recent receipts. No grant or duplicate transfer occurs. The original event history is not compacted: exports may grow with campaign length, and exact archived receipt provenance requires replay. Per-direction/item aggregate counts and existing custody/production bounds still apply. The autonomous market has its own unchanged limit. Cannot disable this migration or downgrade the resulting save.
+
+## Negotiated story arcs
+Enable procedural stories, reviewed story offers, peer agreements and negotiated story arcs. A fresh local pending offer can become a reviewed story. Accept, then resolve the actual offer (normal agreement controls or story action). Completed means a decision occurred: paid settlement or refusal; cancellation, pre-accept resolution or interrupted agreement does not count as successful story completion. A retained completed refused root may produce one matching retry with the same buyer, seller and pill; no chain beyond two acts. Uses existing shared active-story slot, interval and 12-record retention. No additional rewards, relationship effects or model calls. Party custom NPCs and existing recovery-pill economics only. No independent free-text mechanic creation.
+
+## Evidence notebook
+Enable authored events, source investigation and evidence notebook. Select a known authored opening; compare two learned receipts from that event (firsthand opening, read report, source check, contact presence inquiry). An assessment is a player hypothesis: unresolved, seems-consistent or apparent-conflict. Save or edit a note of up to 240 characters; delete a pair to free one of 24 slots. No raw attendance or unknown reports become available. Notes are included in saves and event history; deleting a current note does not redact historical events. Notes do not enter narrator or story-designer prompts. No event facts or truth classification are changed.
+
+## Narrative preferences
+In Configuration & diagnostics, choose tone, focus, pacing and narrative latitude. Defaults preserve original context; non-default values add fixed presentation guidance only if the context budget permits. Evidence and mode guidance have precedence. Session scoped, not campaign state. No new automatic model calls. Existing Creator Tools and reviewed GM pathways are unchanged; preferences do not grant authority to bypass their validation. No guarantee of live-model adherence.

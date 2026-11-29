@@ -1,0 +1,14 @@
+/** Versioned RPG progression contracts. The original source receipt stays immutable. */
+/** @typedef {{revision:number,tick:number}} RpgTraitReceipt */
+/** @typedef {{revision:number,tick:number,mentor:string,locationId:string,areaId:string,root:string}} AwakeningPreparation */
+/** @typedef {{revision:number,tick:number,mentor:string,root:string,fromRealm:string,toRealm:string}} AwakeningReceipt */
+/** @typedef {{locationId:string,areaId:string,enteredRevision:number,enteredTick:number,deepestStep:number}} SeclusionSession */
+/** @typedef {{revision:number,tick:number,depth:number,result:'emerged'|'interrupted'|'deviation'}} SeclusionExit */
+/** @typedef {{format:string,policy:string,sourceHash:string,enabledRevision:number,enabledTick:number,lastSettledRevision:number,lastSettledTick:number,willpower:number,maxWillpower:number,meditationDepth:number,seclusion:SeclusionSession|null,lastSeclusion:SeclusionExit|null,earnedTraits:Record<string,RpgTraitReceipt>,awakeningPreparation:AwakeningPreparation|null,awakening:AwakeningReceipt|null}} RpgProgressionLedger */
+/** @typedef {{creatorTools?:import('../creator/items.js').CreatorLedger,actors:Record<string,import('../core/event-contracts.js').ActorState>,sourceSystems?:{format:string,selectedTraits:string[],attributeAllocation?:Record<string,number>|null,progression?:{attributeIncreases:Record<string,number>},inventory:Record<string,number>,equipped:Record<string,string>},rpgProgression?:RpgProgressionLedger}} RpgProjectionState */
+/** @typedef {{revision:number,logicalTick:number,creatorTools?:import('../creator/items.js').CreatorLedger,rulesetId:string,worldMapHash?:string,seed?:string,actors:Record<string,import('../core/event-contracts.js').ActorState>,wallets:Record<string,Record<string,number>>,sourceSystems?:import('./canonical-contracts.js').SourceLedger,skillLearning?:import('./skill-access.js').SkillLearningLedger,skillCurriculum?:import('./skill-curriculum.js').CurriculumLedger,npcMemory?:import('../world/npc-autonomy.js').NPCMemory,characterStart?:{realmId:string},sourceCombat?:{bind?:unknown},sourceStatuses?:{burn?:unknown,frost?:unknown},rpgProgression?:RpgProgressionLedger,resourceRecovery?:{format:string},higherCultivation?:import('./higher-cultivation.js').HigherCultivationLedger}} RpgState */
+/** @typedef {import('./gameplay-contracts.js').ActionCommand} RpgCommand */
+/** @typedef {{kind:string,tick:number,revision:number,price:number,willpowerCost:number,nextDepth:number,name:string|null,root:string|null,falter:boolean}} RpgGate */
+/** @typedef {{attributes:Record<string,number>,skills:Record<string,number>,resources:Record<string,number>,traits:string[]}} RpgProfileAdjustment */
+/** @typedef {{hit:number,defense:number,physicalDamage:number,qiDamage:number,armor:number}} RpgCombatModifiers */
+export {};

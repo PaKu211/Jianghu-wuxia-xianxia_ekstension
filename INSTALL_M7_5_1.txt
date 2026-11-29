@@ -1,0 +1,9 @@
+Jianghu Engine MAIN v0.20.1-alpha.24 — M7.5.1 HOST INTEGRATION CANDIDATE
+
+1. Back up your existing Jianghu extension folder AND chat/campaign exports BEFORE updating. Do not overwrite your only campaign. Disable the legacy companion, if installed.
+2. Install the public EXTENSION ZIP's jianghu-engine folder into your host's third-party extensions directory, replacing the old extension folder (do not install both versions). Reload the host. Do not install or distribute the owner-only SOURCE ZIP: it contains private canon.
+3. Open the Jianghu panel (江). Balanced RPG is the gameplay mode; Ultra is the default context profile. Narrator injection remains opt-in and session-only. In Configuration & diagnostics, turn on the injection checkbox; optionally enable public lore and ambient hints.
+4. Try a disposable chat first. SillyTavern must expose character/group identity, getRequestHeaders, saveMetadata and the matching chat readback endpoint. The prompt slot requires setExtensionPrompt and generation start/end events. TauriTavern must expose the expected stable chat handle and namespace store methods; history has a separate capability.
+5. If ST_SAVE_UNCERTAIN_RELOAD_CHAT / TT_SAVE_UNCERTAIN_RELOAD_CHAT or a readback mismatch appears, stop actions. Do not retry blindly. Fully reload the host/page/WebView, inspect campaign revision and verify replay. A failed acknowledgement does NOT imply the host did not save. Restore a backup if necessary. Do not delete chat metadata to recover.
+6. Run the native acceptance checklist in docs/M7_5_1_HOST_HARDENING.md (source archive). Local mock tests are not native certification. The host API is used for ordinary narration; no automatic model GM requests are added by this patch.
+7. Save schemas and M7.5 combat mechanics remain unchanged. Five mapped effects, four practice skills. See INSTALL_M7_5.txt in the owner-only source for earlier gameplay details.

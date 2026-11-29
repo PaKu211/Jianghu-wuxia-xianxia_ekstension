@@ -1,0 +1,7 @@
+Jianghu Engine 0.32.0-alpha.36 (local alpha, not native certified)
+Use a disposable chat. Back up campaign exports and existing extension first.
+Extract the public extension into the host's user third-party extensions directory (jianghu-engine folder with manifest.json); restart host and enable Jianghu Engine. Do not install the owner-only source ZIP. See prior INSTALL_M9_3.txt in source for workflow.
+New quest pilot: start Reborn in the Gorge or No Peace at the Driftisle, attach the source profile at revision 0, track Breakthrough - Foundation Establishment, review acceptance and confirm, then attempt breakthrough via GM. Failure advances the first objective only. No reward.
+Other public starter quests: track, record a player-attested resolution and explicitly confirm. This is not engine verification or narrative event execution. Retract with confirmation if required. Notes are not injected into narrator context.
+Public events: enable Living World, then timed opportunities. Future scheduled ticks only, no retroactive event or automatic encounters/rewards.
+Native host and provider acceptance are NOT RUN; stable release is HOLD. Report host/version, logs, exact action sequence and save export if a bug occurs.

@@ -1,0 +1,26 @@
+/** Verify historical 0.58.2 active authored-event journals, exact wire, prompts and imports. */
+import assert from 'node:assert/strict';
+import {resolve} from 'node:path';
+import {pathToFileURL} from 'node:url';
+import {CampaignRepository,MemoryStorage} from '../src/core/repository.js';
+import {canonical} from '../src/core/crypto.js';
+import {composeNarratorContext} from '../src/world/context.js';
+import {worldDirectorView} from '../src/world/world-director.js';
+import {adaptiveGMPlan} from '../src/ai/gm-proposal.js';
+import {getCharacterStart} from '../src/source-systems/character-starts.js';
+const baseline=resolve(process.env.JIANGHU_BASELINE_0582??'../baseline_0582/jianghu-engine');
+const load=p=>import(pathToFileURL(resolve(baseline,p)).href);
+const old=await load('src/core/repository.js'),oldCtx=await load('src/world/context.js'),oldDir=await load('src/world/world-director.js'),oldGM=await load('src/ai/gm-proposal.js');
+const a=new old.CampaignRepository(new old.MemoryStorage()),b=new CampaignRepository(new MemoryStorage());
+const opts={campaignId:'trigger-upgrade',seed:'0123456789abcdef0123456789abcdef'},same=(x,y,label)=>assert.equal(canonical(x),canonical(y),label);
+same(await a.create(opts),await b.create(opts),'genesis');let s=(await b.read()).state,requests=0,denials=0;
+async function go(kind,payload={},ok=true){const c={commandId:`tq_diff_${requests}_${kind}`,actorId:'pc_001',origin:'manual-ui',campaignId:s.campaignId,branchId:s.branchId,expectedRevision:s.revision,kind,payload};const x=await a.dispatch(c),y=await b.dispatch(c);assert.equal(y.ok,ok,kind+': '+y.code);same(x,y,kind);s=y.nextState;requests++;if(!ok)denials++;return c;}
+const compareProjections=()=>{for(const query of ['what next?','world director story','I look around quietly','apa selanjutnya?']){same(oldCtx.composeNarratorContext(s,{query,budgetTokens:1800}),composeNarratorContext(s,{query,budgetTokens:1800}),'context '+query);same(oldGM.adaptiveGMPlan(s,query),adaptiveGMPlan(s,query),'GM '+query);}for(const focus of ['all','story','social','economy','explore'])same(oldDir.worldDirectorView(s,{focus}),worldDirectorView(s,{focus}),'director '+focus);};
+const p=getCharacterStart('A Seat at the Table');await go('CHARACTER_CREATE',{storyStart:p.name,displayName:'Differential researcher',traits:p.requiredTraits,skills:['Spirit Cooking'],attributes:{body:13,agility:13,endurance:13,spirit:13,comprehension:13,presence:11},locationId:p.locationId,areaId:p.areaId});
+await go('WORLD_EXPEDITION_ENABLE');await go('WORLD_OPPORTUNITIES_ENABLE');await go('AUTHORED_EVENTS_ENABLE');await go('WAIT',{ticks:249});compareProjections();
+await go('WAIT',{ticks:1});assert.equal(s.authoredEventRuntime.openings[0].status,'open');compareProjections();await go('AUTHORED_EVENT_OBSERVE',{eventId:'harvest-moon-heavens-wok'},false);await go('MOVE_AREA',{toArea:'Tea Square'});await go('MOVE_AREA',{toArea:'Festival Grounds'});const c=await go('AUTHORED_EVENT_OBSERVE',{eventId:'harvest-moon-heavens-wok'});same(await a.dispatch(c),await b.dispatch(c),'duplicate');requests++;compareProjections();await go('MOVE_AREA',{toArea:'Tea Square'});await go('WORLD_EXPEDITION_TRAVEL',{toLocation:'Pavilion of Contested Bets'});await go('AUTHORED_EVENT_READ_NEWS',{eventId:'harvest-moon-heavens-wok'});compareProjections();await go('AUTHORED_EVENT_READ_NEWS',{eventId:'harvest-moon-heavens-wok'},false);
+await go('CREATOR_ITEM',{itemId:'Healing Qi Pill',operation:'add',quantity:2});await go('AUTHORED_EVENTS_PAUSE',{paused:true});await go('WAIT',{ticks:350});await go('AUTHORED_EVENTS_PAUSE',{paused:false});await go('GAME_MODE_SELECT',{name:'☕ Lotus Hearth'});compareProjections();await go('WAIT',{ticks:600});assert.equal(s.triggerQuests,undefined);const head=await b.read();same(await a.read(),head,'head');same(await a.verifyReplay(),await b.verifyReplay(),'replay');
+for(const format of ['v1','v2']){const x=await a.exportBundle('branch-main',{format}),y=await b.exportBundle('branch-main',{format});same(x,y,format);const restored=new CampaignRepository(new MemoryStorage());assert.equal((await restored.importBundle(x)).stateHash,head.stateHash);assert.equal((await restored.verifyReplay()).stateHash,head.stateHash);}
+// Upgrade an actual old save with the opt-in; no old opening mutation.
+const restored=new CampaignRepository(new MemoryStorage());const oldSave=await a.exportBundle('branch-main',{format:'v2'});await restored.importBundle(oldSave);const before=(await restored.read()).state;const r=await restored.dispatch({commandId:'new_opt_in',actorId:'pc_001',origin:'manual-ui',campaignId:before.campaignId,branchId:before.branchId,expectedRevision:before.revision,kind:'TRIGGER_QUESTS_ENABLE',payload:{}});assert.ok(r.ok,r.code);same(before.authoredEventRuntime,r.nextState.authoredEventRuntime,'legacy authored event unchanged by opt-in');assert.equal(r.nextState.logicalTick,before.logicalTick);assert.equal((await restored.verifyReplay()).stateHash,r.stateHash);
+console.log(JSON.stringify({pass:true,requests,denials,revision:s.revision,activeLegacyAuthoredOpening:true,activeOpportunities:true,promptsIdentical:true,saveV1V2ByteIdentical:true,oldSaveImportedAndNewOptInReplayed:true,head:head.stateHash},null,2));

@@ -1,0 +1,25 @@
+PASS Map loaded without JS exceptions
+PASS Mortal realm has 16 region tabs
+PASS Tab count is three
+PASS Directory lists region cards
+PASS World marker count is condensed in Central Plains
+PASS Earth realm switch
+PASS Heaven realm switch
+PASS Wilderness filter active
+PASS Wilderness markers match type
+PASS Zoom increases
+PASS Reset zoom
+PASS Region click shows location list
+PASS Journey origin can be selected
+PASS Plan begins with no drawn road
+PASS Journey destination draws atlas line
+PASS Journey explicitly disclaims travel route
+PASS Clear journey removes its overlay
+PASS Native search includes known sites only
+PASS Search suggestion jumps to known location
+PASS Original artwork switch begins enabled
+PASS Remote artwork can be disabled without losing map
+PASS Remote artwork can be reenabled
+PASS Repeated SVG repaint does not accumulate terrain nodes
+svg nodes: 705 after cycles: 705
+ATLAS BROWSER SMOKE PASS (Chromium inline harness)

@@ -1,0 +1,70 @@
+Jianghu Engine 0.39.0-alpha.76 — experimental alpha, native acceptance pending.
+
+E2 QUICK START
+1. Export your existing campaign and back up the host chat before updating. Install the public Extension ZIP, not the Full Source ZIP; the latter contains private world lore.
+2. Open a new or empty chat and the Jianghu panel. The new Create a character form appears near the top. Existing campaigns keep their current state and old SOURCE_ATTACH behavior.
+3. Select a playable beginner story (23 supported). White Jade Initiate is the default tutorial opening. Other 71 catalog stories are explicitly planning-only in this creation flow.
+4. Choose a name, traits and up to three skills. Allocate 28 points across six attributes (base 8, maximum 16). Review HP, Qi, items, wallet and the provenance of each grant before Create character.
+5. Skill choices are fixed in this version. Keep Qi Circulation if you want the supported cultivation path. Progression starts at earned character level 1; narrative level ranges do not grant XP. Items are granted to inventory, not automatically equipped.
+6. Creation uses the story's actual location and area, applies source bonuses to initial HP/Qi and removes the sandbox allowance/pill. Source item grants from skills can be substantial; the preview lists every source.
+7. For a free first departure, open Atlas, move through the authored local areas to the listed departure area, then use the one-time Begin journey to Amber Brew Village button. It takes 32 ticks, has no fare, and is unavailable after paid transit. This is a local playability rule, not an authored road or a return-entry permit.
+8. At Amber Brew Village / Market Square, enable the living world, meet Ferry Captain Yoon when present, and use Local jobs > Market day labor. Accept, fulfill, and collect separately. The work step costs 12 ticks and zero Qi; acceptance and collection add one tick each (at least 14 ticks total). It pays 4 Spirit Stones and has a 32-tick cooldown after payment. NPC schedules can require waiting before acceptance or collection.
+9. Uncultivated characters have zero Qi and use mundane play. No awakening is implemented. Quests and named starting companions are not automatically completed or summoned.
+10. Save/export remains V1/V2. New E2 events require alpha.76 or later; do not downgrade those saves. If a write reports uncertainty, the UI performs a read-only recovery and may show the fully saved character. It never retries creation automatically.
+
+LOCAL RELEASE STATUS: alpha, native SillyTavern/TauriTavern and real AI-provider acceptance remain open. Local browser acceptance uses a mock host and does not certify your native device.
+
+EARLIER RELEASE / HOST NOTES
+Back up chat and export campaign. Extract only the public extension ZIP's jianghu-engine directory into the host's third-party extensions folder following the host installation procedure; restart. Do not distribute the private full source as the extension. Existing public lorebooks are unchanged. In a disposable chat, activate the required RPG systems manually, then use GM Action Review. Example: kumpulkan herbal; racik pil penyembuh; minta audiensi dengan Ferry Captain Yoon. Review the exact action and result, then Confirm. For natural prose use Interpret with AI & review or Review latest player message with AI if needed. No extra API key; provider use may incur charges. Do not downgrade saves containing newly reviewed actions. Native SillyTavern/TauriTavern and live provider acceptance remain unverified.
+
+G10.2: after enabling shop replenishment, use Compact purchase ledger to remove the legacy 256-record ceiling. Back up before migrating; older releases cannot replay the new command. See docs/G10_2_COMPACT_RETAIL.md in owner source.
+
+G10.3A: typed crypto/RNG and host boundaries; stricter numeric operands and serialized repository/chat writes. No save schema changes.
+
+G10.3B: event and patch contracts; no save schema change. Patch results remain untrusted until kernel validation.
+
+G10.3C: storage envelopes, receipt/index integrity, call-time snapshots and same-adapter serialization. Existing save formats remain unchanged. A corrupt index or receipt is rejected rather than silently repaired. Export a backup before upgrading. No cross-process lock or native certification.
+
+G10.4: cross-city travel triggers local public lore retrieval; source bag shown for relevant economic turns when budget allows. No save migration. Run npm run audit:gameplay for local mixed campaign audit.
+
+G10.5: save import limit 64 MiB, 64 nesting levels and 8 million JSON nodes. Legacy event commands are re-executed during full history audit/import. Export compact V2 and keep backups; very large histories may need a new standalone fork. Unsigned saves are not authenticated.
+
+G11: In Settings > Configuration & diagnostics, Run native preflight (read-only), then download the JSON. A successful readback does not certify native persistence or provider. For ST use localhost or HTTPS with Web Crypto; on TT verify the reported capabilities. Use disposable chats for the native acceptance checklist.
+
+G10.3D: Atlas artwork is OFF by default; enable the optional artwork switch if desired. V2 import stages only compact physical records and index metadata, preserving all save hashes.
+
+G10.3E: Atlas refresh skips repaint when player location and area are unchanged; artwork metadata is loaded only after opt-in. Catalog search keeps a bounded top-K for normal searches. No save format change.
+
+G10.3G: Optional atlas, GM orchestration, catalog search and native preflight load on demand. No save schema changes.
+
+G10.3H: Four public registry sections initialize on demand; original registry hash preserved. No save schema changes.
+
+G10.3I: snapshot command/state before asynchronous resolution, own-key lookup for core actions, efficient patch traversal with historical encoding retained. Full type safety and native acceptance remain open.
+
+G10.3J: typed combat power, mortal cultivation, burn/frost and consumables. No save format or gameplay balance changes; malformed direct helper inputs fail explicitly.
+
+G10.3K: typed combat effects, source rules and ability profile; invalid enemy cast rolls/targets are rejected before mutation. No save schema change.
+
+G10.3L: typed retail, faction economy, NPC schedules and living-world activity. Retail purchase arithmetic is prepared before resource mutation. Canonical observation and equipment ID checks tightened; legacy untrack coercion retained; no save schema change.
+
+G10.3M: typed canonical source, production and faction supply; staged arithmetic; historical replay retained.
+
+G10.3N: strict world contracts, canonical and narrative quest gates, ambient activation protection and atomic job payment calculation. No save schema changes.
+
+G10.3O: typed social evidence, information evidence, relationships and world pulse; verified appointment gate and bounded social history validation. No save schema changes.
+
+G10.3P: typed transit and nonbinding negotiation; validate travel gate and calculate ledger before mutation.
+
+G10.3Q: typed context and roleplay UI; tighter budget fallback preserves essential state and receipt, with overflow shown. No save schema change.
+
+G10.3R: typed GM proposal/model boundary, snapshots before hashing and storage I/O, narrator head binding. No save schema change.
+
+G10.3S: cross-chat evidence never rewinds a campaign; new pending GM bindings include the expected state hash. Old pending markers remain readable. Keep chat and campaign backups; native acceptance pending.
+
+G10.3T: typed host adapters and kernel input contracts; storage snapshots, shared TT adapter operation queue, replay event snapshots. Native acceptance remains pending.
+
+G10.3U1: session generation and host listener lifecycle extracted; stale reload snapshots are discarded. No save format change.
+
+G10.3U6: Settings > Recover missing command indexes verifies the entire active branch, restores only absent indexes, and never retries actions. Refresh before acting. Present conflicting indexes or invalid journal data are not repaired. First dispatch on a cold existing branch audits all history; later dispatches use an in-memory command identity map. Back up chat metadata before repair.
+
+E1: 9 new civilian destinations, 11 additional local transit links, four sword strikes. New travel/strikes require alpha.75 or newer to replay. Sword casts require combat power enabled and an owned equipped sword. No actual multi-target or range mechanics. Back up before upgrading.

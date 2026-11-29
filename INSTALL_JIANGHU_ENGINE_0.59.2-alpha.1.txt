@@ -1,0 +1,4 @@
+Jianghu Engine 0.59.2-alpha.1 - development alpha
+Back up campaign and extension. Replace the extension directory with jianghu-engine from MAIN_EXTENSION (manifest.json directly inside), reload host. See README and earlier host install notes.
+Enable World Expeditions, NPC Network, Regional Agriculture, Procedural Stories, reviewed story offers, then Enable causal follow-ups and known reports in Creator Tools / World Director. Existing social awareness and peer market prerequisites apply for social receipts. Enable authored events for report receipts. No automatic acceptance or reward, and no reinterpretation of past completed acts or already read reports.
+Pause new stories or switch to automatic economy at any time; accepted stories can still progress. Restore a pre-activation backup to downgrade. Native hosts and live providers have not been accepted for this build.

@@ -1,0 +1,9 @@
+Jianghu Engine MAIN v0.19.0-alpha.22 — M7.4
+
+1. Back up the old extension and campaign/chat metadata. Disable the old Jianghu Source Systems companion. Install the jianghu-engine folder from the public EXTENSION ZIP in your host's third-party extension directory. Do not install the owner-only SOURCE ZIP.
+2. Reload. Start a new campaign with Qi Circulation, Insight and/or Meditation, allocate attributes, and explicitly enable Character progression. Existing M7.3 saves remain compatible; import backups into empty chats.
+3. Practice skills to earn ability points, then learn Qi Ward or Qi Burst when their prerequisites are met. Choose the learned ability and click Cast selected combat ability (not the separate historical cost/cooldown-only button). Qi Burst requires a living local target.
+4. Ward: 10 Qi, 5-tick cooldown, absorbs up to 12 HP of one incoming sword hit, expires after 5 ticks. Burst: 20 Qi, 3-tick cooldown, a local targeted attack with +8 damage and up to 8 meridian loss on hit. These formulas are local balancing. Training NPC attack is an explicit manual simulation; no automatic NPC combat AI. Attack results are authoritative kernel events, not LLM claims.
+5. Export backups, verify replay and use separate branches for experiments.
+
+Alpha: only 2 of 632 source abilities have real pilot effects. No generalized combat effects, NPC world integration, automatic quest rewards, full inventory unification, or native TauriTavern certification. The SOURCE ZIP contains private world information; do not distribute publicly.

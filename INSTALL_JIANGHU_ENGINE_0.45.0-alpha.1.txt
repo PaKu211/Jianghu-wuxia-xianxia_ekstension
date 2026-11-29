@@ -1,0 +1,7 @@
+Jianghu Engine 0.45.0-alpha.1 - Adventure Workshop
+
+Back up your campaign with Export first. Close the host and extract the MAIN_EXTENSION folder jianghu-engine into the active user extensions directory. Remove duplicate installations, restart host, enable extension, open an existing saved chat, then open Jianghu. New commands require this version and cannot be downgraded.
+
+Creator Tools > Quest Studio: define up to three ordered objectives, start, perform real actions, then claim once. Gathering and crafting use the existing Amber Brew Village production system; enable World Life and Production in the existing gameplay panel. Custom recovery techniques: enable World Studio, choose HP, meridians, Qi (zero Qi cost), or Willpower (requires RPG progression). Definitions are creative, not canonical powers. GM accept/claim requires reviewed V3 confirmation.
+
+Development alpha. Full regression, native host and real provider gates are reported separately; see release report. No model weights or credentials bundled.

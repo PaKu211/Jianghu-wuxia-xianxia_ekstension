@@ -1,0 +1,7 @@
+Jianghu Engine MAIN v0.20.0-alpha.23 — M7.5
+
+1. Back up your old extension folder and campaign/chat metadata. Install only the public EXTENSION ZIP's jianghu-engine folder. Disable any Source Systems companion. Keep the owner-only SOURCE ZIP private.
+2. Open Source Systems, choose a story start on a new campaign or use an existing attached profile. Allocate attributes and explicitly enable progression. Medical Art practice requires choosing that skill at character creation; existing profiles cannot add skills yet.
+3. Train skills, earn ability points, and learn techniques with the source prerequisites. Choose a learned technique and click the real combat cast button. The separate historical cost/cooldown action does not create effects. Targeted casts require a living actor in the same area.
+4. Ward and Burst retain M7.4 behavior. Reinforcement costs 10 Qi and reduces incoming ATTACK damage by 3 for three ticks. Healing Circulation costs 20 Qi and restores up to 16 HP and 8 meridian to self. Ice Prison Bind costs 30 Qi, rolls to hit and blocks target MOVE_AREA for four ticks. Recast replaces the same timed effect; resistance precedes Ward. These are local rules, not upstream formulas. No elemental dispel, chill damage, ally targeting or world NPC AI yet.
+5. Export and verify saves. Native TauriTavern is not certified. Only 5 of 632 techniques have real combat mappings, and 4 of 89 skills have practice. No automatic loot or quest rewards.

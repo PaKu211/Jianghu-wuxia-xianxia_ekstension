@@ -1,0 +1,130 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFile} from 'node:fs/promises';
+import {initialState} from '../src/core/rulesets.js';
+import {apply,replay,assertState} from '../src/core/kernel.js';
+import {canonical,clone,hashObject} from '../src/core/crypto.js';
+import {roll} from '../src/core/rng.js';
+import {CampaignRepository,MemoryStorage} from '../src/core/repository.js';
+import {getCharacterStart} from '../src/source-systems/character-starts.js';
+import {routeWithinLocation} from '../src/world/geography.js';
+import {npcPositionAt} from '../src/world/npc-autonomy.js';
+import {EXPLORATION_LOCATIONS,planExpedition} from '../src/world/exploration.js';
+import {JOURNEY_QUESTS,JOURNEY_QUEST_KINDS,previewJourneyQuest,applyJourneyQuest,assertJourneyQuests,journeyQuestView} from '../src/world/journey-quests.js';
+
+const attributes={body:13,agility:13,endurance:13,spirit:13,comprehension:13,presence:11};
+const cmd=(s,kind,payload={},over={})=>({campaignId:s.campaignId,branchId:s.branchId,commandId:`journey_${s.revision}_${kind}`,actorId:'pc_001',origin:'manual-ui',expectedRevision:s.revision,kind,payload,...over});
+async function setup({story='Hearth and Home',skills=[],repo=null,legacy=false}={}){
+ const genesis=repo?(await repo.create()).state:await initialState(),events=[];let state=genesis;
+ const run=async(kind,payload={},over={})=>{const command=cmd(state,kind,payload,over),result=repo?await repo.dispatch(command):await apply(state,command);assert.ok(result.ok,`${kind}: ${result.code}`);events.push(...result.events);state=result.nextState;return result;};
+ if(legacy){await run('SOURCE_ATTACH',{storyStart:story,traits:[],skills});await run('SOURCE_ASSIGN_ATTRIBUTES',{attributes});await run('SOURCE_ENABLE_PROGRESSION');}
+ else{const p=getCharacterStart(story);await run('CHARACTER_CREATE',{storyStart:p.name,displayName:'Journey witness',traits:[...p.requiredTraits,...p.suggestedTraits],skills,attributes,locationId:p.locationId,areaId:p.areaId});}
+ return {genesis,events,run,get state(){return state;}};
+}
+async function moveTo(f,toArea){const pc=f.state.actors.pc_001,path=routeWithinLocation(pc.locationId,pc.areaId,toArea);assert.ok(path,`${pc.locationId} / ${pc.areaId} → ${toArea}`);for(const toArea of path.slice(1))await f.run('MOVE_AREA',{toArea});}
+async function atNPC(f,name){
+ for(let attempt=0;attempt<8;attempt++){
+  const npc=npcPositionAt(name,f.state.logicalTick,{seed:f.state.seed});assert.ok(npc);assert.equal(npc.locationId,f.state.actors.pc_001.locationId);await moveTo(f,npc.areaId);
+  if(npcPositionAt(name,f.state.logicalTick,{seed:f.state.seed}).areaId!==f.state.actors.pc_001.areaId)continue;
+  await f.run('MEET_NPC',{name});return;
+ }
+ throw Error('NPC routine fixture could not converge');
+}
+async function travelTo(f,to){const route=planExpedition(f.state.actors.pc_001.locationId,to);assert.ok(route);for(const toLocation of route.path.slice(1)){await moveTo(f,EXPLORATION_LOCATIONS[f.state.actors.pc_001.locationId].entryArea);await f.run('EXPEDITION_TRAVEL',{toLocation});}}
+async function deny(s,kind,payload,code,over={}){const before=canonical(s),r=await apply(s,cmd(s,kind,payload,over));assert.equal(r.ok,false);assert.equal(r.code,code);assert.equal(canonical(s),before);assert.equal(canonical(r.nextState),before);assert.deepEqual(r.events,[]);}
+const row=(f,id)=>journeyQuestView(f.state).find(x=>x.id===id);
+async function enable(f){await f.run('JOURNEY_QUESTS_ENABLE');await f.run('EXPEDITION_ENABLE');}
+async function file(f,id){const before=f.state;await f.run('JOURNEY_QUEST_CLAIM',{questId:id});assert.deepEqual(f.state.wallets,before.wallets);assert.deepEqual(f.state.sourceSystems,before.sourceSystems);assert.equal(row(f,id).phase,'FILED');assertState(f.state);}
+async function winningId(state,wanted){for(let i=0;i<200;i++){const commandId=`journey_roll_${state.revision}_${i}`,r=await roll({seed:state.seed,branchId:state.branchId,commandId});if((r.face>=11)===wanted)return commandId;}throw Error('No bounded roll fixture');}
+
+test('JQ-01 chapter mappings exist in source and distinguish six preparations from two verified outcomes',async()=>{
+ const source=JSON.parse(await readFile(new URL('../worldpack/New World.json',import.meta.url),'utf8'));
+ assert.equal(Object.keys(JOURNEY_QUESTS).length,8);assert.equal(Object.values(JOURNEY_QUESTS).filter(q=>q.scope==='preparation').length,6);
+ for(const def of Object.values(JOURNEY_QUESTS)){
+  assert.ok(source.quests[def.sourceQuest]);assert.ok(Object.isFrozen(def));assert.ok(Object.isFrozen(def.objectives));assert.equal(def.reward,undefined);
+  for(const objective of def.objectives){assert.ok(Object.isFrozen(objective));if(objective.type==='contact')assert.ok(source.npcs[objective.name]);if(objective.type==='training')assert.ok(source.skills[objective.name]);if(objective.type==='survey')assert.ok(source.locations[objective.location].areas[objective.area]);}
+ }
+});
+
+test('JQ-02 opt-in and strict authority gates preserve old campaigns and caller payloads',async()=>{
+ const f=await setup();await f.run('WAIT',{ticks:3});assert.equal(f.state.journeyQuests,undefined);assert.deepEqual(journeyQuestView(f.state),[]);
+ await deny(f.state,'JOURNEY_QUEST_ACCEPT',{questId:'brewing-preparation'},'JOURNEY_QUESTS_NOT_ENABLED');
+ await deny(f.state,'JOURNEY_QUESTS_ENABLE',{},'GM_SCHEMA_FORBIDDEN',{origin:'gm-reviewed',gmSchema:2});
+ await deny(f.state,'JOURNEY_QUESTS_ENABLE',{},'GM_SCHEMA_FORBIDDEN',{origin:'gm-reviewed',gmSchema:3});
+ assert.throws(()=>previewJourneyQuest(f.state,cmd(f.state,'JOURNEY_QUESTS_ENABLE',{}, {origin:'gm-reviewed',gmSchema:3})),/JOURNEY_QUEST_PLAYER_REQUIRED/);
+ const command=cmd(f.state,'JOURNEY_QUESTS_ENABLE'),gate=previewJourneyQuest(f.state,command),before=canonical(f.state);
+ assert.throws(()=>applyJourneyQuest(f.state,command,{...gate,revision:gate.revision+1}),/JOURNEY_QUEST_GATE_INVALID/);assert.equal(canonical(f.state),before);
+ await enable(f);await deny(f.state,'JOURNEY_QUESTS_ENABLE',{},'JOURNEY_QUESTS_ALREADY_ENABLED');
+ await deny(f.state,'JOURNEY_QUEST_ACCEPT',{questId:'farming-preparation'},'JOURNEY_QUEST_LOCATION_REQUIRED');
+ await deny(f.state,'JOURNEY_QUEST_ACCEPT',{questId:'brewing-preparation',reward:100},'JOURNEY_QUEST_PAYLOAD_INVALID');
+ await deny(f.state,'JOURNEY_QUEST_ACCEPT',{questId:'__proto__'},'JOURNEY_QUEST_PAYLOAD_INVALID');
+ await f.run('JOURNEY_QUEST_ACCEPT',{questId:'brewing-preparation'});await deny(f.state,'JOURNEY_QUEST_CLAIM',{questId:'brewing-preparation'},'JOURNEY_QUEST_OBJECTIVES_REQUIRED');
+});
+
+test('JQ-03 brewing requires ordered future evidence and filing never completes the authored ferment',async()=>{
+ const f=await setup({skills:['Spirit Brewing']});await f.run('SOURCE_TRAIN_GENERALIZED',{name:'Spirit Brewing'});await enable(f);await f.run('JOURNEY_QUEST_ACCEPT',{questId:'brewing-preparation'}, {origin:'gm-reviewed',gmSchema:3});
+ await f.run('SOURCE_TRAIN_GENERALIZED',{name:'Spirit Brewing'});assert.equal(f.state.journeyQuests.records['brewing-preparation'].evidence.length,0);
+ await atNPC(f,'Brew Sister Yoon');await moveTo(f,'Brew House');await f.run('EXPEDITION_SURVEY');
+ for(let i=0;i<2;i++)await f.run('SOURCE_TRAIN_GENERALIZED',{name:'Spirit Brewing'});
+ assert.equal(row(f,'brewing-preparation').phase,'READY_TO_FILE');assert.equal(row(f,'brewing-preparation').authoredStoryComplete,false);
+ await file(f,'brewing-preparation');assert.equal(f.state.narrativeAdjudication,undefined);assert.equal(f.state.ambientEvents,undefined);
+ await deny(f.state,'JOURNEY_QUEST_CLAIM',{questId:'brewing-preparation'},'JOURNEY_QUEST_ALREADY_CLAIMED');assert.deepEqual(await replay(f.genesis,f.events),f.state);
+});
+
+test('JQ-04 farming and forge preparation use actual NPC meetings, area surveys and skill practice',async()=>{
+ for(const [story,skill,id,npc,area,kind] of [
+  ['The Corrupted Harvest','Spirit Farming','farming-preparation','Grain Master Bo-Ri','Main Field','SOURCE_TRAIN_GENERALIZED'],
+  ['The Flame Said Your Name','Blacksmithing','forge-preparation','Forge Master Yun','Main Forge','SOURCE_TRAIN_EXTENDED']]){
+  const f=await setup({story,skills:[skill]});await enable(f);await f.run('JOURNEY_QUEST_ACCEPT',{questId:id});await atNPC(f,npc);await moveTo(f,area);await f.run('EXPEDITION_SURVEY');
+  await f.run(kind,{name:skill});await f.run(kind,{name:skill});assert.equal(row(f,id).phase,'READY_TO_FILE');await file(f,id);assert.equal(row(f,id).authoredStoryComplete,false);assert.deepEqual(await replay(f.genesis,f.events),f.state);
+ }
+});
+
+test('JQ-05 alchemy chapter consumes real practice inputs and records only the committed output',async()=>{
+ const f=await setup({skills:['Alchemy']});await enable(f);await f.run('WORLD_LIFE_ENABLE');await f.run('PRODUCTION_ENABLE');await f.run('JOURNEY_QUEST_ACCEPT',{questId:'alchemy-apprenticeship'});
+ await moveTo(f,'Spring Path');await f.run('HERB_GATHER');await f.run('WAIT',{ticks:16});await f.run('HERB_GATHER');
+ await f.run('SOURCE_TRAIN_EXTENDED',{name:'Alchemy'});await f.run('SOURCE_TRAIN_EXTENDED',{name:'Alchemy'});await f.run('SOURCE_EQUIP',{itemId:'Alchemy Cauldron'});
+ const before=f.state;await f.run('PILL_CRAFT');assert.equal(f.state.productionEconomy.crafted,before.productionEconomy.crafted+1);assert.equal(row(f,'alchemy-apprenticeship').phase,'READY_TO_FILE');
+ await file(f,'alchemy-apprenticeship');assert.equal(row(f,'alchemy-apprenticeship').authoredStoryComplete,false);assert.deepEqual(await replay(f.genesis,f.events),f.state);
+});
+
+test('JQ-06 market and examination chapters are playable through the expedition network',async()=>{
+ const f=await setup({skills:['Commerce','Imperial Law','Bureaucracy']});await enable(f);await travelTo(f,'Heavenly Market City');
+ await f.run('JOURNEY_QUEST_ACCEPT',{questId:'merchant-fieldwork'});await moveTo(f,'Merchant Row');await f.run('EXPEDITION_SURVEY');
+ for(let i=0;i<2;i++)await f.run('SOURCE_TRAIN_GENERALIZED',{name:'Commerce'});await moveTo(f,'Underground Auction');await f.run('EXPEDITION_SURVEY');await file(f,'merchant-fieldwork');
+ await travelTo(f,'Jade Throne City');await f.run('JOURNEY_QUEST_ACCEPT',{questId:'imperial-study'});
+ for(const name of ['Imperial Law','Bureaucracy'])for(let i=0;i<2;i++)await f.run('SOURCE_TRAIN_GENERALIZED',{name});
+ await moveTo(f,'Vermilion Square');await f.run('EXPEDITION_SURVEY');await file(f,'imperial-study');assert.equal(row(f,'imperial-study').authoredStoryComplete,false);assert.deepEqual(await replay(f.genesis,f.events),f.state);
+});
+
+test('JQ-07 foundation chapter observes successful breakthrough and ignores failed attempts',async()=>{
+ const f=await setup({story:'Reborn in the Gorge',skills:['Qi Circulation'],legacy:true});await f.run('JOURNEY_QUESTS_ENABLE');await f.run('JOURNEY_QUEST_ACCEPT',{questId:'foundation-breakthrough'});
+ await f.run('BREAKTHROUGH',{}, {commandId:await winningId(f.state,false)});assert.equal(row(f,'foundation-breakthrough').phase,'ACTIVE');
+ await f.run('PURCHASE',{itemId:'spirit_pill',quantity:1});for(let i=0;i<6;i++)await f.run('MEDITATE');
+ await f.run('BREAKTHROUGH',{}, {commandId:await winningId(f.state,true)});assert.equal(row(f,'foundation-breakthrough').authoredStoryComplete,true);await file(f,'foundation-breakthrough');assert.deepEqual(await replay(f.genesis,f.events),f.state);
+});
+
+test('JQ-08 academy chapter watches the existing lesson without duplicating its rewards',async()=>{
+ const f=await setup({story:'White Jade Initiate',skills:['Qi Circulation']});await enable(f);await f.run('JOURNEY_QUEST_ACCEPT',{questId:'academy-first-lesson'});
+ await atNPC(f,'Headmaster Liang');await f.run('FIRST_LESSON_ACCEPT');await f.run('FIRST_LESSON_STUDY');await atNPC(f,'Disciple Yeon-Ah');
+ if(npcPositionAt('Disciple Yeon-Ah',f.state.logicalTick,{seed:f.state.seed}).areaId!==f.state.actors.pc_001.areaId)await atNPC(f,'Disciple Yeon-Ah');
+ await f.run('SPAR_TRAINING',{opponent:'Disciple Yeon-Ah'});await atNPC(f,'Headmaster Liang');await f.run('FIRST_LESSON_COMPLETE',{dao:'Patient craftsmanship'});
+ assert.equal(row(f,'academy-first-lesson').authoredStoryComplete,true);await file(f,'academy-first-lesson');assert.equal(f.state.sourceSystems.inventory['Jianghu Survival Jade'],1);assert.deepEqual(await replay(f.genesis,f.events),f.state);
+});
+
+test('JQ-09 future, reordered and duplicated evidence and semantic counterfeits are rejected',async()=>{
+ const f=await setup({skills:['Spirit Brewing']});await enable(f);await f.run('JOURNEY_QUEST_ACCEPT',{questId:'brewing-preparation'});await atNPC(f,'Brew Sister Yoon');await moveTo(f,'Brew House');const before=f.state,r=await f.run('EXPEDITION_SURVEY');
+ for(const edit of [x=>x.sourceHash='forged',x=>x.records['brewing-preparation'].evidence.reverse(),x=>x.records['brewing-preparation'].evidence[0].revision=Number.MAX_SAFE_INTEGER,x=>x.records['brewing-preparation'].completedRevision=f.state.revision,x=>x.records['brewing-preparation'].evidence.push({...x.records['brewing-preparation'].evidence[0]})]){const state=clone(f.state);edit(state.journeyQuests);assert.throws(()=>assertJourneyQuests(state));}
+ for(const edit of [e=>delete e.payload.combatCommand,e=>e.payload.changes.push({path:['journeyQuests','records','brewing-preparation','completedRevision'],op:'set',value:before.revision+1}),e=>e.payload.changes.push({path:['wallets','pc_001','spirit_stones'],op:'set',value:99999})]){const event=clone(r.events[0]);edit(event);delete event.eventHash;event.eventHash=await hashObject(event);await assert.rejects(replay(before,[event]));}
+ const poisoned=clone(f.state);poisoned.logicalTick=Number.MAX_SAFE_INTEGER;assert.throws(()=>previewJourneyQuest(poisoned,cmd(poisoned,'JOURNEY_QUEST_ACCEPT',{questId:'alchemy-apprenticeship'})),/INVALID_INTEGER/);
+});
+
+test('JQ-10 repository receipts survive both save formats and a pre-acceptance fork',async()=>{
+ const repo=new CampaignRepository(new MemoryStorage()),f=await setup({repo,skills:['Spirit Brewing']});await enable(f);const forkAt=f.state.revision;
+ await f.run('JOURNEY_QUEST_ACCEPT',{questId:'brewing-preparation'});await atNPC(f,'Brew Sister Yoon');await moveTo(f,'Brew House');await f.run('EXPEDITION_SURVEY');for(let i=0;i<2;i++)await f.run('SOURCE_TRAIN_GENERALIZED',{name:'Spirit Brewing'});
+ const command=cmd(f.state,'JOURNEY_QUEST_CLAIM',{questId:'brewing-preparation'}),claimed=await repo.dispatch(command);assert.ok(claimed.ok,claimed.code);assert.equal((await repo.dispatch(command)).duplicate,true);
+ const head=await repo.read();assert.equal((await repo.verifyReplay()).stateHash,head.stateHash);
+ for(const format of ['v1','v2']){const target=new CampaignRepository(new MemoryStorage());assert.equal((await target.importBundle(await repo.exportBundle('branch-main',{format}))).stateHash,head.stateHash);assert.equal(journeyQuestView((await target.read()).state).find(x=>x.id==='brewing-preparation').phase,'FILED');}
+ const fork=await repo.fork({fromRevision:forkAt,newBranchId:'before-brewing'});assert.equal(fork.state.journeyQuests.records['brewing-preparation'],undefined);
+ assert.equal(JOURNEY_QUEST_KINDS.length,3);
+});

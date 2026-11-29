@@ -1,0 +1,103 @@
+Jianghu Engine 0.40.0-rc.1 — Panduan pemasangan dan bermain
+
+PAKET YANG DIPASANG
+
+Gunakan JIANGHU_ENGINE_MAIN_EXTENSION_0.40.0-rc.1.zip.
+Ekstrak satu folder jianghu-engine; manifest.json harus langsung berada di dalamnya.
+MAIN_SOURCE adalah paket pengembangan dan mengandung private lore.
+PUBLIC_LOREBOOKS bersifat opsional dan tidak berubah dari paket sebelumnya.
+
+PEMASANGAN MANUAL PADA HOST DESKTOP
+
+1. Ekspor campaign lama dari panel Jianghu dan simpan cadangan chat.
+2. Tutup host sebelum mengganti berkas ekstensi.
+3. Letakkan folder jianghu-engine dari ZIP publik di folder ekstensi pengguna
+   pada data aktif host: data/default-user/extensions/jianghu-engine/.
+   Nama default-user dapat berbeda bila host memakai profil pengguna lain.
+4. Pada TauriTavern portable, data berada di samping executable portable.
+   Pengujian Linux memakai folder data/default-user/extensions tersebut.
+5. Hapus salinan duplikat Jianghu dari lokasi ekstensi lain jika ada, lalu
+   buka kembali host dan aktifkan Jianghu Engine di panel Extensions.
+6. Buka chat yang tersimpan. Tombol 江 membuka panel Jianghu.
+
+SillyTavern 1.19.1 dan TauriTavern 2.4.0 adalah target pengujian rilis ini.
+Laporan rilis menyebutkan gate dan platform yang benar-benar dijalankan.
+TauriTavern 2.4.0 memasang ekstensi dari URL repository Git melalui installer-nya;
+ZIP ini bukan URL Git dan bukan berkas impor chat. Pada desktop, gunakan
+ekstraksi manual di atas. Lokasi data Android/nonportable tidak diverifikasi
+oleh petunjuk portable Linux ini. Jangan menebak folder data aplikasi Anda.
+
+MEMULAI CERITA
+
+1. Gunakan chat kosong untuk karakter baru.
+2. Buka Create a character. Pilih cerita, nama, traits, maksimal 3 starting skill,
+   dan tepat 28 poin atribut. Periksa preview lokasi, HP, Qi, uang dan barang.
+3. Klik Create character. Karakter tersimpan di revision 1; tidak memperoleh
+   uang sandbox atau pil breakthrough tambahan.
+4. Buka Your adventure. Panel ini memberikan tindakan, biaya dan langkah area
+   berikutnya. Tombol-tombol ini bekerja tanpa koneksi AI.
+
+CERITA PERTAMA YANG LENGKAP
+
+Pilih White Jade Initiate untuk memainkan The First Lesson:
+  - Meet Headmaster Liang, lalu Accept the lesson.
+  - Study qi circulation. Bila Qi Circulation belum dipilih saat pembuatan,
+    pelajaran ini membukanya tanpa biaya lalu mencatat satu sesi latihan.
+  - Ikuti tombol Go to menuju Disciple Yeon-Ah, Meet, lalu Practise.
+  - Kembali ke Headmaster Liang, isi nama Dao, lalu Declare my Dao.
+
+Survival Jade sudah diberikan saat pembuatan karakter. Penyelesaian pelajaran
+tidak menggandakan Jade atau memberikan kekuatan Dao otomatis.
+Selesaikan pelajaran sebelum meninggalkan akademi: perjalanan awal ke Amber
+Brew Village adalah satu arah pada peta yang didukung saat ini.
+
+JALUR BERMAIN SETELAHNYA
+
+- Earn Spirit Stones: aktifkan living world, temui issuer, accept pekerjaan,
+  kerjakan, lalu collect. Market day labor membutuhkan0 Qi,12 tick kerja,
+  ditambah1 tick accept dan1 tick collect, dengan hadiah4 Spirit Stones.
+  Ada jeda32 tick setelah pembayaran. NPC dapat berpindah area; ikuti petunjuk.
+- Learn a skill: bahan belajar20 Spirit Stones dan16 tick. Skill baru mulai dari
+  earned level 0. Barang dan uang bonus pemilihan skill awal tidak diberikan lagi.
+- Practise known skills: buka RPG actions. Skill yang baru dipelajari ikut
+  muncul pada pilihan latihan.58 skill mempunyai dukungan latihan.
+- Controlled sparring:8 tick, maksimal4 HP kelelahan, tidak menurunkan HP di bawah 1.
+  Ini latihan tanpa XP, loot, luka NPC asli, atau klaim kemenangan kanon.
+- Recover safely: pada shelter yang ditunjukkan,16 tick memulihkan maksimal20 HP
+  dan10 integritas meridian. Tidak menambah Qi/XP dan tidak menghidupkan karakter mati.
+- Atlas: perjalanan antarkota dapat berbayar atau berjalan kaki. Berjalan kaki
+  memakai rute hub yang sama, membutuhkan tiga kali waktu, tanpa uang atau Qi.
+- Spirit pill: tersedia melalui basic supply dengan harga100 Spirit Stones.
+  Pil dipakai oleh breakthrough yang memenuhi syarat; hasil tidak selalu berhasil.
+
+Sword attack dan NPC attacks player memakai aturan pertarungan biasa yang dapat
+melukai atau membunuh. Gunakan Controlled sparring untuk latihan yang tidak mematikan.
+
+AI DAN NARATOR
+
+Local review tidak memanggil AI. Interpret with AI memakai koneksi model yang
+sudah dikonfigurasi pada host bila parsing lokal tidak cukup. Periksa jenis
+tindakan dan payload yang tampil sebelum Confirm. Model dapat salah memahami
+maksud atau mengeluarkan format yang ditolak. Discard tidak mengubah campaign.
+Narrator injection memasukkan konteks permainan ringkas melalui slot host.
+Tidak perlu API key tambahan di Jianghu; pemakaian provider mengikuti host.
+
+SIMPAN, PULIHKAN, DAN PERBARUI
+
+Export save membuat backup V2; V1/V2 tetap dapat dibaca selama valid.
+Jangan downgrade save yang sudah berisi tindakan E3 ke engine lama.
+Run native preflight dan Verify replay tersedia di Configuration & diagnostics.
+Preflight adalah pemeriksaan read-only; laporan hasil pengujian tetap diperlukan
+untuk klaim persistence, provider, dan native acceptance.
+Jika muncul status penyimpanan tidak pasti, muat ulang chat dan verifikasi state
+sebelum melanjutkan. Antrean melindungi operasi dalam satu runtime, bukan dua
+aplikasi/proses berbeda yang mengubah penyimpanan secara bersamaan.
+Save dibatasi 64 MiB canonical JSON,50.000 commit, kedalaman 64 dan 8 juta node;
+batas ini bukan batas penggunaan RAM aplikasi.
+
+CAKUPAN
+
+23 cerita dapat dibuat sebagai karakter;71 cerita lain tetap merupakan katalog
+untuk perencanaan. Karakter Uncultivated tetap0 Qi dan belum mempunyai mekanik
+awakening. Hanya quest dan ability yang dipetakan yang dieksekusi oleh kernel.
+Source world dan public lorebook tidak diubah oleh rilis ini.

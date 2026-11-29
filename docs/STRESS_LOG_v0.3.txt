@@ -1,0 +1,16 @@
+2000/10000 commits, 1949 ms
+4000/10000 commits, 4000 ms
+6000/10000 commits, 6101 ms
+8000/10000 commits, 8050 ms
+10000/10000 commits, 9981 ms
+{
+  "testId": "M1-T25",
+  "total": 10000,
+  "revision": 10000,
+  "tick": 10000,
+  "replayHash": "c236a5ed0afc78faff76e8c4463169e1b127d77137c54c4754861644c35c1fb8",
+  "storageKeys": 20002,
+  "ms": 13879.6,
+  "rssBytes": 110993408,
+  "failures": 0
+}

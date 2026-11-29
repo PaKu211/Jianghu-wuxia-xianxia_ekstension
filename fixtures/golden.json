@@ -1,0 +1,258 @@
+{
+  "fixtureVersion": "0.1.0",
+  "status": "SPEC_REFERENCE_ONLY_NOT_EXECUTED",
+  "rng": {
+    "algorithm": "JH-RNG-v1",
+    "campaignSeed": "0123456789abcdef0123456789abcdef",
+    "messageTemplate": "jianghu-rng-v1|{campaignSeed}|{branchId}|{commandId}|{drawIndex}|{attempt}",
+    "hash": "SHA-256",
+    "u32": "first four bytes, unsigned big-endian",
+    "sidesRange": [
+      2,
+      1000
+    ],
+    "rejectionBound": "floor(4294967296/sides)*sides",
+    "vectors": [
+      {
+        "branchId": "branch-main",
+        "commandId": "cmd-attack-001",
+        "drawIndex": 0,
+        "sides": 20,
+        "attempt": 0,
+        "digestHex": "e3e22fcecc88d2089f59109ff5fbe79fdf8f135100cdba048ee6d177d55019a2",
+        "u32": 3823251406,
+        "face": 7
+      },
+      {
+        "branchId": "branch-main",
+        "commandId": "cmd-attack-001",
+        "drawIndex": 1,
+        "sides": 20,
+        "attempt": 0,
+        "digestHex": "d4db5c76e071c5c7067d765fb7f0b80ddd1c7cba24ba4b25ac1f1a45d2256a51",
+        "u32": 3571145846,
+        "face": 7
+      },
+      {
+        "branchId": "branch-main",
+        "commandId": "cmd-breakthrough-001",
+        "drawIndex": 0,
+        "sides": 20,
+        "attempt": 0,
+        "digestHex": "610721cae9c4f4f1ad5133b0f9f3614a9482da123babd3d623d85597fa6de04a",
+        "u32": 1627857354,
+        "face": 15
+      },
+      {
+        "branchId": "branch-main",
+        "commandId": "cmd-breakthrough-002",
+        "drawIndex": 0,
+        "sides": 20,
+        "attempt": 0,
+        "digestHex": "d10a79f81678b1662b7541a95183761841dba529e1ab4406c118c60bdfbca9bb",
+        "u32": 3507124728,
+        "face": 9
+      },
+      {
+        "branchId": "branch-alt",
+        "commandId": "cmd-attack-001",
+        "drawIndex": 0,
+        "sides": 20,
+        "attempt": 0,
+        "digestHex": "3e2aefe52af909398e70807557fb2265096880a6842054a3a66eb3f8ee016058",
+        "u32": 1043001317,
+        "face": 18
+      },
+      {
+        "branchId": "branch-main",
+        "commandId": "cmd-attack-001",
+        "drawIndex": 0,
+        "sides": 6,
+        "attempt": 0,
+        "digestHex": "e3e22fcecc88d2089f59109ff5fbe79fdf8f135100cdba048ee6d177d55019a2",
+        "u32": 3823251406,
+        "face": 5
+      }
+    ]
+  },
+  "starterRuleset": {
+    "id": "sample-xianxia",
+    "version": "1.0.0",
+    "breakthrough": {
+      "from": "body_tempering",
+      "to": "qi_condensation",
+      "minQi": 80,
+      "minProgress": 100,
+      "minMeridianIntegrity": 70,
+      "requiredItem": "spirit_pill",
+      "requiredQuantity": 1,
+      "qiCost": 60,
+      "d20SuccessMin": 11,
+      "onFailure": {
+        "hpLoss": 15,
+        "meridianLoss": 10,
+        "progressRemains": 100
+      }
+    },
+    "attack": {
+      "techniqueId": "basic_sword",
+      "qiCost": 10,
+      "baseDamage": 10,
+      "hitThreshold": 12,
+      "hitScore": "attacker.attackRating + floor(mastery/20) + roll - target.defenseRating",
+      "damage": "max(1, baseDamage+floor(mastery/10)-target.armorRating)"
+    }
+  },
+  "initialState": {
+    "schemaVersion": 1,
+    "campaignId": "campaign-demo",
+    "branchId": "branch-main",
+    "revision": 0,
+    "logicalTick": 0,
+    "rulesetId": "sample-xianxia",
+    "actors": {
+      "pc_001": {
+        "id": "pc_001",
+        "displayName": "Li Wei",
+        "alive": true,
+        "hp": 100,
+        "maxHp": 100,
+        "qi": 100,
+        "maxQi": 100,
+        "meridianIntegrity": 80,
+        "cultivationProgress": 100,
+        "realmId": "body_tempering",
+        "masteryByTechnique": {
+          "basic_sword": 40
+        },
+        "attackRating": 10,
+        "defenseRating": 8,
+        "armorRating": 2,
+        "locationId": "sect_courtyard"
+      },
+      "npc_001": {
+        "id": "npc_001",
+        "displayName": "Jade Guard",
+        "alive": true,
+        "hp": 45,
+        "maxHp": 45,
+        "qi": 60,
+        "maxQi": 60,
+        "meridianIntegrity": 80,
+        "cultivationProgress": 25,
+        "realmId": "body_tempering",
+        "masteryByTechnique": {
+          "basic_sword": 25
+        },
+        "attackRating": 8,
+        "defenseRating": 8,
+        "armorRating": 3,
+        "locationId": "sect_courtyard"
+      }
+    },
+    "wallets": {
+      "pc_001": {
+        "copper": 250
+      }
+    },
+    "inventories": {
+      "pc_001": {
+        "capacity": 5,
+        "items": {
+          "spirit_pill": 1
+        }
+      }
+    }
+  },
+  "scenarios": [
+    {
+      "testId": "M1-T09",
+      "from": "initialState",
+      "commandId": "cmd-breakthrough-001",
+      "kind": "BREAKTHROUGH",
+      "expectedRoll": 15,
+      "expectedActor": {
+        "qi": 40,
+        "hp": 100,
+        "meridianIntegrity": 80,
+        "realmId": "qi_condensation",
+        "cultivationProgress": 0
+      },
+      "expectedInventory": {
+        "spirit_pill": 0
+      },
+      "expectedRevisionDelta": 1
+    },
+    {
+      "testId": "M1-T10",
+      "from": "initialState",
+      "commandId": "cmd-breakthrough-002",
+      "kind": "BREAKTHROUGH",
+      "expectedRoll": 9,
+      "expectedActor": {
+        "qi": 40,
+        "hp": 85,
+        "meridianIntegrity": 70,
+        "realmId": "body_tempering",
+        "cultivationProgress": 100
+      },
+      "expectedInventory": {
+        "spirit_pill": 0
+      },
+      "expectedRevisionDelta": 1
+    },
+    {
+      "testId": "M1-T12",
+      "from": "initialState",
+      "branchId": "branch-main",
+      "commandId": "cmd-attack-001",
+      "kind": "ATTACK",
+      "expectedRoll": 7,
+      "expectedHitScore": 11,
+      "hit": false,
+      "expectedActor": {
+        "qi": 90
+      },
+      "expectedTarget": {
+        "hp": 45
+      }
+    },
+    {
+      "testId": "M1-T13",
+      "from": "initialState",
+      "branchId": "branch-alt",
+      "commandId": "cmd-attack-001",
+      "kind": "ATTACK",
+      "expectedRoll": 18,
+      "expectedHitScore": 22,
+      "hit": true,
+      "damage": 11,
+      "expectedActor": {
+        "qi": 90
+      },
+      "expectedTarget": {
+        "hp": 34
+      }
+    },
+    {
+      "testId": "M1-T16",
+      "from": "initialState",
+      "kind": "PURCHASE",
+      "commandId": "cmd-purchase-001",
+      "catalogPriceCopper": 100,
+      "quantity": 2,
+      "expectedWalletCopper": 50,
+      "expectedPurchasedQuantity": 2,
+      "expectedRevisionDelta": 1
+    },
+    {
+      "testId": "M1-T18",
+      "from": "initialState:override qi=95 and cultivationProgress=98",
+      "kind": "MEDITATE",
+      "commandId": "cmd-meditate-001",
+      "expectedQi": 100,
+      "expectedProgress": 100,
+      "expectedLogicalTickDelta": 1
+    }
+  ]
+}

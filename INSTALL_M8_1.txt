@@ -1,0 +1,6 @@
+Jianghu Engine MAIN 0.22.0-alpha.26 — M8.1 local candidate
+1. Back up existing extension and chat/campaign exports. Replace (not merge) the old jianghu-engine folder with the public extension ZIP folder. Do not install two versions. Reload host. SOURCE ZIP contains private canon; not a public extension package.
+2. Use a disposable chat first. Open Jianghu (江); create or load campaign. The HUD reads committed state. Overview returns to top. Character, Scene & NPCs, Atlas, RPG actions, Action review and Settings shortcuts open existing sections.
+3. Character sheet separates starter and source inventory. Source profile is optional; use original RPG actions to equip or train. NPC cards show only local public evidence, not affection. No quest completion is inferred.
+4. Existing GM flow: explicit local review or Interpret with AI & review; inspect and confirm. Active host connection only, no additional key. Narrator injection remains opt-in. See INSTALL_M8_0.txt in source for full previous instructions.
+5. If save is uncertain, fully reload and verify replay. Native host/provider acceptance still pending. Use disposable chats and keep exports.

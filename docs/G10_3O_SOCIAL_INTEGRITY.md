@@ -1,0 +1,8 @@
+# G10.3O — NPC intelligence, relationships and social consequences
+
+Baseline 0.37.19-alpha.60; candidate 0.37.20-alpha.61. Five strict source modules (shared social-contracts, npc-intelligence, social-consequences, relationships, living-world). Structural projections do not replace complete external runtime schema validation; existing validators still check loaded ledgers. No additional dependency, model call, gameplay formula or persisted field.
+
+- Relationship apply recomputes the preview and compares canonical gate data before any mutation. Request and keep gate results are detached; unsupported action kinds fail. Duplicate activation cannot reset the ledger via this helper. Existing authorization, co-location, delays, cooldown, reliability and expiry remain. Direct helper is not a sandbox for arbitrary mutable proxies and kernel validation remains authoritative.
+- Social history validation records the latest topic and response alongside each NPC's count/tick, avoiding repeated findLast scans and ES2023 dependency. Bounded histories remain unchanged. No new CPU/RAM benchmark or native claim.
+- World pulse and news contracts preserve public-only evidence and bounded scheduling; simulated report/relay remains evidence of information transfer, not belief, affection or canon. No long-wait per-tick loop added.
+- Acceptance: five runtime cases, five negative compiler cases, differential social response and pulse/relationship projections over public NPCs, actual predecessor V1/V2 saves with kept/missed/declined appointments and public reports, complete regression from extracted ZIP, selected stress and integrated replay, browser mock and package integrity.

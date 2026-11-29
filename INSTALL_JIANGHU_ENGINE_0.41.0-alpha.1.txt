@@ -1,0 +1,33 @@
+Jianghu Engine 0.41.0-alpha.1 — development release
+
+INSTALL
+1. Export your current Jianghu save and retain the previous extension package.
+2. Extract the jianghu-engine directory from MAIN_EXTENSION into the host's supported third-party extension directory, then reload the host.
+3. Open a separate empty chat, open the Jianghu panel, choose a story and review its actual starting location, realm, traits and grants before Create character.
+4. Recommended beginner route: White Jade Initiate → Your adventure → The First Lesson.
+
+NEW RPG RULES
+Open RPG progression and journeys. Historical characters enable RPG progression explicitly; extended source openings include that policy in their creation preview. Other rule modules are activated separately.
+
+The panel covers Willpower, earned traits, supervised mortal awakening, seclusion, additional skills and ability components, resource recovery, higher cultivation, journey chapters, regional/world expeditions, public NPC contacts, paid work and story-mode guidance. A disabled action explains its missing requirements. Reviewed AI proposals require explicit player confirmation.
+
+WORLD AND CONTENT
+Public-world travel follows a compiled coordinate itinerary within the current realm. It does not reveal hidden locations or automatically complete inter-realm trials. A source opening supplies starting state; it does not complete its entire authored story or spawn unsupported party combat. Only explicitly mapped ability effects execute mechanically. Story modes guide narration and intent; they do not invent loot or combat multipliers.
+
+EARNING SPIRIT STONES IN ANY WORLD REALM
+1. In Public-world navigator, enable public-world expeditions and the expanded public NPC network.
+2. Open World work and wages, enable World work, and select the request in your current realm.
+3. Follow the route one step at a time and use Meet to establish the issuer contact. A previous meeting is retained, but the issuer must also be nearby.
+4. Accept work, choose a 32-tick shift for 4 stones or a 128-tick shift for 16 stones, then Collect wages. Acceptance and collection cost no time or money; the shift advances time without spending Qi or materials.
+5. Collection closes that request. Accept another request to work again. Waiting, travel and enabling the feature do not pay wages.
+
+The public issuers are Brew Sister Yoon at Amber Brew Village (Mortal), Dockmaster Pil-Du at Stillwater Port (Earth), and Godfall Merchant Chae at The Godfall Market (Heaven). Routes show their current simulated area. This repeatable work and its rates are explicit engine policy; they do not complete an authored quest or grant faction admission. Earth and Heaven openings can earn funds within their starting realm without an inter-realm crossing.
+
+SAVE COMPATIBILITY
+V1/V2 save envelopes remain supported. Existing histories are not silently upgraded, and semantic replay verifies committed transitions. Older extension versions cannot replay the new commands. Keep a pre-upgrade export if you need to return to 0.40.0-rc.1.
+
+PACKAGE CHOICE
+Install MAIN_EXTENSION only. MAIN_SOURCE is the owner/development package and contains private source lore and tests. Public lorebooks are optional. Models and host applications are not bundled.
+
+VALIDATION
+Read the accompanying release report for the exact tests and tested environments. An emulated narrow browser window is not a physical Android test. This alpha is not a declaration that every source quest, ability description, hidden area or ending is mechanically complete.

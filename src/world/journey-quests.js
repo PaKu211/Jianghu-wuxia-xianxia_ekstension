@@ -1,0 +1,217 @@
+/** Versioned, opt-in journey chapters driven by committed mechanical evidence.
+ * Public quest identities anchor the chapters. Preparation chapters never set
+ * authored quest completion, execute story prose, or create authored rewards. */
+import {canonical,safeAdd} from '../core/crypto.js';
+import {SOURCE_SHA256} from '../source-systems/data/public-registry.js';
+import {PUBLIC_START_QUESTS} from '../source-systems/data/public-quest-index.js';
+import {AREA_RULES_SHA256} from './area-rules.js';
+import {exactKeys as exact,integer as int,plainRecord} from './world-contracts.js';
+import {manualOrReviewedV3} from '../ai/reviewed-actions-v3.js';
+
+export const JOURNEY_QUEST_KINDS=Object.freeze(['JOURNEY_QUESTS_ENABLE','JOURNEY_QUEST_ACCEPT','JOURNEY_QUEST_CLAIM']);
+export const JOURNEY_QUEST_FORMAT='jianghu-journey-quests-v1';
+export const JOURNEY_QUEST_POLICY='committed-evidence-chapters-v1';
+/** @typedef {{id:string,label:string,type:'contact'|'survey'|'training'|'gather'|'craft'|'lesson'|'foundation',target:number,name?:string,location?:string,area?:string}} JourneyObjective */
+/** @typedef {{id:string,label:string,sourceQuest:string,scope:'verified-chapter'|'preparation',location:string,story?:string,objectives:readonly JourneyObjective[]}} JourneyDefinition */
+/** @param {JourneyDefinition} definition */
+function definition(definition){return Object.freeze({...definition,objectives:Object.freeze(definition.objectives.map(row=>Object.freeze({...row})))});}
+/** @type {Readonly<Record<string,JourneyDefinition>>} */
+export const JOURNEY_QUESTS=Object.freeze(Object.fromEntries([
+ definition({id:'academy-first-lesson',label:'Academy: finish the first lesson',sourceQuest:'The First Lesson',scope:'verified-chapter',location:'White Jade Academy',story:'White Jade Initiate',objectives:[
+  {id:'finish-lesson',label:'Complete The First Lesson after accepting this chapter.',type:'lesson',target:1}]}),
+ definition({id:'foundation-breakthrough',label:'Establish a cultivation foundation',sourceQuest:'Breakthrough - Foundation Establishment',scope:'verified-chapter',location:'',objectives:[
+  {id:'foundation',label:'Achieve Foundation Establishment through an actual breakthrough.',type:'foundation',target:1}]}),
+ definition({id:'brewing-preparation',label:'Brewing: meet the teacher and prepare',sourceQuest:'Spirit Brewing - The First Ferment',scope:'preparation',location:'Amber Brew Village',objectives:[
+  {id:'teacher',label:'Meet or approach Brew Sister Yoon.',type:'contact',target:1,name:'Brew Sister Yoon'},
+  {id:'workplace',label:'Survey the Brew House.',type:'survey',target:1,location:'Amber Brew Village',area:'Brew House'},
+  {id:'practice',label:'Complete two Spirit Brewing practice sessions.',type:'training',target:2,name:'Spirit Brewing'}]}),
+ definition({id:'farming-preparation',label:'Farming: learn the land',sourceQuest:'Spirit Farming - The First Harvest',scope:'preparation',location:'Spirit Grain Farm',objectives:[
+  {id:'teacher',label:'Meet or approach Grain Master Bo-Ri.',type:'contact',target:1,name:'Grain Master Bo-Ri'},
+  {id:'field',label:'Survey the Main Field.',type:'survey',target:1,location:'Spirit Grain Farm',area:'Main Field'},
+  {id:'practice',label:'Complete two Spirit Farming practice sessions.',type:'training',target:2,name:'Spirit Farming'}]}),
+ definition({id:'forge-preparation',label:'Forge: prepare for a first blade',sourceQuest:'Crafting - The First Blade',scope:'preparation',location:'Eternal Forge Mountain',objectives:[
+  {id:'teacher',label:'Meet or approach Forge Master Yun.',type:'contact',target:1,name:'Forge Master Yun'},
+  {id:'forge',label:'Survey the Main Forge.',type:'survey',target:1,location:'Eternal Forge Mountain',area:'Main Forge'},
+  {id:'practice',label:'Complete two Blacksmithing practice sessions.',type:'training',target:2,name:'Blacksmithing'}]}),
+ definition({id:'alchemy-apprenticeship',label:'Alchemy: gather and refine a practice pill',sourceQuest:"The Master Alchemist's Trial",scope:'preparation',location:'Amber Brew Village',objectives:[
+  {id:'gather',label:'Gather two Spirit Herb Bundles through the production system.',type:'gather',target:2},
+  {id:'craft',label:'Craft one Healing Qi Pill using the local practice recipe.',type:'craft',target:1}]}),
+ definition({id:'merchant-fieldwork',label:'Trade: study the market',sourceQuest:"The Merchant's Gambit",scope:'preparation',location:'Heavenly Market City',objectives:[
+  {id:'market',label:'Survey Merchant Row.',type:'survey',target:1,location:'Heavenly Market City',area:'Merchant Row'},
+  {id:'practice',label:'Complete two Commerce practice sessions.',type:'training',target:2,name:'Commerce'},
+  {id:'auction',label:'Survey the Underground Auction area.',type:'survey',target:1,location:'Heavenly Market City',area:'Underground Auction'}]}),
+ definition({id:'imperial-study',label:'Examination: prepare your studies',sourceQuest:'The Imperial Examination',scope:'preparation',location:'Jade Throne City',objectives:[
+  {id:'law',label:'Complete two Imperial Law practice sessions.',type:'training',target:2,name:'Imperial Law'},
+  {id:'administration',label:'Complete two Bureaucracy practice sessions.',type:'training',target:2,name:'Bureaucracy'},
+  {id:'city',label:'Survey Vermilion Square.',type:'survey',target:1,location:'Jade Throne City',area:'Vermilion Square'}]})
+].map(row=>[row.id,row])));
+for(const row of Object.values(JOURNEY_QUESTS))if(!Object.hasOwn(PUBLIC_START_QUESTS,row.sourceQuest))throw Error('JOURNEY_QUEST_MAPPING_DRIFT');
+
+/** @typedef {{objectiveId:string,kind:string,revision:number,tick:number}} JourneyEvidence */
+/** @typedef {{acceptedRevision:number,acceptedTick:number,evidence:JourneyEvidence[],completedRevision:number|null,completedTick:number|null,claimedRevision:number|null,claimedTick:number|null}} JourneyQuestRecord */
+/** @typedef {{format:string,policy:string,sourceHash:string,mapHash:string,enabledRevision:number,enabledTick:number,records:Record<string,JourneyQuestRecord>}} JourneyQuestLedger */
+/** @typedef {{revision:number,logicalTick:number,rulesetId:string,worldMapHash?:string,actors:Record<string,{alive:boolean,hp:number,realmId:string,locationId:string,areaId?:string}>,sourceSystems?:{format:string,storyStart:string,training?:Record<string,{sessions:number,lastTick:number}>},npcMemory?:{contacts:Record<string,{lastSeenTick:number}>},socialEvidence?:{contacts:Record<string,{lastTick:number}>},productionEconomy?:{gathered:number,crafted:number},firstLesson?:{completedRevision:number|null,completedTick:number|null},exploration?:{surveys:Record<string,{count:number,lastRevision:number,lastTick:number}>},worldExploration?:{surveys:Record<string,{count:number,lastRevision:number,lastTick:number}>},journeyQuests?:JourneyQuestLedger}} JourneyQuestState */
+/** @typedef {{actorId:string,origin:string,kind:string,payload:Record<string,unknown>,gmSchema?:number}} JourneyQuestCommand */
+/** @typedef {{kind:string,questId:string|null,revision:number,tick:number}} JourneyQuestGate */
+/** @param {string} code @returns {never} */
+function fail(code){throw Error(code);}
+/** @param {unknown} id @returns {id is string} */
+const known=id=>typeof id==='string'&&Object.hasOwn(JOURNEY_QUESTS,id);
+const trainingKinds=Object.freeze(['SOURCE_TRAIN_SKILL','SOURCE_TRAIN_EXTENDED','SOURCE_TRAIN_GENERALIZED']);
+/** @param {JourneyObjective} objective */
+function kindsFor(objective){
+ switch(objective.type){
+  case 'contact':return ['MEET_NPC','SOCIAL_APPROACH'];
+  case 'survey':return ['EXPEDITION_SURVEY','WORLD_EXPEDITION_SURVEY'];
+  case 'training':return trainingKinds;
+  case 'gather':return ['HERB_GATHER'];
+  case 'craft':return ['PILL_CRAFT'];
+  case 'lesson':return ['FIRST_LESSON_COMPLETE'];
+  case 'foundation':return ['BREAKTHROUGH'];
+ }
+}
+/** @param {string} kind */
+const minimumTicks=kind=>trainingKinds.includes(kind)||kind==='PILL_CRAFT'?8:kind==='HERB_GATHER'||kind==='EXPEDITION_SURVEY'||kind==='WORLD_EXPEDITION_SURVEY'?4:1;
+/** @param {JourneyDefinition} def */
+function expandedObjectives(def){return def.objectives.flatMap(objective=>Array.from({length:objective.target},()=>objective));}
+/** @param {JourneyQuestState} state */
+export function assertJourneyQuests(state){
+ const ledger=state.journeyQuests;if(ledger===undefined)return;
+ if(state.rulesetId!=='murim-starter'||state.worldMapHash!==AREA_RULES_SHA256||state.sourceSystems?.format!=='jianghu-main-source-v4'||
+  !exact(ledger,['format','policy','sourceHash','mapHash','enabledRevision','enabledTick','records'])||ledger.format!==JOURNEY_QUEST_FORMAT||ledger.policy!==JOURNEY_QUEST_POLICY||ledger.sourceHash!==SOURCE_SHA256||ledger.mapHash!==AREA_RULES_SHA256||
+  !int(ledger.enabledRevision,1,state.revision)||!int(ledger.enabledTick,0,state.logicalTick)||!plainRecord(ledger.records)||Object.keys(ledger.records).length>Object.keys(JOURNEY_QUESTS).length)fail('JOURNEY_QUEST_STATE_INVALID');
+ for(const [id,row] of Object.entries(ledger.records)){
+  if(!known(id)||!exact(row,['acceptedRevision','acceptedTick','evidence','completedRevision','completedTick','claimedRevision','claimedTick'])||!int(row.acceptedRevision,ledger.enabledRevision+1,state.revision)||!int(row.acceptedTick,ledger.enabledTick+1,state.logicalTick)||!Array.isArray(row.evidence))fail('JOURNEY_QUEST_STATE_INVALID');
+  const def=JOURNEY_QUESTS[id],objectives=expandedObjectives(def);
+  if(def.story&&def.story!==state.sourceSystems.storyStart||row.evidence.length>objectives.length)fail('JOURNEY_QUEST_STATE_INVALID');
+  let revision=row.acceptedRevision,tick=row.acceptedTick;
+  for(let i=0;i<row.evidence.length;i++){
+   const evidence=row.evidence[i],objective=objectives[i];
+   if(!exact(evidence,['objectiveId','kind','revision','tick'])||evidence.objectiveId!==objective.id||!kindsFor(objective).includes(evidence.kind)||!int(evidence.revision,revision+1,state.revision)||!int(evidence.tick,tick+minimumTicks(evidence.kind),state.logicalTick))fail('JOURNEY_QUEST_STATE_INVALID');
+   revision=evidence.revision;tick=evidence.tick;
+  }
+  for(const objective of def.objectives){
+   const evidence=row.evidence.filter(e=>e.objectiveId===objective.id);if(!evidence.length)continue;
+   const last=evidence[evidence.length-1],name=objective.name??'';
+   if(objective.type==='contact'&&(!state.npcMemory?.contacts?.[name]||(state.npcMemory.contacts[name].lastSeenTick<last.tick&&(state.socialEvidence?.contacts?.[name]?.lastTick??-1)<last.tick)))fail('JOURNEY_QUEST_STATE_INVALID');
+   if(objective.type==='training'&&((state.sourceSystems.training?.[name]?.sessions??0)<evidence.length||(state.sourceSystems.training?.[name]?.lastTick??-1)<last.tick))fail('JOURNEY_QUEST_STATE_INVALID');
+   if(objective.type==='gather'&&(state.productionEconomy?.gathered??0)<evidence.length)fail('JOURNEY_QUEST_STATE_INVALID');
+   if(objective.type==='craft'&&(state.productionEconomy?.crafted??0)<evidence.length)fail('JOURNEY_QUEST_STATE_INVALID');
+   if(objective.type==='survey'){
+    for(const kind of ['EXPEDITION_SURVEY','WORLD_EXPEDITION_SURVEY']){
+     const matching=evidence.filter(row=>row.kind===kind),lastSurvey=matching.at(-1);if(!lastSurvey)continue;
+     const survey=(kind==='WORLD_EXPEDITION_SURVEY'?state.worldExploration:state.exploration)?.surveys?.[JSON.stringify([objective.location,objective.area])];
+     if(!survey||survey.count<matching.length||survey.lastTick<lastSurvey.tick||survey.lastRevision<lastSurvey.revision)fail('JOURNEY_QUEST_STATE_INVALID');
+    }
+   }
+   if(objective.type==='lesson'&&(state.firstLesson?.completedRevision!==last.revision||state.firstLesson.completedTick!==last.tick))fail('JOURNEY_QUEST_STATE_INVALID');
+   if(objective.type==='foundation'&&['Uncultivated','Qi Condensation'].includes(state.actors.pc_001.realmId))fail('JOURNEY_QUEST_STATE_INVALID');
+  }
+  if(row.evidence.length===objectives.length){
+   if(row.completedRevision!==revision||row.completedTick!==tick)fail('JOURNEY_QUEST_STATE_INVALID');
+  }else if(row.completedRevision!==null||row.completedTick!==null||row.claimedRevision!==null||row.claimedTick!==null)fail('JOURNEY_QUEST_STATE_INVALID');
+  if(row.claimedRevision===null){if(row.claimedTick!==null)fail('JOURNEY_QUEST_STATE_INVALID');}
+  else if(row.completedRevision===null||row.completedTick===null||!int(row.claimedRevision,row.completedRevision+1,state.revision)||!int(row.claimedTick,row.completedTick+1,state.logicalTick))fail('JOURNEY_QUEST_STATE_INVALID');
+ }
+}
+/** @param {JourneyQuestState} state @param {JourneyQuestCommand} command @returns {JourneyQuestGate} */
+export function previewJourneyQuest(state,command){
+ if(!JOURNEY_QUEST_KINDS.includes(command.kind))fail('JOURNEY_QUEST_COMMAND_INVALID');
+ if(command.actorId!=='pc_001'||!manualOrReviewedV3(command)||(command.kind==='JOURNEY_QUESTS_ENABLE'&&command.origin!=='manual-ui'))fail('JOURNEY_QUEST_PLAYER_REQUIRED');
+ if(state.rulesetId!=='murim-starter'||state.worldMapHash!==AREA_RULES_SHA256||state.sourceSystems?.format!=='jianghu-main-source-v4')fail('JOURNEY_QUEST_PROFILE_REQUIRED');
+ if(!state.actors.pc_001?.alive||state.actors.pc_001.hp<1)fail('ACTOR_INCAPACITATED');
+ assertJourneyQuests(state);
+ const revision=safeAdd(state.revision,1),ledger=state.journeyQuests;
+ if(command.kind==='JOURNEY_QUESTS_ENABLE'){
+  if(!exact(command.payload,[]))fail('JOURNEY_QUEST_PAYLOAD_INVALID');
+  if(ledger)fail('JOURNEY_QUESTS_ALREADY_ENABLED');
+  return {kind:command.kind,questId:null,revision,tick:state.logicalTick};
+ }
+ if(!ledger)fail('JOURNEY_QUESTS_NOT_ENABLED');
+ if(!exact(command.payload,['questId'])||!known(command.payload.questId))fail('JOURNEY_QUEST_PAYLOAD_INVALID');
+ const questId=command.payload.questId,def=JOURNEY_QUESTS[questId],row=ledger.records[questId];
+ if(command.kind==='JOURNEY_QUEST_ACCEPT'){
+  if(row)fail('JOURNEY_QUEST_ALREADY_ACCEPTED');
+  if(def.story&&state.sourceSystems.storyStart!==def.story)fail('JOURNEY_QUEST_STORY_REQUIRED');
+  if(def.location&&state.actors.pc_001.locationId!==def.location)fail('JOURNEY_QUEST_LOCATION_REQUIRED');
+  if(questId==='academy-first-lesson'&&state.firstLesson?.completedRevision!=null)fail('JOURNEY_QUEST_ALREADY_PASSED');
+  if(questId==='foundation-breakthrough'&&state.actors.pc_001.realmId!=='Qi Condensation')fail('JOURNEY_QUEST_REALM_REQUIRED');
+ }else{
+  if(!row)fail('JOURNEY_QUEST_NOT_ACCEPTED');
+  if(row.completedRevision===null)fail('JOURNEY_QUEST_OBJECTIVES_REQUIRED');
+  if(row.claimedRevision!==null)fail('JOURNEY_QUEST_ALREADY_CLAIMED');
+ }
+ return {kind:command.kind,questId,revision,tick:safeAdd(state.logicalTick,1)};
+}
+/** Gate data is revalidated and never installed by reference.
+ * @param {JourneyQuestState} draft @param {JourneyQuestCommand} command @param {JourneyQuestGate} gate */
+export function applyJourneyQuest(draft,command,gate){
+ const verified=previewJourneyQuest(draft,command);
+ if(!gate||canonical(gate)!==canonical(verified))fail('JOURNEY_QUEST_GATE_INVALID');
+ if(verified.questId===null){
+  draft.journeyQuests={format:JOURNEY_QUEST_FORMAT,policy:JOURNEY_QUEST_POLICY,sourceHash:SOURCE_SHA256,mapHash:AREA_RULES_SHA256,enabledRevision:verified.revision,enabledTick:verified.tick,records:{}};
+  return 'Enabled evidence-based journey chapters; preparation chapters retain their authored story as unresolved';
+ }
+ const ledger=draft.journeyQuests;if(!ledger)fail('JOURNEY_QUESTS_NOT_ENABLED');
+ const id=verified.questId,def=JOURNEY_QUESTS[id];
+ if(command.kind==='JOURNEY_QUEST_ACCEPT'){
+  draft.journeyQuests={...ledger,records:{...ledger.records,[id]:{acceptedRevision:verified.revision,acceptedTick:verified.tick,evidence:[],completedRevision:null,completedTick:null,claimedRevision:null,claimedTick:null}}};
+  draft.logicalTick=verified.tick;return `Accepted journey chapter: ${def.label}; only subsequent mechanical actions count`;
+ }
+ const row=ledger.records[id];
+ draft.journeyQuests={...ledger,records:{...ledger.records,[id]:{...row,evidence:row.evidence.map(e=>({...e})),claimedRevision:verified.revision,claimedTick:verified.tick}}};
+ draft.logicalTick=verified.tick;
+ return `Filed completion receipt: ${def.label}; ${def.scope==='preparation'?'preparation complete, authored story remains unresolved':'verified mechanical chapter complete'}; no duplicate item, currency or XP grant`;
+}
+/** @param {JourneyQuestState} before @param {JourneyQuestState} after @param {JourneyQuestCommand} command @param {JourneyObjective} objective */
+function matches(before,after,command,objective){
+ if(!kindsFor(objective).includes(command.kind)||command.actorId!=='pc_001'||after.logicalTick-before.logicalTick<minimumTicks(command.kind))return false;
+ const name=objective.name??'';
+ if(objective.type==='contact')return command.payload.name===name&&(command.kind==='MEET_NPC'
+  ?after.npcMemory?.contacts?.[name]?.lastSeenTick===after.logicalTick&&(before.npcMemory?.contacts?.[name]?.lastSeenTick??-1)<after.logicalTick
+  :after.socialEvidence?.contacts?.[name]?.lastTick===after.logicalTick&&(before.socialEvidence?.contacts?.[name]?.lastTick??-1)<after.logicalTick);
+ if(objective.type==='survey'){
+  const pc=after.actors.pc_001,key=JSON.stringify([objective.location,objective.area]),field=command.kind==='WORLD_EXPEDITION_SURVEY'?'worldExploration':'exploration',a=before[field]?.surveys?.[key],b=after[field]?.surveys?.[key];
+  return pc.locationId===objective.location&&pc.areaId===objective.area&&!!b&&b.count===(a?.count??0)+1&&b.lastRevision===before.revision+1&&b.lastTick===after.logicalTick;
+ }
+ if(objective.type==='training'){
+  const a=before.sourceSystems?.training?.[name],b=after.sourceSystems?.training?.[name];
+  return command.payload.name===name&&!!b&&b.sessions===(a?.sessions??0)+1&&b.lastTick===after.logicalTick;
+ }
+ if(objective.type==='gather')return !!before.productionEconomy&&!!after.productionEconomy&&after.productionEconomy.gathered===before.productionEconomy.gathered+1;
+ if(objective.type==='craft')return !!before.productionEconomy&&!!after.productionEconomy&&after.productionEconomy.crafted===before.productionEconomy.crafted+1;
+ if(objective.type==='lesson')return before.firstLesson?.completedRevision===null&&after.firstLesson?.completedRevision===before.revision+1&&after.firstLesson.completedTick===after.logicalTick;
+ return before.actors.pc_001.realmId==='Qi Condensation'&&after.actors.pc_001.realmId==='Foundation Establishment';
+}
+/** Called after authoritative action effects, before the kernel's final state assertion.
+ * No ledger is created on old saves and no past action receives retroactive credit.
+ * @param {JourneyQuestState} before @param {JourneyQuestState} draft @param {JourneyQuestCommand} command */
+export function advanceJourneyQuests(before,draft,command){
+ const old=before.journeyQuests;if(!old||JOURNEY_QUEST_KINDS.includes(command.kind))return '';
+ assertJourneyQuests(before);
+ if(!draft.journeyQuests)fail('JOURNEY_QUEST_STATE_INVALID');
+ const revision=safeAdd(before.revision,1),records={...draft.journeyQuests.records},updates=[];
+ for(const id of Object.keys(old.records).sort()){
+  const row=old.records[id],def=JOURNEY_QUESTS[id];if(row.completedRevision!==null)continue;
+  const objective=expandedObjectives(def)[row.evidence.length];
+  if(!objective||!matches(before,draft,command,objective))continue;
+  const evidence=[...row.evidence.map(e=>({...e})),{objectiveId:objective.id,kind:command.kind,revision,tick:draft.logicalTick}],done=evidence.length===expandedObjectives(def).length;
+  records[id]={...row,evidence,completedRevision:done?revision:null,completedTick:done?draft.logicalTick:null};
+  updates.push(`${def.label}: ${done?'objectives complete; file the receipt':objective.label}`);
+ }
+ if(!updates.length)return '';
+ draft.journeyQuests={...draft.journeyQuests,records};
+ return '; Journey progress — '+updates.join('; ');
+}
+/** @param {JourneyQuestState|null|undefined} state */
+export function journeyQuestView(state){
+ if(!state?.journeyQuests)return [];
+ return Object.values(JOURNEY_QUESTS).map(def=>{
+  const row=state.journeyQuests?.records[def.id],phase=row?.claimedRevision!=null?'FILED':row?.completedRevision!=null?'READY_TO_FILE':row?'ACTIVE':'AVAILABLE';
+  const kind=phase==='AVAILABLE'?'JOURNEY_QUEST_ACCEPT':phase==='READY_TO_FILE'?'JOURNEY_QUEST_CLAIM':null;
+  let reason='';if(kind){try{previewJourneyQuest(state,{kind,actorId:'pc_001',origin:'manual-ui',payload:{questId:def.id}});}catch(e){reason=e instanceof Error?e.message:String(e);}}
+  return {id:def.id,label:def.label,sourceQuest:def.sourceQuest,scope:def.scope,location:def.location,phase,kind,ready:!!kind&&!reason,reason,
+   objectives:def.objectives.map(o=>({id:o.id,label:o.label,target:o.target,completed:row?.evidence.filter(e=>e.objectiveId===o.id).length??0})),
+   authoredStoryComplete:def.scope==='verified-chapter'&&row?.completedRevision!=null,completionRevision:row?.completedRevision??null,receiptRevision:row?.claimedRevision??null};
+ });
+}

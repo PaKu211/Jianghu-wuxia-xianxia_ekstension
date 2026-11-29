@@ -1,0 +1,10 @@
+Jianghu Engine MAIN v0.18.0-alpha.21 — M7.3
+
+1. Back up the old extension and campaign/chat metadata before upgrading.
+2. Disable the old Jianghu Source Systems companion. Extract the jianghu-engine directory from the public EXTENSION ZIP into your host's third-party extensions directory.
+3. Reload. Create a campaign and attach a story profile at revision zero, or import a verified MAIN campaign save. Choose supported practice skills at character creation. Allocate the starting attributes first.
+4. Open Character progression · M7.3. Enable progression explicitly; verified previously earned skill levels count. Old v1-v3 saves are not automatically changed.
+5. Practice Qi Circulation, Meditation or Insight. At character level 2 you earn one ability point. Learn a technique that meets permanent prerequisites; activation has separate Qi and cooldown requirements. At character level 3 you earn two attribute points. Spending changes source attributes, not legacy combat stats.
+6. Verify replay and export backups. Use a separate slot/branch for experiments. Pending trait picks are informational; no new trait picking or rewards from quest completion are active.
+
+Alpha: mock host tests only, native TauriTavern not certified. Skill training remains limited to three skills. Source ZIP contains private world information; do not install or distribute it as the public extension.

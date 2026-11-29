@@ -1,0 +1,2 @@
+Jianghu Engine 0.54.0-alpha.1 - System Integration & Stabilization
+Back up V2 saves and replace the jianghu-engine extension folder (do not load two versions). Restart the host. Existing Adaptive/Wide and Creator Tools controls unchanged. Malformed delta checkpoints are rejected before import writes; old valid V1/V2 saves remain supported. Do not bypass a corrupt-save error. Use a verified backup. Native host/provider not certified by local tests. Public lorebooks separate; source owner-only.

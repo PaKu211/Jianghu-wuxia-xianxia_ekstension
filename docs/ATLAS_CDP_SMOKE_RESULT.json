@@ -1,0 +1,5 @@
+{
+  "engine": "lightpanda",
+  "status": "NOT_EXECUTED",
+  "reason": "Lightpanda binary not found; install from https://lightpanda.io/docs/open-source/installation/ or set LIGHTPANDA_CDP_URL."
+}

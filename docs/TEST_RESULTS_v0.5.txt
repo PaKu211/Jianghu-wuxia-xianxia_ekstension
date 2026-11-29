@@ -1,0 +1,11 @@
+# v0.5.0-alpha.6 Local Verification Summary
+
+Node.js: 96 tests passed, 0 failed. `npm run verify` also runs TS check, stress workload (10,000 commands) and deterministic world/lorebook regeneration checks.
+
+Chromium atlas fixture (390px): 23 UI interaction checks passed, including route sketch, known-place suggestions, filter/zoom/realm switching and no SVG accumulation.
+
+Chromium full frontend with mocked SillyTavern host: pass at 390px and 1280px. Scenario: create campaign, persist state with mocked metadata, move to an authored connected area, observe revision 1, create and deduplicate one system narrative context, no hiddenInfo in the context. Tests use a Node-backed SHA-256 shim for sandbox about:blank and do not certify real TauriTavern WebCrypto.
+
+Benchmark: 400 queries, 0 mismatches on 50 sample questions. Old linear 1353.55ms, new cached index 12.17ms, ratio 111.2x in this run. Context default 240 proxy units: 237 used with 2 public snippets. No claim of 111x fewer API tokens.
+
+NOT_RUN: real Android and Windows host, physical touch/IME and network original imagery, actual Lightpanda binary. Source images remain remote WebP references and are NOT included/recompressed. GitHub repository not created.

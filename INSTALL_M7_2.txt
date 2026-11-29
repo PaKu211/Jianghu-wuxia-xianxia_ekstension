@@ -1,0 +1,10 @@
+Jianghu Engine MAIN v0.17.0-alpha.20 — M7.2
+
+1. Back up existing extension files and campaign/chat metadata. Do not overwrite an unbacked-up save.
+2. Disable the separate Jianghu Source Systems companion; this is the MAIN extension.
+3. Extract this ZIP's jianghu-engine folder into the third-party extensions location used by your host. Use only one enabled copy.
+4. Reload. Create a new campaign or import a verified main-engine M7.0/M7.1 save. For a new campaign, open Source Systems and choose a story start and selected skills (e.g. Insight|Meditation|Qi Circulation). Attach at revision 0.
+5. Allocate attributes if desired; select a supported skill in Skill practice and press Practice selected skill. Eight ticks advance per session. Levels are calculated from earned XP. Insight example: three sessions => 150 XP, level 2. Ancient Soul Regression grants Spirit Sense and +3 Insight; that meets its level-5 prerequisite. Ability effects themselves remain unimplemented.
+6. Verify replay. Export backups before forking or updating. Older v1/v2 source states upgrade to v3 on the first practice event. Main campaign save formats v1/v2 remain supported.
+
+Alpha. No native TauriTavern acceptance; no old companion-save conversion, item weight/capacity merge, general training for 89 skills, character XP, or automated quest rewards. Source ZIP contains private world data; use the public extension ZIP for installation.

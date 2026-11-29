@@ -1,0 +1,405 @@
+/** Player controls for the versioned RPG additions. Rendering is read-only;
+ * each click submits exactly one ordinary command through the host controller. */
+import {preview} from '../core/kernel.js';
+import {rpgProgressionView,RPG_POLICY,RPG_SECLUSION_AREAS} from '../source-systems/rpg-progression.js';
+import {RESOURCE_RECOVERY_SHELTERS,RESOURCE_RECOVERY_TERMS,resourceRecoveryView} from '../source-systems/resource-recovery.js';
+import {HIGHER_CULTIVATION_POLICY,higherCultivationView} from '../source-systems/higher-cultivation.js';
+import {skillCurriculumOptions} from '../source-systems/skill-curriculum.js';
+import {NEW_ABILITY_NAMES,ABILITY_EFFECTS,abilityEffectOptions,abilityEffectsView} from '../source-systems/ability-catalog.js';
+import {sourceCharacterProgress} from '../source-systems/canonical-source.js';
+import {effectiveSkillNames} from '../source-systems/skill-access.js';
+import {TRAINABLE_SKILLS,EXTENDED_SKILLS} from '../source-systems/training.js';
+import {REGISTRY} from '../source-systems/data/public-registry.js';
+import {JOURNEY_QUESTS,journeyQuestView} from '../world/journey-quests.js';
+import {EXPLORATION_LOCATIONS,explorationView,planExpedition} from '../world/exploration.js';
+import {WORLD_EXPEDITION_LOCATIONS,worldExplorationView,planWorldExpedition,worldRealmAdmission} from '../world/world-exploration.js';
+import {gameModeView} from '../world/game-modes.js';
+import {npcNetworkView} from '../world/npc-network.js';
+import {worldWorkView} from '../world/world-work.js';
+import {npcPositionAt} from '../world/npc-autonomy.js';
+import {routeWithinLocation} from '../world/geography.js';
+import {AREA_PATHS as areaMap} from '../world/area-rules.js';
+import {delegatedButton} from './controls.js';
+import {syncOptions} from './render-stability.js';
+
+/** @typedef {import('../core/kernel.js').KernelState} RpgAdventureState */
+/** @typedef {{state:RpgAdventureState|null,busy:boolean,scopeKey:string}} RpgAdventureStatus */
+/** @typedef {{kind:string,payload:Record<string,unknown>}} RpgManualAction */
+/** @typedef {{text:string,action:RpgManualAction|null,label:string}} RpgNavigation */
+/** @type {Record<string,string>} */
+const reasons={
+ ACTOR_INCAPACITATED:'This character cannot act.',
+ RPG_PROFILE_REQUIRED:'Create a character with attributes and progression first.',
+ RPG_NOT_ENABLED:'Enable RPG progression above.',
+ RPG_ACTIVE_CONFLICT:'Resolve the active combat effect before this action.',
+ RPG_TRAIT_POINT_REQUIRED:'Earn a trait point by reaching another ten character levels.',
+ RPG_TRAIT_ALREADY_OWNED:'This trait is already part of your character.',
+ RPG_TRAIT_NOT_ELIGIBLE:'The selected trait does not meet this character’s requirements.',
+ RPG_AWAKENING_MORTAL_REQUIRED:'Awakening is available to eligible Uncultivated characters.',
+ RPG_AWAKENING_ROOT_REQUIRED:'This character needs a supported mortal spirit root.',
+ RPG_AWAKENING_MENTOR_REQUIRED:'Meet Headmaster Liang in the academy Lecture Hall.',
+ RPG_AWAKENING_LOCATION_REQUIRED:'Visit Headmaster Liang in the academy Lecture Hall.',
+ RPG_AWAKENING_PREPARATION_REQUIRED:'Reach earned level 1 in both Qi Circulation and Meditation.',
+ RPG_AWAKENING_PRACTICE_REQUIRED:'Reach earned level 2 in both Qi Circulation and Meditation.',
+ RPG_AWAKENING_FUNDS_REQUIRED:'Earn 20 Spirit Stones for the consultation.',
+ RPG_AWAKENING_HEALTH_REQUIRED:'Recover to at least half HP and 70 meridian integrity.',
+ RPG_AWAKENING_CONSULTATION_REQUIRED:'Complete the mentor consultation first.',
+ RPG_AWAKENING_ALREADY_PREPARED:'The consultation is complete; continue practicing.',
+ RPG_RESOURCE_INSUFFICIENT:'Recover Willpower before continuing.',
+ RPG_SECLUSION_CAVE_REQUIRED:'Move to a supported cave meditation chamber.',
+ RPG_SECLUSION_TRAINING_REQUIRED:'Learn Meditation and reach earned level 1.',
+ RPG_SECLUSION_NOT_ACTIVE:'Enter seclusion before changing its depth.',
+ RPG_SECLUSION_AT_MAX:'You are at the deepest supported meditation level.',
+ RPG_SECLUSION_WILLPOWER_REQUIRED:'Recover more Willpower before going deeper.',
+ RESOURCE_RECOVERY_NOT_ENABLED:'Enable natural recovery in this card.',
+ RESOURCE_RECOVERY_RPG_REQUIRED:'Enable RPG progression before natural recovery.',
+ RESOURCE_RECOVERY_SHELTER_REQUIRED:'Move to a supported safe shelter before resting.',
+ RESOURCE_RECOVERY_NO_EFFECT:'This action would not restore any resource.',
+ RESOURCE_RECOVERY_QI_FULL:'Qi is already full.',
+ RESOURCE_RECOVERY_FUNDS_REQUIRED:'Earn one Spirit Stone to consume for Qi.',
+ RESOURCE_RECOVERY_STONE_REQUIRED:'Earn one Spirit Stone to consume for Qi.',
+ RESOURCE_RECOVERY_QI_SEALED:'Resolve the active Qi-recovery seal before consuming a stone.',
+ RESOURCE_RECOVERY_ACTIVE_CONFLICT:'Resolve active harmful effects before taking a full rest.',
+ HIGHER_CULTIVATION_NOT_ENABLED:'Enable immortal cultivation after reaching Dao Seeking Peak.',
+ HIGHER_CULTIVATION_RPG_REQUIRED:'Enable RPG progression before immortal cultivation.',
+ HIGHER_CULTIVATION_REALM_REQUIRED:'Reach the final Dao Seeking stage before beginning immortal cultivation.',
+ HIGHER_CULTIVATION_DAO_PEAK_REQUIRED:'Enable RPG progression and reach Dao Seeking Peak through the mortal cultivation path.',
+ HIGHER_CULTIVATION_SKILLS_REQUIRED:'Learn both Qi Circulation and Meditation before continuing.',
+ HIGHER_CULTIVATION_PRACTICE_REQUIRED:'Reach the earned skill levels listed for the next stage.',
+ HIGHER_CULTIVATION_FUNDS_REQUIRED:'Earn the Spirit Stones required for this breakthrough.',
+ HIGHER_CULTIVATION_PRECONDITION_FAILED:'Prepare the listed Qi, Willpower, meridians and cultivation progress before advancing.',
+ HIGHER_CULTIVATION_ACTIVE_CONFLICT:'Emerge from seclusion and resolve harmful effects before advancing.',
+ CURRICULUM_NOT_ENABLED:'Enable the additional skill curriculum above.',
+ CURRICULUM_FUNDS_REQUIRED:'Earn enough Spirit Stones for the study materials.',
+ ABILITY_EFFECTS_NOT_ENABLED:'Enable the additional ability effects above.',
+ ABILITY_REQUIREMENT_UNMET:'Train the listed prerequisite skills or attributes first.',
+ ABILITY_COMBAT_POWER_REQUIRED:'Enable realm-based combat power in RPG actions.',
+ ABILITY_RESTORE_AT_CAP:'The selected patient is already fully recovered.',
+ ABILITY_MOVEMENT_BLOCKED:'Your current stance or restraint prevents movement.',
+ SOURCE_ABILITY_POINT_INSUFFICIENT:'Earn an ability point by advancing character level.',
+ SOURCE_UNMAPPED_RESOURCE:'Enable the RPG resource system before learning this technique.',
+ EXPLORATION_NOT_ENABLED:'Enable regional expeditions above.',
+ EXPLORATION_LOCATION_UNSUPPORTED:'This location has no expedition entry point yet.',
+ EXPLORATION_DEPARTURE_AREA_REQUIRED:'Move to the departure area shown in the route.',
+ EXPLORATION_SURVEY_COOLDOWN:'Wait eight ticks after the previous survey here.',
+ WORLD_EXPEDITION_NOT_ENABLED:'Enable public-world expeditions in this card.',
+ WORLD_EXPEDITION_LOCATION_UNSUPPORTED:'This position is outside the supported public map.',
+ WORLD_EXPEDITION_DEPARTURE_AREA_REQUIRED:'Move to the arrival/departure area shown in the itinerary.',
+ WORLD_EXPEDITION_SURVEY_COOLDOWN:'Wait eight ticks after the previous survey here.',
+ WORLD_EXPEDITION_REALM_CROSSING_UNSUPPORTED:'This version has no executable crossing between world realms.',
+ GAME_MODE_ALREADY_SELECTED:'This narration guidance mode is already selected.',
+ NPC_NETWORK_WORLD_REQUIRED:'Enable public-world expeditions before the expanded NPC network.',
+ WORLD_WORK_NOT_ENABLED:'Enable World work in this card.',
+ WORLD_WORK_WORLD_REQUIRED:'Enable public-world expeditions before World work.',
+ WORLD_WORK_NPC_NETWORK_REQUIRED:'Enable the expanded public NPC network before World work.',
+ WORLD_WORK_PROFILE_REQUIRED:'Create a source character with attributes and progression before World work.',
+ WORLD_WORK_MEETING_REQUIRED:'Meet the selected issuer before accepting work.',
+ WORLD_WORK_ISSUER_NOT_PRESENT:'Follow the route to the issuer’s current area before continuing.',
+ WORLD_WORK_REALM_REQUIRED:'Choose a work issuer in the character’s current world realm.',
+ WORLD_WORK_ALREADY_ACTIVE:'Finish and collect the active work request before accepting another.',
+ WORLD_WORK_NOT_ACTIVE:'Accept a work request before working or collecting wages.',
+ WORLD_WORK_PAYMENT_PENDING:'Collect the completed shift’s wages before taking another shift.',
+ WORLD_WORK_NOT_WORKED:'Complete a 32-tick or 128-tick shift before collecting wages.',
+ JOURNEY_QUEST_LOCATION_REQUIRED:'Travel to this chapter’s starting location.',
+ JOURNEY_QUEST_STORY_REQUIRED:'This chapter requires the White Jade Initiate story.',
+ JOURNEY_QUEST_REALM_REQUIRED:'This chapter starts during Qi Condensation.',
+ JOURNEY_QUEST_OBJECTIVES_REQUIRED:'Complete the chapter objectives in order.',
+ COMBAT_IMMOBILIZED:'Resolve the movement restraint before traveling.',
+ OUT_OF_RANGE:'Move to the same area as the selected target.',
+ INVALID_TARGET:'Choose a living target in the same area.',
+ PRODUCTION_CAULDRON_REQUIRED:'Equip an Alchemy Cauldron before refining a pill.',
+ PRODUCTION_ALCHEMY_REQUIRED:'Reach earned Alchemy level 1 before refining a pill.',
+ PRODUCTION_GATHER_COOLDOWN:'The herb patch needs time before another harvest.',
+};
+/** @param {string} code */
+export function explainRpgReason(code){return reasons[code]??code.replaceAll('_',' ').toLowerCase();}
+/** @param {RpgAdventureStatus} status */
+const stamp=status=>status.state?`${status.scopeKey}/${status.state.campaignId}/${status.state.branchId}/${status.state.revision}`:'';
+/** Offer only the next legal edge. No command is dispatched while planning.
+ * @param {RpgAdventureState} state @param {string} location @param {string|null|undefined} area @returns {RpgNavigation} */
+export function nextRpgTravelStep(state,location,area=null){
+ const pc=state.actors.pc_001;
+ if(pc.locationId===location){
+  if(!area||pc.areaId===area)return {text:`You are at ${location}${area?' / '+area:''}.`,action:null,label:''};
+  const path=routeWithinLocation(location,pc.areaId,area);
+  return path?.[1]?{text:`Local route: ${path.join(' → ')}.`,action:{kind:'MOVE_AREA',payload:{toArea:path[1]}},label:`Go to ${path[1]} · 1 tick`}:{text:`No mapped area route to ${area} is available from here.`,action:null,label:''};
+ }
+ if(state.worldExploration){
+  const from=WORLD_EXPEDITION_LOCATIONS[pc.locationId],to=WORLD_EXPEDITION_LOCATIONS[location];
+  if(!from||!to)return {text:'This destination is outside the supported public map.',action:null,label:''};
+  if(from.realm!==to.realm){const admission=worldRealmAdmission(state,to.realm);return {text:`${to.realm}: ${admission.requirement} Crossing is unavailable.`,action:null,label:''};}
+  const itinerary=planWorldExpedition(pc.locationId,location);
+  if(!itinerary||itinerary.path.length<2)return {text:`No public-world itinerary connects this location to ${location}.`,action:null,label:''};
+  const description=`World-map itinerary: ${itinerary.path.join(' → ')} · ${itinerary.ticks} travel ticks, plus local movement. These are engine travel rules, not canonical roads.`;
+  if(from.entryArea!==null&&pc.areaId!==from.entryArea){
+   const local=routeWithinLocation(pc.locationId,pc.areaId,from.entryArea);
+   return local?.[1]?{text:description+` Departure: ${from.entryArea}.`,action:{kind:'MOVE_AREA',payload:{toArea:local[1]}},label:`Go to ${local[1]} · 1 tick`}:{text:description+' No mapped path to the departure area is available.',action:null,label:''};
+  }
+  const toLocation=itinerary.path[1],first=planWorldExpedition(pc.locationId,toLocation);
+  return {text:description,action:{kind:'WORLD_EXPEDITION_TRAVEL',payload:{toLocation}},label:`Travel to ${toLocation} · ${first?.ticks??'?'} ticks · free`};
+ }
+ if(!state.exploration)return {text:`Destination: ${location}${area?' / '+area:''}. Enable regional expeditions to see a route.`,action:null,label:''};
+ const itinerary=planExpedition(pc.locationId,location);
+ if(!itinerary||itinerary.path.length<2)return {text:`No supported expedition itinerary connects this location to ${location}.`,action:null,label:''};
+ const departure=EXPLORATION_LOCATIONS[pc.locationId].entryArea,description=`Itinerary: ${itinerary.path.join(' → ')} · ${itinerary.ticks} travel ticks, plus local movement.`;
+ if(pc.areaId!==departure){
+  const local=routeWithinLocation(pc.locationId,pc.areaId,departure);
+  return local?.[1]?{text:description+` Departure: ${departure}.`,action:{kind:'MOVE_AREA',payload:{toArea:local[1]}},label:`Go to ${local[1]} · 1 tick`}:{text:description+` No mapped path to departure area ${departure}.`,action:null,label:''};
+ }
+ const toLocation=itinerary.path[1],edge=explorationView(state)?.options.find(row=>row.toLocation===toLocation);
+ return {text:description,action:{kind:'EXPEDITION_TRAVEL',payload:{toLocation}},label:`Travel to ${toLocation} · ${edge?.ticks??'?'} ticks · free`};
+}
+/** @param {string} name @returns {RpgManualAction} */
+function practice(name){return {kind:TRAINABLE_SKILLS.includes(name)?'SOURCE_TRAIN_SKILL':EXTENDED_SKILLS.includes(name)?'SOURCE_TRAIN_EXTENDED':'SOURCE_TRAIN_GENERALIZED',payload:{name}};}
+/** @param {RpgAdventureState} state @param {string} name */
+function learningStep(state,name){return effectiveSkillNames(state).includes(name)?practice(name):{kind:'SKILL_LEARN',payload:{name}};}
+
+/** @param {HTMLElement} root @param {{onAction:(kind:string,payload:Record<string,unknown>)=>Promise<void>,getStatus:()=>RpgAdventureStatus}} ui */
+export function mountRpgAdventure(root,ui){
+ root.innerHTML=`<p data-rpg-part="empty" class="jh-muted">Create a story character to open these RPG systems.</p>
+ <div data-rpg-part="body" hidden><p data-rpg-part="status"></p>
+ <p class="jh-muted">Choose the systems you want to enable. Each action commits once; costs and prerequisites are checked before it runs.</p>
+ <div class="jh-btns" data-rpg-part="enables">
+ <button type="button" data-rpg-action="enable-rpg">Enable RPG progression</button>
+ <button type="button" data-rpg-action="enable-curriculum">Enable additional skill curriculum</button>
+ <button type="button" data-rpg-action="enable-abilities">Enable additional ability effects</button>
+ <button type="button" data-rpg-action="enable-quests">Enable journey chapters</button>
+ <button type="button" data-rpg-action="enable-expeditions">Enable regional expeditions</button></div>
+ <p data-rpg-part="enable-note" class="jh-muted"></p>
+ <div class="jh-adventure-grid">
+ <article class="jh-adventure-card"><h3>Willpower, growth and traits</h3><p data-rpg-part="growth"></p><p data-rpg-part="modifiers" class="jh-muted"></p>
+ <label>Earned trait <select data-rpg-select="trait" aria-label="Earned trait"></select></label><p data-rpg-part="trait-note" class="jh-muted"></p><button type="button" data-rpg-action="trait">Select trait</button>
+ <h4>Mortal awakening</h4><p data-rpg-part="awakening"></p><p data-rpg-part="mentor-route" class="jh-muted"></p><div class="jh-btns"><button type="button" data-rpg-action="mentor-route"></button><button type="button" data-rpg-action="mentor-meet">Meet Headmaster Liang · 1 tick</button><button type="button" data-rpg-action="awakening-prepare">Consult Liang · 20 stones · 8 ticks</button><button type="button" data-rpg-action="awaken">Awaken · 30 Willpower · 16 ticks</button></div></article>
+ <article class="jh-adventure-card"><h3>Seclusion and meditation depth</h3><p data-rpg-part="seclusion"></p>
+ <label>Meditation site <select data-rpg-select="cave" aria-label="Meditation site"></select></label><p data-rpg-part="cave-route" class="jh-muted"></p><button type="button" data-rpg-action="cave-route"></button>
+ <div class="jh-btns"><button type="button" data-rpg-action="seclusion-enter">Enter seclusion · 1 tick</button><button type="button" data-rpg-action="seclusion-advance">Go deeper · 1 tick</button><button type="button" data-rpg-action="seclusion-hold">Hold depth · 1 tick</button><button type="button" data-rpg-action="seclusion-emerge">Emerge · 1 tick</button></div><p data-rpg-part="seclusion-note" class="jh-muted"></p></article>
+ <article class="jh-adventure-card"><h3>Additional skill curriculum</h3><p>Study a skill for 20 Spirit Stones and 16 ticks. Practice takes 8 ticks; internal practice also uses 5 Qi. Luck remains outside trainable skills.</p>
+ <label>Skill <select data-rpg-select="curriculum" aria-label="Additional skill"></select></label><p data-rpg-part="curriculum-note" class="jh-muted"></p><button type="button" data-rpg-action="curriculum"></button></article>
+ <article class="jh-adventure-card"><h3>Additional abilities</h3><p data-rpg-part="ability-status"></p>
+ <label>Technique <select data-rpg-select="ability" aria-label="Additional ability"></select></label><label data-rpg-part="target-label">Target <select data-rpg-select="target" aria-label="Ability target"></select></label>
+ <p data-rpg-part="ability-scope"></p><p data-rpg-part="ability-cost" class="jh-muted"></p><p data-rpg-part="ability-note" class="jh-muted"></p>
+ <div class="jh-btns"><button type="button" data-rpg-action="ability-learn">Learn · 1 ability point</button><button type="button" data-rpg-action="ability-use">Use technique · 1 tick</button><button type="button" data-rpg-action="ability-power">Enable realm-based combat power</button></div><p data-rpg-part="ability-active" class="jh-muted"></p></article>
+ <article class="jh-adventure-card"><h3>Recovery and Spirit Stones</h3><p data-rpg-part="recovery-status"></p><button type="button" data-rpg-action="enable-recovery">Enable natural recovery</button>
+ <label>Safe shelter <select data-rpg-select="shelter" aria-label="Recovery shelter"></select></label><p data-rpg-part="recovery-route" class="jh-muted"></p><button type="button" data-rpg-action="recovery-route"></button>
+ <div class="jh-btns"><button type="button" data-rpg-action="full-rest">Full rest · 16 ticks</button><button type="button" data-rpg-action="consume-stone">Consume 1 stone · 30 Qi · 1 tick</button></div><p data-rpg-part="recovery-note" class="jh-muted"></p></article>
+ <article class="jh-adventure-card"><h3>Immortal cultivation</h3><p data-rpg-part="higher-status"></p><p data-rpg-part="higher-requirements" class="jh-muted"></p>
+ <div class="jh-btns"><button type="button" data-rpg-action="enable-higher">Enable immortal cultivation</button><button type="button" data-rpg-action="higher-advance"></button></div><p data-rpg-part="higher-note" class="jh-muted"></p></article>
+ </div>
+ <details class="jh-adventure-card" open><summary>Regional expeditions and surveys</summary><p data-rpg-part="expedition-status"></p><label>Destination <select data-rpg-select="destination" aria-label="Expedition destination"></select></label><label>Arrival goal <select data-rpg-select="area" aria-label="Destination area"></select></label><p data-rpg-part="expedition-route"></p><p data-rpg-part="expedition-note" class="jh-muted"></p><div class="jh-btns"><button type="button" data-rpg-action="expedition-step"></button><button type="button" data-rpg-action="survey">Survey this area · 4 ticks</button><button type="button" data-rpg-action="survey-wait">Wait for survey · 8 ticks</button></div></details>
+ <details class="jh-adventure-card" open><summary>Public-world navigator</summary><p data-rpg-part="world-status"></p><div class="jh-btns"><button type="button" data-rpg-action="enable-world">Enable public-world expeditions</button><button type="button" data-rpg-action="enable-npc-network">Enable expanded public NPC network</button></div><p data-rpg-part="npc-network-note" class="jh-muted"></p>
+ <p class="jh-muted">Continuous map itineraries connect the public locations of your current realm. Arrival areas and durations are engine travel rules. Travel does not grant faction access, resolve a quest, or reveal hidden locations.</p>
+ <label>Public destination <select data-rpg-select="world-destination" aria-label="Public world destination"></select></label><label>Arrival goal <select data-rpg-select="world-area" aria-label="Public destination area"></select></label>
+ <p data-rpg-part="world-route"></p><p data-rpg-part="world-note" class="jh-muted"></p><div class="jh-btns"><button type="button" data-rpg-action="world-step"></button><button type="button" data-rpg-action="world-survey">Survey this location · 4 ticks</button><button type="button" data-rpg-action="world-wait">Wait for survey · 8 ticks</button></div>
+ <label>Another realm <select data-rpg-select="world-realm" aria-label="Realm admission requirements"></select></label><p data-rpg-part="world-admission" class="jh-muted"></p></details>
+ <details class="jh-adventure-card" open><summary>World work and wages</summary><p data-rpg-part="work-status"></p><p data-rpg-part="work-terms" class="jh-muted"></p>
+ <button type="button" data-rpg-action="enable-work">Enable World work · no fee · 0 ticks</button>
+ <label>Work request <select data-rpg-select="work-job" aria-label="World work request"></select></label>
+ <p data-rpg-part="work-route" class="jh-muted"></p><div class="jh-btns"><button type="button" data-rpg-action="work-route"></button><button type="button" data-rpg-action="work-meet"></button></div>
+ <div class="jh-btns"><button type="button" data-rpg-action="work-accept">Accept work · no fee · 0 ticks</button><button type="button" data-rpg-action="work-shift-short"></button><button type="button" data-rpg-action="work-shift-long"></button><button type="button" data-rpg-action="work-collect"></button></div><p data-rpg-part="work-note" class="jh-muted"></p></details>
+ <details class="jh-adventure-card"><summary>Story mode guidance</summary><label>Mode <select data-rpg-select="game-mode" aria-label="Story mode"></select></label><p data-rpg-part="mode-description"></p><p data-rpg-part="mode-note" class="jh-muted"></p><button type="button" data-rpg-action="mode-select">Select narration guidance</button></details>
+ <details class="jh-adventure-card" open><summary>Journey chapters</summary><p data-rpg-part="quest-note" class="jh-muted"></p><div data-rpg-part="chapters" class="jh-adventure-grid"></div></details>
+ </div><p data-rpg-part="error" role="alert" class="jh-muted" hidden></p>`;
+ /** @type {Map<string,HTMLElement>} */const parts=new Map();
+ for(const node of Array.from(root.querySelectorAll('[data-rpg-part]')))if(node instanceof HTMLElement&&node.dataset.rpgPart)parts.set(node.dataset.rpgPart,node);
+ /** @param {string} key */
+ const part=key=>{const node=parts.get(key);if(!node)throw Error('RPG_UI_PART_MISSING');return node;};
+ /** @param {string} key @param {string} value */
+ const text=(key,value)=>{const node=part(key);if(node.textContent!==value)node.textContent=value;};
+ /** @type {Map<string,{root:HTMLElement,status:HTMLElement,objectives:HTMLElement,note:HTMLElement}>} */const chapters=new Map();
+ for(const def of Object.values(JOURNEY_QUESTS)){
+  const card=document.createElement('article');card.className='jh-adventure-card';card.dataset.journeyChapter=def.id;
+  const title=document.createElement('h4');title.textContent=def.label;const status=document.createElement('p'),objectives=document.createElement('p'),note=document.createElement('p');note.className='jh-muted';
+  const source=document.createElement('p');source.className='jh-muted';source.textContent=`Source: ${def.sourceQuest}. ${def.scope==='preparation'?'Preparation chapter; the authored story stays unresolved.':'Records an existing verified mechanical outcome.'}`;
+  const actions=document.createElement('div');actions.className='jh-btns';for(const suffix of ['step','next']){const button=document.createElement('button');button.type='button';button.dataset.rpgAction=`quest-${def.id}-${suffix}`;actions.append(button);}
+  if(def.id==='academy-first-lesson'){const jump=document.createElement('button');jump.type='button';jump.dataset.jump='jh-adventure-panel';jump.textContent='Open Your adventure';actions.append(jump);}
+  card.append(title,status,source,objectives,actions,note);part('chapters').append(card);chapters.set(def.id,{root:card,status,objectives,note});
+ }
+ /** @type {Map<string,HTMLButtonElement>} */const buttons=new Map();
+ for(const node of Array.from(root.querySelectorAll('button[data-rpg-action]')))if(node instanceof HTMLButtonElement&&node.dataset.rpgAction)buttons.set(node.dataset.rpgAction,node);
+ /** @type {Map<string,HTMLSelectElement>} */const selects=new Map();
+ for(const node of Array.from(root.querySelectorAll('select[data-rpg-select]')))if(node instanceof HTMLSelectElement&&node.dataset.rpgSelect)selects.set(node.dataset.rpgSelect,node);
+ /** @param {string} key */
+ const select=key=>{const node=selects.get(key);if(!node)throw Error('RPG_UI_SELECT_MISSING');return node;};
+ /** All choices in this panel are concrete values. A new chat must receive a
+  * usable default even when the option list is unchanged from the old chat.
+  * @param {string} key @param {{value:string,label:string}[]} rows */
+ const options=(key,rows)=>{const node=select(key);syncOptions(node,rows);if(node.selectedIndex<0&&node.options.length)node.selectedIndex=0;};
+ /** @type {Map<string,RpgManualAction>} */const actions=new Map();
+ let current=ui.getStatus(),renderedStamp='',scope='',inFlight=false,disposed=false,error='';
+ /** @param {RpgAdventureState} state @param {RpgManualAction} action */
+ function ready(state,action){return preview(state,{...action,actorId:'pc_001',origin:'manual-ui',campaignId:state.campaignId,branchId:state.branchId,commandId:'rpg_ui_preview',expectedRevision:state.revision});}
+ /** @param {string} key @param {RpgManualAction|null} action @param {string=} label */
+ function button(key,action,label){
+  const node=buttons.get(key);if(!node)throw Error('RPG_UI_BUTTON_MISSING');node.hidden=!action;
+  if(label!==undefined)node.textContent=label;
+  if(!action||!current.state){node.disabled=true;return '';}
+  const result=ready(current.state,action),reason=result.ok?'':explainRpgReason(result.code);
+  node.disabled=current.busy||inFlight||!result.ok;node.title=reason;actions.set(key,{kind:action.kind,payload:structuredClone(action.payload)});return reason;
+ }
+ /** @param {string} key @param {RpgNavigation} nav */
+ function navigation(key,nav){text(key,nav.text);return button(key,nav.action,nav.label);}
+ /** @param {RpgAdventureState} s @param {import('../world/journey-quests.js').JourneyObjective} objective @returns {{action:RpgManualAction|null,label:string,note:string}} */
+ function objectiveStep(s,objective){
+  const name=objective.name??'';
+  if(objective.type==='contact'){
+   const npc=npcPositionAt(name,s.logicalTick,{seed:s.seed});
+   if(!npc?.areaId)return {action:null,label:'',note:'This NPC has no mapped public area.'};
+   const nav=nextRpgTravelStep(s,npc.locationId,npc.areaId);
+   return nav.action?{action:nav.action,label:nav.label,note:nav.text}:{action:{kind:'MEET_NPC',payload:{name}},label:`Meet ${name} · 1 tick`,note:nav.text};
+  }
+  if(objective.type==='survey'){
+   const nav=nextRpgTravelStep(s,objective.location??'',objective.area);
+   if(nav.action)return {action:nav.action,label:nav.label,note:nav.text};
+   if(s.actors.pc_001.locationId!==objective.location||s.actors.pc_001.areaId!==objective.area)return {action:null,label:'',note:nav.text};
+   return {action:{kind:s.worldExploration?'WORLD_EXPEDITION_SURVEY':'EXPEDITION_SURVEY',payload:{}},label:'Survey the objective area · 4 ticks',note:nav.text};
+  }
+  if(objective.type==='training'){const action=learningStep(s,name);return {action,label:action.kind==='SKILL_LEARN'?`Learn ${name} · 20 stones · 16 ticks`:`Practise ${name} · 8 ticks`,note:'Only practice performed after the earlier objectives counts.'};}
+  if(objective.type==='gather'||objective.type==='craft'){
+   if(!s.worldLife)return {action:{kind:'WORLD_LIFE_ENABLE',payload:{}},label:'Enable living world for production',note:'Production uses the existing local resource system.'};
+   if(!s.productionEconomy)return {action:{kind:'PRODUCTION_ENABLE',payload:{}},label:'Enable local production',note:'Gathering and crafting retain their original Qi and item costs.'};
+   const nav=nextRpgTravelStep(s,'Amber Brew Village','Spring Path');if(nav.action)return {action:nav.action,label:nav.label,note:nav.text};
+   if(objective.type==='craft'){
+    if(!effectiveSkillNames(s).includes('Alchemy'))return {action:{kind:'SKILL_LEARN',payload:{name:'Alchemy'}},label:'Learn Alchemy · 20 stones · 16 ticks',note:'Refining requires earned Alchemy level 1 and an Alchemy Cauldron.'};
+    if((s.sourceSystems?.training?.Alchemy?.sessions??0)<2)return {action:practice('Alchemy'),label:'Practise Alchemy · 8 ticks',note:'Two initial practice sessions reach earned level 1.'};
+    if(s.sourceSystems?.inventory['Alchemy Cauldron']&&s.sourceSystems.equipped.tool!=='Alchemy Cauldron')return {action:{kind:'SOURCE_EQUIP',payload:{itemId:'Alchemy Cauldron'}},label:'Equip Alchemy Cauldron',note:'Use the cauldron already owned by this character.'};
+    if(!s.sourceSystems?.inventory['Alchemy Cauldron'])return {action:null,label:'',note:'An Alchemy Cauldron is required. The current item acquisition rules provide it through Alchemy selected at character creation.'};
+   }
+   return {action:{kind:objective.type==='gather'?'HERB_GATHER':'PILL_CRAFT',payload:{}},label:objective.type==='gather'?'Gather herbs · 5 Qi · 4 ticks':'Refine practice pill · 10 Qi · 8 ticks',note:nav.text};
+  }
+  if(objective.type==='foundation')return {action:{kind:'BREAKTHROUGH',payload:{}},label:'Attempt Foundation breakthrough · 1 tick',note:'Prepare Qi, meridians, cultivation progress and the required spirit pill in RPG actions. The result is not guaranteed.'};
+  return {action:null,label:'',note:'Continue the teacher, study and sparring steps in Your adventure, then return here to file the chapter.'};
+ }
+ function render(){
+  if(disposed)return;
+  const state=current.state,nextScope=state?`${current.scopeKey}/${state.campaignId}/${state.branchId}`:'';
+  if(scope!==nextScope){scope=nextScope;for(const node of selects.values())node.value='';error='';}
+  actions.clear();for(const node of buttons.values()){node.hidden=true;node.disabled=true;}
+  part('empty').hidden=!!state?.sourceSystems;part('body').hidden=!state?.sourceSystems;text('error',error);part('error').hidden=!error;renderedStamp=stamp(current);
+  if(!state?.sourceSystems)return;
+  const source=state.sourceSystems,s=state,pc=s.actors.pc_001,rpg=rpgProgressionView(s),progress=sourceCharacterProgress(s),abilityState=abilityEffectsView(s),expeditions=explorationView(s),world=worldExplorationView(s),modes=gameModeView(s),npcNetwork=npcNetworkView(s),work=worldWorkView(s),recovery=resourceRecoveryView(s),higher=higherCultivationView(s);
+  text('status',`${pc.displayName??'Your character'} · ${pc.realmId} · ${pc.locationId}${pc.areaId?' / '+pc.areaId:''} · tick ${s.logicalTick}`);
+  const enableReasons=[
+   button('enable-rpg',s.rpgProgression?null:{kind:'RPG_ENABLE',payload:{}},'Enable RPG progression · 1 tick'),
+   button('enable-curriculum',s.skillCurriculum?null:{kind:'CURRICULUM_ENABLE',payload:{}},'Enable additional skill curriculum'),
+   button('enable-abilities',s.abilityEffects?null:{kind:'ABILITY_EFFECTS_ENABLE',payload:{}},'Enable additional ability effects'),
+   button('enable-quests',s.journeyQuests?null:{kind:'JOURNEY_QUESTS_ENABLE',payload:{}},'Enable journey chapters'),
+   button('enable-expeditions',s.exploration?null:{kind:'EXPEDITION_ENABLE',payload:{}},'Enable regional expeditions')
+  ].filter(Boolean);
+  text('enable-note',enableReasons.length?[...new Set(enableReasons)].join(' '):'Enabled systems are retained in this campaign. Opening these controls does not advance time.');
+  text('growth',rpg?.enabled?`Level ${progress?.level??1} · HP ${pc.hp}/${pc.maxHp} · Qi ${pc.qi}/${pc.maxQi} · Willpower ${rpg.willpower}/${rpg.maxWillpower}. Trait points: ${rpg.traitPoints}.`:'Enable RPG progression to use Willpower, earned traits, mortal awakening and seclusion.');
+  const modifiers=rpg?.modifiers; text('modifiers',modifiers?`Combat adjustments: hit ${modifiers.hit}, defense ${modifiers.defense}, physical damage ${modifiers.physicalDamage}, Qi damage ${modifiers.qiDamage}, armor ${modifiers.armor}.`:'');
+  const traitOptions=rpg?.traitOptions??[];options('trait',traitOptions.map(row=>({value:row.name,label:row.name})));
+  const selectedTrait=traitOptions.find(row=>row.name===select('trait').value),traitReason=button('trait',selectedTrait?{kind:'RPG_SELECT_TRAIT',payload:{name:selectedTrait.name}}:null,'Choose trait · 1 point · 1 tick');
+  text('trait-note',traitReason||(rpg?.enabled?`Earned traits: ${rpg.earnedTraits?.join(', ')||'none yet'}.`:''));
+  const mortal=pc.realmId==='Uncultivated';text('awakening',rpg?.enabled?(rpg.awakened?'This character has awakened into cultivation.':mortal?`Train Qi Circulation and Meditation, then consult Headmaster Liang. Consultation costs ${RPG_POLICY.awakeningPrice} stones; awakening uses ${RPG_POLICY.awakeningWillpower} Willpower.`:'This character already cultivates Qi.'):'Awakening becomes available after enabling RPG progression.');
+  if(rpg?.enabled&&mortal&&rpg.mentor){
+   const mentor=npcPositionAt(rpg.mentor.name,s.logicalTick,{seed:s.seed}),nav=nextRpgTravelStep(s,mentor?.locationId??rpg.mentor.locationId,mentor?.areaId??rpg.mentor.areaId);navigation('mentor-route',nav);
+   button('mentor-meet',{kind:'MEET_NPC',payload:{name:rpg.mentor.name}});
+   const preparation=button('awakening-prepare',rpg.awakeningPrepared?null:{kind:'RPG_AWAKEN_PREPARE',payload:{}}),awakening=button('awaken',rpg.awakeningPrepared?{kind:'RPG_AWAKEN',payload:{}}:null);
+   if(preparation||awakening)text('awakening',`${part('awakening').textContent??''} ${preparation||awakening}`);
+  }else text('mentor-route','');
+  const caveNames=Object.keys(RPG_SECLUSION_AREAS).filter(name=>world?.enabled?WORLD_EXPEDITION_LOCATIONS[name]?.realm===world.realm:Object.hasOwn(EXPLORATION_LOCATIONS,name)||pc.locationId===name);options('cave',caveNames.map(name=>({label:name,value:name})));
+  const cave=select('cave').value;if(cave)navigation('cave-route',nextRpgTravelStep(s,cave,RPG_SECLUSION_AREAS[cave]));
+  text('seclusion',rpg?.enabled?`Meditation depth ${rpg.meditationDepth}/5. ${rpg.seclusion?'Seclusion is active; travel or unrelated actions can interrupt it.':'Enter a mapped chamber to begin.'}`:'Enable RPG progression to enter seclusion.');
+  const seclusionReasons=[];
+  for(const [key,kind] of [['seclusion-enter','SECLUSION_ENTER'],['seclusion-advance','SECLUSION_ADVANCE'],['seclusion-hold','SECLUSION_HOLD'],['seclusion-emerge','SECLUSION_EMERGE']]){
+   const option=rpg?.enabled?rpg.options.find(row=>row.kind===kind):null;
+   const show=!!option&&(kind==='SECLUSION_ENTER'?!rpg?.meditationDepth:!!rpg?.meditationDepth);
+   const reason=button(key,show?{kind,payload:{}}:null);if(reason)seclusionReasons.push(reason);
+   if(show&&option?.gate?.falter)seclusionReasons.push(`The next attempt will falter and spend ${option.gate.willpowerCost} Willpower because Meditation practice is insufficient.`);
+  }
+  text('seclusion-note',[...new Set(seclusionReasons)].join(' ')||(rpg?.enabled?'Watch Willpower at deep stages. Emerge deliberately to avoid depletion and deviation.':''));
+  const curriculum=skillCurriculumOptions(s);options('curriculum',curriculum.map(row=>({value:row.name,label:`${row.name}${row.learned?' · level '+row.level:''}`})));
+  const chosen=curriculum.find(row=>row.name===select('curriculum').value),curriculumReason=button('curriculum',chosen?{kind:chosen.kind,payload:{name:chosen.name}}:null,chosen?`${chosen.learned?'Practise':'Study'} ${chosen.name} · ${chosen.price?chosen.price+' stones · ':''}${chosen.qi?chosen.qi+' Qi · ':''}${chosen.ticks} ticks`:'');
+  text('curriculum-note',chosen?curriculumReason||`Earned skill level ${chosen.level}. Learning adds access; it does not repeat starting items or currency.`:'Enable the additional skill curriculum to see its supported skills.');
+  options('ability',NEW_ABILITY_NAMES.map(name=>({value:name,label:name})));const abilityName=select('ability').value,effect=ABILITY_EFFECTS[abilityName],learned=source.learnedAbilities.includes(abilityName);
+  const ability=abilityEffectOptions(s).find(row=>row.name===abilityName),targetIds=ability?.targetIds??(effect?.target==='self'?['pc_001']:[]);
+  options('target',targetIds.map(id=>({value:id,label:`${s.actors[id].displayName??id} · ${s.actors[id].hp}/${s.actors[id].maxHp} HP`})));
+  part('target-label').hidden=effect?.target==='self';
+  text('ability-status',`${abilityState.mapped} additional ability components. Available ability points: ${progress?.abilityAvailable??0}.`);
+  text('ability-scope',effect?`${effect.scope}. ${effect.limits.join('. ')}.`:'');
+  const requirements=REGISTRY.abilities[abilityName]?.requirements??[];text('ability-cost','Prerequisites / use costs: '+requirements.map(r=>`${r.amount} ${r.variable??r.type}`).join(', ')+'.');
+  const learnReason=button('ability-learn',abilityName&&!learned?{kind:'SOURCE_LEARN_ABILITY',payload:{name:abilityName}}:null);
+  const payload=effect?.target==='self'?{name:abilityName}:{name:abilityName,targetId:select('target').value};
+  const useReason=button('ability-use',abilityName&&learned?{kind:'ABILITY_EXECUTE',payload}:null);
+  button('ability-power',learned&&effect?.target==='enemy'&&!s.sourcePower?{kind:'COMBAT_POWER_ENABLE',payload:{}}:null);
+  text('ability-note',learnReason||useReason||(learned?'Ready to use the implemented effect.':'Spend an earned ability point once the prerequisites are satisfied.'));
+  text('ability-active',abilityState.active.map(a=>`${a.name} → ${s.actors[a.targetId]?.displayName??a.targetId}, until tick ${a.expiresAt}${a.hitsRemaining?', '+a.hitsRemaining+' guarded hits':''}`).join('; ')||'No additional ability effect is active.');
+  const recoveryEnableReason=button('enable-recovery',recovery?.enabled?null:{kind:'RESOURCE_RECOVERY_ENABLE',payload:{}});
+  text('recovery-status',recovery?.enabled?`Normal elapsed time recovers up to ${RESOURCE_RECOVERY_TERMS.hpPerTick} HP and ${RESOURCE_RECOVERY_TERMS.qiPerTick} Qi per tick when recovery is allowed. Full rests: ${recovery.fullRests}; stones consumed: ${recovery.stonesConsumed}.`:'Enable natural recovery to regain HP and Qi as time advances, rest fully at safe shelters, and consume Spirit Stones for Qi.');
+  const shelterNames=Object.keys(RESOURCE_RECOVERY_SHELTERS).filter(name=>world?.enabled?WORLD_EXPEDITION_LOCATIONS[name]?.realm===world.realm:Object.hasOwn(EXPLORATION_LOCATIONS,name)||pc.locationId===name).sort((a,b)=>a===pc.locationId?-1:b===pc.locationId?1:a.localeCompare(b));
+  options('shelter',shelterNames.map(name=>({value:name,label:`${name} / ${RESOURCE_RECOVERY_SHELTERS[name]}`})));
+  const shelter=select('shelter').value;if(shelter)navigation('recovery-route',nextRpgTravelStep(s,shelter,RESOURCE_RECOVERY_SHELTERS[shelter]));
+  const fullRestReason=button('full-rest',recovery?.enabled?{kind:'RESOURCE_FULL_REST',payload:{}}:null,`Full rest · ${RESOURCE_RECOVERY_TERMS.fullRestTicks} ticks`);
+  const stoneReason=button('consume-stone',recovery?.enabled?{kind:'RESOURCE_CONSUME_STONE',payload:{}}:null,`Consume ${RESOURCE_RECOVERY_TERMS.stonePrice} stone · +${RESOURCE_RECOVERY_TERMS.stoneQi} Qi · ${RESOURCE_RECOVERY_TERMS.stoneTicks} tick`);
+  text('recovery-note',[recoveryEnableReason,fullRestReason,stoneReason,recovery?.enabled?'Stone Qi is applied before ordinary elapsed-time recovery. Full rest also lets Willpower recover under its ordinary rules.':''].filter(Boolean).join(' '));
+  const higherEnableReason=button('enable-higher',higher?.enabled?null:{kind:'HIGHER_CULTIVATION_ENABLE',payload:{}}),stage=higher?.stage,nextStage=higher?.next;
+  text('higher-status',higher?.enabled?`${stage?.label??pc.realmId} · cultivation progress ${pc.cultivationProgress}/100 · ${higher.attempts} advancement attempts. ${stage?.complete?'The supported cultivation sequence is complete.':''}`:'This path follows the final Dao Seeking stage through six immortal realms, each with four stages. Enabling it grants no realm or resources.');
+  text('higher-requirements',nextStage?`Next: ${nextStage.label}. Requires ${nextStage.qi} Qi, ${nextStage.willpower} Willpower, ${nextStage.meridian} meridian integrity, ${nextStage.progress} cultivation progress, Qi Circulation ${nextStage.qiCirculation} and Meditation ${nextStage.meditation}. Cost: ${nextStage.qiCost} Qi, ${nextStage.willpower} Willpower${nextStage.fee?', '+nextStage.fee+' stones':''}; 1 tick.`:'');
+  const higherReason=button('higher-advance',higher?.enabled&&nextStage?{kind:'HIGHER_CULTIVATION_ADVANCE',payload:{}}:null,nextStage?`${nextStage.major?'Attempt breakthrough to':'Advance to'} ${nextStage.label}`:'');
+  text('higher-note',[higherEnableReason,higherReason,nextStage?.major?`A failed major breakthrough still spends its costs and injures ${HIGHER_CULTIVATION_POLICY.failHpPercent}% of maximum HP and ${HIGHER_CULTIVATION_POLICY.failMeridian} meridian integrity.`:'',higher?.enabled?'Cultivation changes do not grant location travel, loot or a story outcome.':''].filter(Boolean).join(' '));
+  options('destination',Object.keys(EXPLORATION_LOCATIONS).sort().map(name=>({value:name,label:name})));const destination=select('destination').value;
+  const destinationAreas=destination?Object.keys((/** @type {Record<string,Record<string,unknown>>} */(areaMap))[destination]??{}):[];options('area',destinationAreas.map(area=>({value:area,label:area})));
+  const goal=select('area').value||EXPLORATION_LOCATIONS[destination]?.entryArea;
+  text('expedition-status',expeditions?.enabled?`${expeditions.locations} entry points · ${expeditions.visited} visited · ${expeditions.trips} expedition trips · ${expeditions.surveys} surveys.`:'Enable expeditions to return to the academy and reach the mapped meditation caves.');
+  if(destination){const nav=nextRpgTravelStep(s,destination,goal);text('expedition-route',nav.text);const routeReason=button('expedition-step',nav.action,nav.label);text('expedition-note',routeReason||'One click follows one route edge. Itinerary durations use local gameplay rules.');}
+  const surveyReason=button('survey',s.exploration?{kind:'EXPEDITION_SURVEY',payload:{}}:null);button('survey-wait',surveyReason===explainRpgReason('EXPLORATION_SURVEY_COOLDOWN')?{kind:'WAIT',payload:{ticks:8}}:null);
+  if(surveyReason)text('expedition-note',`${part('expedition-note').textContent??''} ${surveyReason}`);
+  const worldEnableReason=button('enable-world',world?.enabled?null:{kind:'WORLD_EXPEDITION_ENABLE',payload:{}});
+  const npcNetworkReason=button('enable-npc-network',npcNetwork.enabled?null:{kind:'NPC_NETWORK_ENABLE',payload:{}});
+  text('npc-network-note',npcNetwork.enabled?`Expanded NPC contacts enabled. Public residents of locations without subareas can now be met through Scene & NPCs. Contacts: ${npcNetwork.contacts}/${npcNetwork.capacity}.`:`Enable the expanded network to meet public residents at simple locations and retain more contacts. ${npcNetworkReason}`);
+  text('world-status',`${world?.currentRealmLocations??0} public destinations in ${world?.realm??'the current realm'}; ${world?.publicLocations??346} across all three realm maps. ${world?.enabled?`${world.visited} recorded visits · ${world.trips} trips · ${world.surveys} surveys.`:'Enable this navigator separately to use the complete public map of the current realm.'}`);
+  options('world-destination',(world?.destinations??[]).map(row=>({value:row.name,label:`${row.name} · ${row.region}${row.entryArea===null?' · no subareas':''}`})));
+  const worldDestination=select('world-destination').value,worldEntry=WORLD_EXPEDITION_LOCATIONS[worldDestination]?.entryArea;
+  const worldAreas=worldDestination?Object.keys((/** @type {Record<string,Record<string,unknown>>} */(areaMap))[worldDestination]??{}):[];
+  options('world-area',worldAreas.length?worldAreas.map(area=>({value:area,label:area})):[{value:'',label:'Whole location · no authored subareas'}]);
+  if(worldDestination){const nav=world?.enabled?nextRpgTravelStep(s,worldDestination,select('world-area').value||worldEntry):{text:'Enable public-world expeditions to plan this journey.',action:null,label:''};text('world-route',nav.text);const reason=button('world-step',nav.action,nav.label);text('world-note',[worldEnableReason,reason].filter(Boolean).join(' ')||'Each click traverses one itinerary edge; local area movement retains the source paths.');}
+  const worldSurveyReason=button('world-survey',world?.enabled?{kind:'WORLD_EXPEDITION_SURVEY',payload:{}}:null);
+  button('world-wait',worldSurveyReason===explainRpgReason('WORLD_EXPEDITION_SURVEY_COOLDOWN')?{kind:'WAIT',payload:{ticks:8}}:null);
+  if(worldSurveyReason)text('world-note',`${part('world-note').textContent??''} ${worldSurveyReason}`);
+  options('world-realm',(world?.admissions??[]).map(row=>({value:row.toRealm,label:row.toRealm})));const admission=world?.admissions.find(row=>row.toRealm===select('world-realm').value);
+  text('world-admission',admission?`${admission.requirement} Crossing is not supported; changing cultivation rank does not move your character between realms.`:'');
+  const workJobs=work.jobs.filter(row=>row.realm===world?.realm);options('work-job',workJobs.map(row=>({value:row.id,label:`${row.label} · ${row.issuer}`})));
+  if(work.active&&workJobs.some(row=>row.id===work.active?.jobId))select('work-job').value=work.active.jobId;
+  const workJob=workJobs.find(row=>row.id===select('work-job').value),pendingWages=work.active?.pending;
+  const shortShift=work.rate.ticks,longShift=work.rate.shiftOptions[1],shortWage=work.rate.stones,longWage=longShift/shortShift*shortWage;
+  text('work-terms',`Local engine day-labor policy: ${shortWage} Spirit Stones per ${shortShift} work ticks; a ${longShift}-tick shift earns ${longWage} stones. No up-front fee or Qi cost. Wages are paid only by Collect wages. This work does not complete an authored quest or grant faction access.`);
+  text('work-status',work.enabled?`Wallet: ${s.wallets.pc_001.spirit_stones} Spirit Stones. Work earned: ${work.earned}; paid: ${work.collected} across ${work.collections} receipts. ${work.active?(pendingWages?`${pendingWages.amount} stones await collection for ${pendingWages.ticks} work ticks.`:`Accepted: ${workJob?.label??work.active.jobId}. Choose a shift.`):'No active work request. Meet a local issuer, then accept a request.'}`:'Enable public-world expeditions and the expanded NPC network, then enable World work. One public work issuer is available in each world realm.');
+  const workReasons=[button('enable-work',work.enabled?null:{kind:'WORLD_WORK_ENABLE',payload:{}})];
+  if(workJob){
+   workReasons.push(navigation('work-route',nextRpgTravelStep(s,workJob.locationId,workJob.areaId||null)));
+   workReasons.push(button('work-meet',work.enabled&&!workJob.met?{kind:'MEET_NPC',payload:{name:workJob.issuer}}:null,`Meet ${workJob.issuer} · 1 tick`));
+  }else text('work-route','No supported work issuer is available in this world realm.');
+  workReasons.push(button('work-accept',work.enabled&&workJob?{kind:'WORLD_WORK_ACCEPT',payload:{jobId:workJob.id}}:null));
+  workReasons.push(button('work-shift-short',work.enabled?{kind:'WORLD_WORK_SHIFT',payload:{ticks:shortShift}}:null,`Work ${shortShift} ticks · earn ${shortWage} stones`));
+  workReasons.push(button('work-shift-long',work.enabled?{kind:'WORLD_WORK_SHIFT',payload:{ticks:longShift}}:null,`Work ${longShift} ticks · earn ${longWage} stones`));
+  workReasons.push(button('work-collect',work.enabled?{kind:'WORLD_WORK_COLLECT',payload:{}}:null,`Collect ${pendingWages?.amount??0} stones · 0 ticks`));
+  text('work-note',[...new Set(workReasons.filter(Boolean)),pendingWages?'Return to the issuer if needed, then collect this payment once. Collection closes the request.':work.enabled?'Travel, meeting, acceptance, work and payment are separate actions. Waiting alone does not earn wages.':'World work is optional; enabling it grants no stones.'].join(' '));
+  options('game-mode',modes.options.map(row=>({value:row.name,label:`${row.name} · ${row.difficulty}`})));const mode=modes.options.find(row=>row.name===select('game-mode').value);
+  text('mode-description',mode?.description??'');const modeReason=button('mode-select',mode?{kind:'GAME_MODE_SELECT',payload:{name:mode.name}}:null);
+  text('mode-note',[`Selected: ${modes.selected??'default campaign guidance'}. Narration guidance only; no numeric difficulty, loot or spawn modifier.`,modeReason].filter(Boolean).join(' '));
+  const questRows=journeyQuestView(s);text('quest-note',s.journeyQuests?'Accept a chapter before its objectives. Six chapters cover preparation; two record verified outcomes. Filing a receipt grants no duplicate reward.':'Enable journey chapters to track ordered mechanical objectives.');
+  for(const [id,card] of chapters){
+   const q=questRows.find(row=>row.id===id),def=JOURNEY_QUESTS[id];card.root.hidden=!q;if(!q)continue;
+   card.status.textContent=q.phase.replaceAll('_',' ').toLowerCase();card.objectives.textContent=q.objectives.map(o=>`${o.completed}/${o.target} · ${o.label}`).join('\n');
+   const stepReason=button(`quest-${id}-step`,q.kind?{kind:q.kind,payload:{questId:id}}:null,q.kind==='JOURNEY_QUEST_ACCEPT'?'Accept chapter · 1 tick':'File completion receipt · 1 tick');
+   let next={action:/** @type {RpgManualAction|null} */(null),label:'',note:''};
+   if(q.phase==='AVAILABLE'&&q.reason==='JOURNEY_QUEST_LOCATION_REQUIRED'){const nav=nextRpgTravelStep(s,def.location,EXPLORATION_LOCATIONS[def.location]?.entryArea);next={action:nav.action,label:nav.label,note:nav.text};}
+   if(q.phase==='ACTIVE'){const currentObjective=q.objectives.find(o=>o.completed<o.target),objective=def.objectives.find(o=>o.id===currentObjective?.id);if(objective)next=objectiveStep(s,objective);}
+   const nextReason=button(`quest-${id}-next`,next.action,next.label);card.note.textContent=[stepReason,next.note,nextReason].filter(Boolean).join(' ');
+  }
+  for(const node of selects.values())node.disabled=current.busy||inFlight||!pc.alive||!node.options.length;
+  if(work.active)select('work-job').disabled=true;
+ }
+ /** @param {Event} event */
+ const onClick=event=>{
+  const node=delegatedButton(event,'button[data-rpg-action]');if(!node||disposed||!root.isConnected||inFlight)return;
+  const latest=ui.getStatus();if(latest.busy||stamp(latest)!==renderedStamp){current=latest;render();return;}
+  const action=actions.get(node.dataset.rpgAction??'');if(!action||!latest.state||!ready(latest.state,action).ok)return;
+  inFlight=true;error='';current=latest;render();
+  void (async()=>{try{await ui.onAction(action.kind,structuredClone(action.payload));}catch(e){error=e instanceof Error?e.message:String(e);}finally{inFlight=false;current=ui.getStatus();render();}})();
+ };
+ const onChange=()=>{current=ui.getStatus();render();};
+ root.addEventListener('click',onClick);root.addEventListener('change',onChange);render();
+ return {refresh(/** @type {RpgAdventureStatus=} */ next){current=next??ui.getStatus();render();},dispose(){disposed=true;actions.clear();root.removeEventListener('click',onClick);root.removeEventListener('change',onChange);}};
+}

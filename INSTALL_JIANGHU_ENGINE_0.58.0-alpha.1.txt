@@ -1,0 +1,6 @@
+Jianghu Engine 0.58.0-alpha.1 - development alpha
+Back up your campaign; replace the old extension directory and reload.
+Creator Tools > World Director: select a focus and an optional lead.
+Only explicitly selected, kernel-previewed actions may be performed.
+In GM, ask "what next?" or "apa selanjutnya?" for read-only advice.
+No save migration or opt-in is required; existing systems still need their own activation.

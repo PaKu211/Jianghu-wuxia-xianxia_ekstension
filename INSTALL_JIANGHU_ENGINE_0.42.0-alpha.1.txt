@@ -1,0 +1,43 @@
+Jianghu Engine 0.42.0-alpha.1 — Creator Tools development release
+
+INSTALL
+1. Export your current Jianghu save and keep the previous extension package.
+2. Extract the jianghu-engine directory from MAIN_EXTENSION into the host's supported third-party extension directory, replacing the prior extension, then reload the host.
+3. Open your existing campaign, or use an empty chat and Create character. Beginner route: White Jade Initiate → Your adventure → The First Lesson.
+
+PLAYER EDITS AND CHEATS
+Open Creator Tools · items & cheats. A created character or an attached source profile is required. Manual edits work immediately; there is no separate activation fee or confirmation for each edit.
+- Search any public catalog item and Add, Remove or Set its quantity.
+- Edit Spirit Stones or copper with Add, Remove or Set. The resulting wallet may hold more than the normal shop transaction limit.
+- Set or refill HP, Qi, Willpower (with RPG enabled), and meridians. Restore character fills current capacities and revives the PC if needed.
+- Create a custom item, write a description, choose an optional equipment slot and add numeric bonuses. Equip it from the inventory. With RPG progression enabled, supported equipped bonuses affect the actual character. Edit saved custom items again at any time.
+- Removing the last copy, or changing its slot, safely unequips it. Lower resource capacity clamps current resources. Increasing capacity does not automatically refill it; use Restore when wanted.
+
+AGENT EDITS
+Set Agent edits to Off, Review or Auto and save the preference. Only the player can change it.
+- Off: manual tools remain available; agent edits cannot commit.
+- Review: Run creator request stages the proposed result for Confirm in Action review.
+- Auto: Run creator request validates and applies one explicit creator edit, without a second Confirm click.
+The old Review/dry-run buttons always remain previews, including while Auto is enabled. A pending or cancelled AI request cannot authorize another action or switch its own permission.
+
+Requests that work without a model call:
+  tambah item Healing Qi Pill x10
+  tambah 1000 Spirit Stones
+  set hp 0
+  pulihkan karakter
+  buat item Batu Kenangan x2
+More descriptive requests use the host's active model. Custom-item JSON can also be pasted. One request performs one edit. No separate model or credential is bundled.
+
+CUSTOM ITEM BOUNDARIES
+Names: up to 80 characters. Description: up to 2000 characters. Up to 32 distinct numeric bonuses and 256 custom definitions per campaign. Values must be safe integers; current resources remain within their actual capacity and resource/damage projections retain the engine's arithmetic limits. Custom descriptions are text, not executable scripts or automatic quest effects. Canonical item definitions stay unchanged; create a new custom name for a variant.
+
+SAVE AND REPLAY
+Creative edits use the same atomic event journal, hashes, duplicate protection and semantic replay as gameplay. No punitive save flag is added. Edits take zero world ticks. Stored custom names are displayed as text and escaped in narrator prompts so host macros are not executed.
+V1/V2 save envelopes remain supported. Older engine versions cannot replay the new Creator commands: retain a pre-upgrade export if you need to return to an older engine.
+
+RPG AND SOURCE COVERAGE
+The existing 94 source openings, 88 trainable skills, awakening, higher cultivation, recovery, public-world travel, work and journey systems remain available. Catalog presence does not mean that all 632 ability descriptions or 188 quests have complete executable effects. Creator item grants are authored edits; they do not claim earned quests, breakthroughs or source-story completion.
+
+PACKAGES AND VALIDATION
+Install MAIN_EXTENSION. MAIN_SOURCE is for the owner/developer and contains private source lore and tests. Public lorebooks are optional.
+See the accompanying release report for exact results and residual issues. Native testing covers the recorded Linux configuration; narrow browser testing is not physical Android certification. This release is alpha, not a declaration of full source parity or every-platform stability.

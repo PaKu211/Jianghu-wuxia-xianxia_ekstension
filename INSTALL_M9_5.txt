@@ -1,0 +1,11 @@
+Jianghu Engine 0.33.0-alpha.37 (local candidate, native acceptance not certified)
+Use a disposable chat and back up existing campaign exports. Extract the public
+extension directory into the host's supported third-party extensions folder.
+Restart/reload host. Open Jianghu launcher, create or load campaign. Attach
+source story profile before committed actions if desired. In Scene tracker:
+Enable living world, then Enable NPC appointments. Meet a local public NPC,
+build familiarity through social approaches, request an appointment with that
+NPC selected, advance time, and keep an invitation while co-located before the
+deadline. See docs/M9_5_RELATIONSHIPS.md in owner source for rules. Export and
+verify campaign. Do not replace your only save; old versions cannot be assumed
+to read the new state. Native host/provider validation remains pending.

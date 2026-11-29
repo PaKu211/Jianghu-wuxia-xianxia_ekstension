@@ -1,0 +1,10 @@
+import {type TriggerCondition} from '../../src/world/trigger-conditions.js';
+import {type QuestRow,type TriggerQuestLedger,type Proof} from '../../src/world/trigger-quests.js';
+declare const row: QuestRow;
+declare const ledger: TriggerQuestLedger;
+declare const evidence: Proof;
+const condition: TriggerCondition={type:'game-tick',operator:'equals',value:10};
+row.status='rewarded';
+ledger.paused='true';
+evidence.kind='CREATOR_ITEM';
+evidence.index='0';

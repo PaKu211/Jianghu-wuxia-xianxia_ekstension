@@ -1,0 +1,20 @@
+// Independent processes: node --expose-gc scripts/benchmark_registry.mjs [source-root]
+import {pathToFileURL} from 'node:url';
+import {resolve} from 'node:path';
+import {performance} from 'node:perf_hooks';
+import {createHash} from 'node:crypto';
+const root=resolve(process.argv[2]||new URL('..',import.meta.url).pathname);
+if(!global.gc)throw Error('RUN_WITH_EXPOSE_GC');
+const mem=()=>{global.gc();return process.memoryUsage().heapUsed;};
+const before=mem(),t0=performance.now();
+const {REGISTRY,PUBLIC_INDEX_SHA256}=await import(pathToFileURL(resolve(root,'src/source-systems/data/public-registry.js')));
+await import(pathToFileURL(resolve(root,'src/core/kernel.js')));
+const {catalogSearch,catalogCounts}=await import(pathToFileURL(resolve(root,'src/source-systems/source-rules.js')));
+const startupMs=performance.now()-t0,startupHeap=mem()-before;
+const deferred=Object.entries(Object.getOwnPropertyDescriptors(REGISTRY)).filter(([,d])=>d.get).map(([k])=>k);
+const t1=performance.now();const rows=REGISTRY.traits;const traitCount=Object.keys(rows).length;const traitMs=performance.now()-t1,traitHeap=mem()-before;
+const all=JSON.stringify(REGISTRY);const fullHeap=mem()-before;
+const queries=['','Qi','spirit','sword','heaven','alchemy','not present abc'];let digest=createHash('sha256');
+const t2=performance.now();for(let i=0;i<50;i++)for(const q of queries)for(const group of ['traits','abilities','itemTypes'])digest.update(JSON.stringify(catalogSearch(group,q,{limit:12})));
+const searchMs=performance.now()-t2;
+console.log(JSON.stringify({startupMs,startupHeap,deferred,traitCount,traitMs,traitHeap,fullHeap,registryBytes:Buffer.byteLength(all),registryHash:createHash('sha256').update(all).digest('hex'),publicIndex:PUBLIC_INDEX_SHA256,counts:catalogCounts,searchMs,searchDigest:digest.digest('hex')}));

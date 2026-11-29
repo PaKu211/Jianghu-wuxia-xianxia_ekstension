@@ -1,0 +1,9 @@
+# G10.3L — acquisition and living economy contracts
+
+Baseline 0.37.16-alpha.57, candidate 0.37.17-alpha.58. Four modules enter strict boundary gate: acquisition, npc-autonomy, faction-economy and life. Canonical source receives targeted ID guard fixes only, not a complete type migration. Production, faction supply and remaining living-world modules are outside this increment.
+
+Retail V1 and V2 ledgers are typed separately. The purchase helper checks price, next tick, inventory availability, quantity and funds before spending. Inventory addition and compact-ledger arithmetic complete before wallet mutation. Compact writes stage a shallow copy with detached counters; no new persisted fields. The helper still assumes the kernel validated presence, authorization, restock and stock limits. It is not an independent transaction authorization API or a sandbox for arbitrary JavaScript proxies.
+
+NPC schedules retain authored identity and deterministic role-based projections; zero local NPC limit returns early. Faction economy uses explicit currencies, transaction variants and patronage rows. Local faction lookup rejects inherited location keys. Living activity uses explicit goal, observation and contact contracts; direct observation requires an enabled ledger. Source observation payloads require actual string IDs. Historical untrack key coercion is intentionally retained: existing semantic replay must not reject previously committed untrack commands. Equipment lookup requires an own string key. No balance, world source or save schema change. No performance improvement claimed without measurement.
+
+Acceptance: new regression tests, five negative compiler calls, full ZIP regression, differential NPC/economy/retail projection, integrated gameplay, predecessor saves, selected economy/life stress, world generators and packaging audit. Native hosts and full strict remain separate gates.

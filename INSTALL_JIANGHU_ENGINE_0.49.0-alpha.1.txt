@@ -1,0 +1,9 @@
+Jianghu Engine 0.49.0-alpha.1 - Living NPC & Faction Dynamics
+
+Export/backup your campaign before upgrading. Close the host, extract the MAIN_EXTENSION's jianghu-engine folder to the active user extensions directory, remove duplicate old installations, restart the host and enable Jianghu. Native SillyTavern and TauriTavern acceptance was not run; this is a development alpha.
+
+Creator Tools > NPC Combat & Loot: enable realm combat hierarchy, NPC Combat and NPC tactics if not active. While no combat is active click Enable relationships & local conflict news. Old histories remain unchanged until this branch-local, one-way opt-in. New commands cannot be replayed by older versions.
+
+Reconcile direct grievances one at a time, with 8 abstract ticks between a hostile settlement/previous reconciliation and the next attempt. Only a living local NPC is eligible. For a first earned authored faction kill, meet a different member of the victim's faction locally, then explicitly report the conflict. The recipient knows immediately; after 8 ticks, the report affects that faction only in the reporting location. Mediation is possible 16 ticks after relay through the same local witness, if familiarity >=3 or appointment reliability >=2, and no direct grievance with that witness. Enable Living World for familiarity and relationship tools. Use existing greeting/meeting/appointment actions. New audience/guidance and appointment requests can be blocked; pre-existing appointments and trade remain governed by their original rules.
+
+No automatic resurrection, loot reroll, global faction reputation, or reward from social actions. Existing explicit Creator edits remain available; V3 gameplay is reviewed, V4 edits keep existing permissions. See GUIDE, REPORT, docs/NPC_SOCIAL_0_49.md.

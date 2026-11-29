@@ -1,0 +1,2 @@
+Jianghu Engine 0.53.0-alpha.1 - Adaptive AI Game Master
+Back up saves, replace the jianghu-engine extension folder (do not load two versions), restart host. Action review > AI context > Adaptive or Wide. Show compact GM prompt previews route and bytes. Explicit local commands and pasted JSON do not call AI. Creator Tools handles edits with existing Off/Review/Auto; normal GM cheat: requests remain reviewed. No live host/provider certification. Public lorebooks separate; source owner-only.

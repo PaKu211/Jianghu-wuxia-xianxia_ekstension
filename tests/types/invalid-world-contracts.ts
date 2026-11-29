@@ -1,0 +1,11 @@
+import {ambientSchedule} from '../../src/world/canonical-events.js';
+import {acceptCanonicalQuest} from '../../src/world/canonical-quests.js';
+import {applyContract} from '../../src/world/contracts.js';
+import {applyNarrativeAdjudication} from '../../src/world/narrative-adjudication.js';
+import type {QuestState,JobState,WorldCommand,JobGate} from '../../src/world/world-contracts.js';
+declare const quest:QuestState, job:JobState, command:WorldCommand, gate:JobGate;
+ambientSchedule('0',100);
+acceptCanonicalQuest(quest,{revision:2,tick:'0'});
+applyContract(job,command,{...gate,def:{...gate.def,reward:'5'}});
+applyContract(job,command,{...gate,tick:false});
+applyNarrativeAdjudication(quest,command,{revision:2,id:'q',attest:'true'});

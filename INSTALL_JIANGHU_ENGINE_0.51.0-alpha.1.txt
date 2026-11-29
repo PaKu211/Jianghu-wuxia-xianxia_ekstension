@@ -1,0 +1,5 @@
+Jianghu Engine 0.51.0-alpha.1 - Autonomous NPC Cultivation
+
+Back up/export all campaigns. Close the host, replace the old extension folder with jianghu-engine from MAIN_EXTENSION, remove duplicates, restart and enable. Native SillyTavern/TauriTavern and live provider acceptance are not claimed. Older binaries cannot replay new commands.
+
+Creator Tools > NPC Combat & Loot: enable realm combat hierarchy, NPC Combat, tactics, group encounters, persistent party, then autonomous cultivation. Define and meet a custom NPC, optionally save a low-realm profile before binding, recruit the NPC and start training. Each eight genuinely eligible downtime ticks funds one session (2 HP for mortal, 10 Qi otherwise), four sessions per level. Combat, movement with player, death and manual pause do not add time credit. Initial mortal/Qi profiles cap at level 25; initial Foundation profiles cap at 40. No free material-gated advancement. Start/resume local recruited NPC, pause enrolled NPC, dismiss without erasing progress. Existing explicit Creator edits are separate from earned progression.

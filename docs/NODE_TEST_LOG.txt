@@ -1,0 +1,302 @@
+
+> jianghu-engine@0.2.0-alpha.1 test
+> node --test tests/*.test.js
+
+TAP version 13
+# Subtest: G0-T01 manifest install contract is frontend only
+ok 1 - G0-T01 manifest install contract is frontend only
+  ---
+  duration_ms: 1.486161
+  type: 'test'
+  ...
+# Subtest: G0-T02 host capability probe falls back safely
+ok 2 - G0-T02 host capability probe falls back safely
+  ---
+  duration_ms: 0.270508
+  type: 'test'
+  ...
+# Subtest: G0-T05 ST metadata is namespaced and rollback on failure
+ok 3 - G0-T05 ST metadata is namespaced and rollback on failure
+  ---
+  duration_ms: 1.18635
+  type: 'test'
+  ...
+# Subtest: G0-T04 TT adapter uses namespace and current chat handle
+ok 4 - G0-T04 TT adapter uses namespace and current chat handle
+  ---
+  duration_ms: 0.369738
+  type: 'test'
+  ...
+# Subtest: G0-T11 prompt projection is read-only and non-duplicating
+ok 5 - G0-T11 prompt projection is read-only and non-duplicating
+  ---
+  duration_ms: 9.532008
+  type: 'test'
+  ...
+# Subtest: G0-T12 core uses no Node server plugins
+ok 6 - G0-T12 core uses no Node server plugins
+  ---
+  duration_ms: 0.360724
+  type: 'test'
+  ...
+# Subtest: G0-T10 history is not scanned for state in read-only projection
+ok 7 - G0-T10 history is not scanned for state in read-only projection
+  ---
+  duration_ms: 4.990557
+  type: 'test'
+  ...
+# Subtest: source world manifest and lorebook privacy
+ok 8 - source world manifest and lorebook privacy
+  ---
+  duration_ms: 17.891216
+  type: 'test'
+  ...
+# Subtest: M1-T01 deterministic same inputs, independent clones, replay
+ok 9 - M1-T01 deterministic same inputs, independent clones, replay
+  ---
+  duration_ms: 18.452473
+  type: 'test'
+  ...
+# Subtest: M1-T03 invalid commands atomic and zero events
+ok 10 - M1-T03 invalid commands atomic and zero events
+  ---
+  duration_ms: 1.507864
+  type: 'test'
+  ...
+# Subtest: M1-T06 stale revisions rejected
+ok 11 - M1-T06 stale revisions rejected
+  ---
+  duration_ms: 0.641948
+  type: 'test'
+  ...
+# Subtest: M1-T08 invalid breakthrough does not spend Qi, pill or RNG
+ok 12 - M1-T08 invalid breakthrough does not spend Qi, pill or RNG
+  ---
+  duration_ms: 1.39231
+  type: 'test'
+  ...
+# Subtest: M1-T09 success breakthrough exact fixture
+ok 13 - M1-T09 success breakthrough exact fixture
+  ---
+  duration_ms: 3.239857
+  type: 'test'
+  ...
+# Subtest: M1-T10 failed breakthrough exact fixture
+ok 14 - M1-T10 failed breakthrough exact fixture
+  ---
+  duration_ms: 6.259331
+  type: 'test'
+  ...
+# Subtest: M1-T11 realm jump blocked on first transition
+ok 15 - M1-T11 realm jump blocked on first transition
+  ---
+  duration_ms: 0.983744
+  type: 'test'
+  ...
+# Subtest: M1-T12 combat miss spends Qi but no target HP
+ok 16 - M1-T12 combat miss spends Qi but no target HP
+  ---
+  duration_ms: 7.008401
+  type: 'test'
+  ...
+# Subtest: M1-T13 successful hit uses exact damage calculation
+ok 17 - M1-T13 successful hit uses exact damage calculation
+  ---
+  duration_ms: 5.07188
+  type: 'test'
+  ...
+# Subtest: M1-T14 insufficient Qi combat reject
+ok 18 - M1-T14 insufficient Qi combat reject
+  ---
+  duration_ms: 1.649478
+  type: 'test'
+  ...
+# Subtest: M1-T15 dead actor cannot act
+ok 19 - M1-T15 dead actor cannot act
+  ---
+  duration_ms: 0.934109
+  type: 'test'
+  ...
+# Subtest: M1-T16 purchase atomically decrements balance and adds inventory
+ok 20 - M1-T16 purchase atomically decrements balance and adds inventory
+  ---
+  duration_ms: 1.767456
+  type: 'test'
+  ...
+# Subtest: M1-T17 insufficient funds and capacity rejects without spend
+ok 21 - M1-T17 insufficient funds and capacity rejects without spend
+  ---
+  duration_ms: 1.340592
+  type: 'test'
+  ...
+# Subtest: M1-T18 meditate resource caps and time advances once
+ok 22 - M1-T18 meditate resource caps and time advances once
+  ---
+  duration_ms: 3.718729
+  type: 'test'
+  ...
+# Subtest: M1-T23 generic kernel supports source-faithful Murim realm list and Xianxia fixture
+ok 23 - M1-T23 generic kernel supports source-faithful Murim realm list and Xianxia fixture
+  ---
+  duration_ms: 7.864892
+  type: 'test'
+  ...
+# Subtest: M1-T26 cannot grant from manual-ui or unknown resources
+ok 24 - M1-T26 cannot grant from manual-ui or unknown resources
+  ---
+  duration_ms: 0.912917
+  type: 'test'
+  ...
+# Subtest: M1-T28 integer overflows and malformed payloads fail cleanly
+ok 25 - M1-T28 integer overflows and malformed payloads fail cleanly
+  ---
+  duration_ms: 5.228606
+  type: 'test'
+  ...
+# Subtest: M1-T24 no network, fetch, or LLM use in kernel
+ok 26 - M1-T24 no network, fetch, or LLM use in kernel
+  ---
+  duration_ms: 4.867803
+  type: 'test'
+  ...
+# Subtest: G0-T03 chat isolation by separate storages
+ok 27 - G0-T03 chat isolation by separate storages
+  ---
+  duration_ms: 11.93346
+  type: 'test'
+  ...
+# Subtest: G0-T06 crash after writing commit but before head preserves prior
+ok 28 - G0-T06 crash after writing commit but before head preserves prior
+  ---
+  duration_ms: 5.588239
+  type: 'test'
+  ...
+# Subtest: G0-T07 corrupt head/record fails closed, does not reset
+ok 29 - G0-T07 corrupt head/record fails closed, does not reset
+  ---
+  duration_ms: 4.095207
+  type: 'test'
+  ...
+# Subtest: G0-T13 export/import roundtrip verified
+ok 30 - G0-T13 export/import roundtrip verified
+  ---
+  duration_ms: 14.716543
+  type: 'test'
+  ...
+# Subtest: G0-T17 save failure does not publish success
+ok 31 - G0-T17 save failure does not publish success
+  ---
+  duration_ms: 8.031253
+  type: 'test'
+  ...
+# Subtest: G0-T15 concurrent dispatch guard allows only one revision
+ok 32 - G0-T15 concurrent dispatch guard allows only one revision
+  ---
+  duration_ms: 6.307204
+  type: 'test'
+  ...
+# Subtest: M1-T04 repeated identical command receipts preserve revision
+ok 33 - M1-T04 repeated identical command receipts preserve revision
+  ---
+  duration_ms: 17.26459
+  type: 'test'
+  ...
+# Subtest: M1-T05 same ID with distinct payload conflicts
+ok 34 - M1-T05 same ID with distinct payload conflicts
+  ---
+  duration_ms: 9.664537
+  type: 'test'
+  ...
+# Subtest: M1-T19 fork from prior revision drops old rewards
+ok 35 - M1-T19 fork from prior revision drops old rewards
+  ---
+  duration_ms: 6.709761
+  type: 'test'
+  ...
+# Subtest: M1-T20 descendant history never leaks into fork
+ok 36 - M1-T20 descendant history never leaks into fork
+  ---
+  duration_ms: 9.300648
+  type: 'test'
+  ...
+# Subtest: M1-T21 crash between calculation and commit cannot persist state
+ok 37 - M1-T21 crash between calculation and commit cannot persist state
+  ---
+  duration_ms: 2.298426
+  type: 'test'
+  ...
+# Subtest: M1-T22 tampered event detected on replay
+ok 38 - M1-T22 tampered event detected on replay
+  ---
+  duration_ms: 4.000534
+  type: 'test'
+  ...
+# Subtest: M1-T01 replay matches canonical hash
+ok 39 - M1-T01 replay matches canonical hash
+  ---
+  duration_ms: 25.8693
+  type: 'test'
+  ...
+# Subtest: G0-T06 orphan index from aborted commit never blocks future command reuse
+ok 40 - G0-T06 orphan index from aborted commit never blocks future command reuse
+  ---
+  duration_ms: 8.784119
+  type: 'test'
+  ...
+# Subtest: M1-T07 RNG golden vector 1
+ok 41 - M1-T07 RNG golden vector 1
+  ---
+  duration_ms: 6.608198
+  type: 'test'
+  ...
+# Subtest: M1-T07 RNG golden vector 2
+ok 42 - M1-T07 RNG golden vector 2
+  ---
+  duration_ms: 0.699094
+  type: 'test'
+  ...
+# Subtest: M1-T07 RNG golden vector 3
+ok 43 - M1-T07 RNG golden vector 3
+  ---
+  duration_ms: 0.527576
+  type: 'test'
+  ...
+# Subtest: M1-T07 RNG golden vector 4
+ok 44 - M1-T07 RNG golden vector 4
+  ---
+  duration_ms: 0.512193
+  type: 'test'
+  ...
+# Subtest: M1-T07 RNG golden vector 5
+ok 45 - M1-T07 RNG golden vector 5
+  ---
+  duration_ms: 0.47083
+  type: 'test'
+  ...
+# Subtest: M1-T07 RNG golden vector 6
+ok 46 - M1-T07 RNG golden vector 6
+  ---
+  duration_ms: 0.378361
+  type: 'test'
+  ...
+# Subtest: M1-T02 canonical object order and array preservation
+ok 47 - M1-T02 canonical object order and array preservation
+  ---
+  duration_ms: 1.425971
+  type: 'test'
+  ...
+# Subtest: M1-T28 invalid dice inputs rejected
+ok 48 - M1-T28 invalid dice inputs rejected
+  ---
+  duration_ms: 0.363889
+  type: 'test'
+  ...
+1..48
+# tests 48
+# suites 0
+# pass 48
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 195.040628

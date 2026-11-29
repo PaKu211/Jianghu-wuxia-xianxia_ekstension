@@ -1,0 +1,10 @@
+# M9.5 — NPC appointments and reliability (alpha.37)
+
+## Scope
+Opt-in, branch-local, player/NPC appointment policy. Public indexed NPCs only. This is an incremental local simulation, not a complete autonomous NPC planner or a reproduction of canon relationships. No provider calls, rewards, faction membership, or hidden lore.
+
+## Rules
+Enable living world then enable NPC appointments. Player must be alive, have met the public NPC, and be in its currently simulated area to request or keep an appointment. Request costs one tick, snapshots familiarity and reliability; a decision is due four ticks after the request. Invite if familiarity >=6, or reliability >=0 and (familiarity >=3 or reliability >=2). Otherwise decline. An invitation is open for 16 ticks after decision; keep costs one tick and must complete by the deadline. If no valid keep action, automatic miss at deadline. Declines and misses settle even if the player is elsewhere; no per-tick loop. Cooldown eight ticks after resolution. A high-familiarity NPC can give a player with negative reliability another chance. Reliability clamps 2*kept - 3*missed to [-10,10]; underlying counts remain bounded at 255 each. Up to 64 NPC records; one latest appointment per NPC. Negative reliability defers ordinary audience requests; reliability >=2 enables consideration, not consent. Other social responses unchanged. No automatic decay of reliability.
+
+## Integration and acceptance
+Optional npcRelationships state; semantic replay re-executes commands and automatic settlements. Legacy states remain untouched until activation. Manual UI only; GM schema unchanged. Scene tracker shows pending/invited/declined/kept/missed, counters and deadlines; budgeted ambient prompt may show one relevant record. Tests cover activation, invalid input, timing, split waits, remote travel, missed promise recovery, prompt, persistence, replay, retry, fork, and two export formats. Native host and real provider not certified. NPC-to-NPC relations, faction diplomacy, autonomous economy/combat, canon relationship tiers and romance are not implemented here.

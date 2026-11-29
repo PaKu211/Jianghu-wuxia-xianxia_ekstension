@@ -1,0 +1,4 @@
+Jianghu Engine 0.59.1-alpha.1 - development alpha
+Back up campaign and existing extension. Replace the extension directory with jianghu-engine from MAIN_EXTENSION (manifest.json directly inside). Reload host. See README and previous install notes for host paths.
+Enable procedural stories and reviewed story offers in Creator Tools / World Director. Select evidence manually or request a draft from the configured model. Edit and publish, then separately accept. No new reward or effect is created by the designer.
+If downgrading, restore a save from before enabling the new designer state. Native hosts and live providers have not been accepted for this build.

@@ -1,0 +1,245 @@
+/* Viewport units keep controls visible when host CSS transforms a zero-height html root on mobile. */
+#jianghu-launcher {position:fixed;right:18px;top:max(12px,calc(100vh - 132px));top:max(12px,calc(100dvh - 132px));bottom:auto;z-index:2500;min-width:48px;min-height:48px;display:grid;place-items:center;border-radius:18px;background:#173e34;color:#f8e1a2;border:1px solid #a17f3b;box-shadow:0 5px 22px #0009;font-size:24px;cursor:pointer}
+#jianghu-panel {position:fixed;inset:6vh auto auto 50%;top:6dvh;transform:translateX(-50%);z-index:2501;width:min(94vw,740px);max-height:86dvh;overflow:auto;box-sizing:border-box;overscroll-behavior:contain;background:#111b18;color:#e5f0e9;border:1px solid #576d60;border-radius:16px;box-shadow:0 12px 60px #000d;font:14px/1.45 system-ui,sans-serif;padding:16px}
+#jianghu-panel *{box-sizing:border-box}
+#jianghu-panel .jh-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px}
+#jianghu-panel h2{font-size:19px;margin:0;color:#ebd2a0}
+#jianghu-panel h3{font-size:14px;color:#ebd2a0;margin:14px 0 5px}
+#jianghu-panel .jh-muted{color:#a4b7ae;font-size:12px}
+#jianghu-panel .jh-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:8px;margin:10px 0}
+#jianghu-panel .jh-cell{border:1px solid #3e5950;border-radius:9px;padding:8px;background:#1d2c26}
+#jianghu-panel .jh-btns{display:flex;gap:7px;flex-wrap:wrap;margin:10px 0}
+#jianghu-panel button{border:1px solid #62786b;background:#294538;color:#eaf4eb;border-radius:9px;min-height:40px;padding:7px 11px;cursor:pointer}
+#jianghu-panel button:focus-visible,#jianghu-panel input:focus-visible{outline:2px solid #eac779}
+#jianghu-panel button:disabled{opacity:.45;cursor:default}
+#jianghu-panel button.jh-primary{background:#426942;border-color:#b3ad70}
+#jianghu-panel input[type=search]{background:#18231f;border:1px solid #678178;border-radius:8px;padding:10px;color:#f4faf8;max-width:100%;width:100%}
+#jianghu-panel .jh-result{white-space:pre-wrap;overflow-wrap:anywhere;max-height:210px;overflow:auto;padding:8px;background:#172720;border-radius:8px}
+#jianghu-panel details{margin-top:12px;border-top:1px solid #45594c;padding:8px 0}
+#jianghu-panel summary{cursor:pointer}
+#jianghu-panel .jh-error{color:#ffb4a9}
+#jianghu-panel .jh-ok{color:#b0ddad}
+#jianghu-panel label{display:flex;align-items:center;gap:8px}
+@media (max-width:600px){#jianghu-launcher{right:12px;top:max(12px,calc(100vh - 143px));top:max(12px,calc(100dvh - 143px));bottom:auto}#jianghu-panel{inset:3vh 3% auto 3%;top:3dvh;transform:none;width:94%;max-height:88dvh;border-radius:12px;padding:12px}#jianghu-panel .jh-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+/* Authored geography: no network tiles, no external map dependencies. */
+.jh-map { display:block; margin-top:8px; }
+.jh-map-controls { display:flex; flex-wrap:wrap; gap:6px; align-items:center; margin-bottom:8px; }
+.jh-map-controls input { min-width:130px; flex:1 1 130px; }
+.jh-map-controls select { flex:1 1 130px; min-width:110px; }
+.jh-map-controls button { min-width:35px; }
+.jh-map-canvas { overflow:hidden; border:1px solid #476078; border-radius:9px; background:#111e2c; }
+.jh-map-canvas svg { display:block; width:100%; max-height:360px; height:auto; aspect-ratio: 900/560; }
+.jh-region-marker { cursor:pointer; fill:#526f81; stroke:#91adbb; stroke-width:.4; opacity:.7; }
+.jh-location-marker { fill:#71c9d5; stroke:#e3fafb; stroke-width:.2; cursor:pointer; }
+.jh-location-marker:focus { outline: none; stroke:#faef9e; stroke-width:1; }
+.jh-location-selected { fill:#ffd575; stroke:#fff3bf; stroke-width:.55; cursor:pointer; }
+.jh-map-label { fill:#fff9e6; paint-order:stroke; stroke:#111e2c; stroke-width:.6; pointer-events:none; }
+.jh-map-details h4,.jh-map-details h5 { margin:10px 0 6px; }
+.jh-map-details p { margin:5px 0; }
+.jh-area-row { display:flex; flex-direction:column; gap:4px; padding:8px; border-bottom:1px solid #44576c; }
+.jh-area-row button { align-self:flex-start; }
+.jh-nearby { display:flex; flex-wrap:wrap; gap:5px; }
+.jh-current-position { font-weight:600; }
+@media(max-width:530px){ .jh-map-canvas svg{max-height:260px;} .jh-map-controls input{flex-basis:100%;} }
+
+#jianghu-panel select {background:#182c26;color:#f1f6f1;border:1px solid #678178;border-radius:8px;padding:9px;max-width:100%;}
+#jianghu-panel .jh-map-details button {min-height:34px;}
+
+/* v0.4 atlas: dark, mobile-first world editor aesthetic; no external tiles. */
+#jianghu-panel .jh-map {position:relative;color:#eceee9;font:13px/1.4 system-ui,sans-serif;border:1px solid #384451;background:#0b1219;border-radius:15px;padding:12px;overflow:hidden}
+#jianghu-panel .jh-atlas-toolbar {display:flex;gap:9px;align-items:center;flex-wrap:wrap}
+#jianghu-panel .jh-atlas-realm {background:#10171c;border:1px solid #555a5c;color:#e9e8e4;border-radius:28px;min-height:46px;flex:0 1 192px;padding:10px 15px}
+#jianghu-panel input.jh-atlas-search {background:#131c22;border-color:#3a464b;flex:1 1 170px;min-width:100px;width:auto}
+#jianghu-panel .jh-atlas-expand {min-width:46px;background:#0d171d;color:#c0d9eb;border:1px solid #3b5360}
+#jianghu-panel .jh-atlas-title {font-size:16px;font-weight:700;color:#e3d5ba;padding:13px 3px 9px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#jianghu-panel .jh-atlas-canvas {position:relative;overflow:hidden;border:1px solid #59646a;border-radius:6px;background:#273639;touch-action:none;user-select:none}
+#jianghu-panel .jh-atlas-canvas svg {display:block;width:100%;height:auto;aspect-ratio:1 / 1;max-height:none;touch-action:none;user-select:none}
+#jianghu-panel .jh-atlas-region {cursor:pointer;outline:0;}
+#jianghu-panel .jh-atlas-region-plaque {fill:#0d1219;fill-opacity:.87;stroke:#ad9c81;stroke-opacity:.36;stroke-width:1.8}
+#jianghu-panel .jh-atlas-region-text {font:700 25px/1.2 system-ui,sans-serif;fill:#f2eee2;stroke:#050b13;stroke-width:.7;paint-order:stroke;pointer-events:none}
+#jianghu-panel .jh-atlas-region-active .jh-atlas-region-plaque,#jianghu-panel .jh-atlas-region:focus-visible .jh-atlas-region-plaque {stroke:#83d8ed;stroke-opacity:1;stroke-width:3}
+#jianghu-panel .jh-atlas-location {cursor:pointer;outline:none}
+#jianghu-panel .jh-atlas-location .jh-atlas-dot {fill:#f2f0e9;stroke:#15191c;stroke-width:3.7}
+#jianghu-panel .jh-atlas-location .jh-atlas-hit {fill:transparent;stroke:none}
+#jianghu-panel .jh-atlas-location-active .jh-atlas-dot,#jianghu-panel .jh-atlas-location:focus-visible .jh-atlas-dot {fill:#74e6f9;stroke:#004e69;stroke-width:5}
+#jianghu-panel .jh-atlas-player-ring {fill:none;stroke:#55d6ff;stroke-width:3}
+#jianghu-panel .jh-atlas-selected-label {font:700 20px system-ui,sans-serif;fill:#fff5da;stroke:#13191d;stroke-width:4;paint-order:stroke;pointer-events:none}
+#jianghu-panel .jh-atlas-cluster {cursor:pointer;outline:none}
+#jianghu-panel .jh-atlas-cluster circle {fill:#123d4f;stroke:#81d9f5;stroke-width:4}
+#jianghu-panel .jh-atlas-cluster text {fill:#e8fbff;font:700 23px system-ui,sans-serif;pointer-events:none}
+#jianghu-panel .jh-atlas-cluster:focus-visible circle {stroke:#ffdb8d}
+#jianghu-panel .jh-atlas-foot {display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:9px;margin:9px 0 5px}
+#jianghu-panel .jh-atlas-zoom {display:flex;align-items:center;gap:4px;border:1px solid #3c505a;border-radius:29px;padding:4px;background:#090e14}
+#jianghu-panel .jh-atlas-zoom button {min-height:34px;min-width:35px;background:transparent;border:0;color:#e4e9e8;padding:4px 6px}
+#jianghu-panel .jh-atlas-zoom output {min-width:47px;text-align:center;color:#ccd2d5}
+#jianghu-panel .jh-atlas-mode {font-size:12px;color:#9cbdc8}
+#jianghu-panel .jh-atlas-note {font-size:11px;color:#aab5b9;margin:4px 0 8px}
+#jianghu-panel .jh-atlas-location-list {display:grid;grid-template-columns:repeat(auto-fill,minmax(146px,1fr));gap:6px;margin:10px 0}
+#jianghu-panel .jh-atlas-location-list button {text-align:left;font-size:12px;min-height:36px}
+#jianghu-panel .jh-map-expanded {position:fixed;inset:max(6px,env(safe-area-inset-top)) max(6px,env(safe-area-inset-right)) max(6px,env(safe-area-inset-bottom)) max(6px,env(safe-area-inset-left));z-index:2700;border-radius:12px;overflow:auto;background:#0a1016;box-shadow:0 0 0 200vmax #000c;display:flex;flex-direction:column}
+#jianghu-panel .jh-map-expanded .jh-atlas-canvas {margin:0 auto;width:min(95%,min(85dvh,780px));flex:none}
+#jianghu-panel .jh-map-expanded .jh-map-details {width:min(95%,780px);margin:auto}
+@media(max-width:530px){#jianghu-panel .jh-atlas-toolbar{gap:6px}#jianghu-panel .jh-atlas-realm{flex:1 1 152px}#jianghu-panel .jh-atlas-search{flex-basis:100%}#jianghu-panel .jh-atlas-title{font-size:14px}#jianghu-panel .jh-atlas-canvas svg{max-height:none}#jianghu-panel .jh-map{padding:8px}#jianghu-panel .jh-atlas-region-text{font-size:25px}}
+/* Codex of the Jianghu: three realm tabs, pin filters, compass and directory. */
+#jianghu-panel .jh-atlas-realm[hidden]{display:none!important}
+#jianghu-panel .jh-atlas-tabs {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;padding-bottom:10px}
+#jianghu-panel .jh-atlas-tabs .jh-atlas-tab{background:#101d20;min-width:0;border:1px solid #35504f;color:#bacdc7;border-radius:10px;font-weight:750;font-size:11px;letter-spacing:.07em;min-height:39px;padding:5px 7px}
+#jianghu-panel .jh-atlas-tabs .jh-atlas-tab-mortal{--realm-accent:#72d69b}
+#jianghu-panel .jh-atlas-tabs .jh-atlas-tab-earth{--realm-accent:#e0a46b}
+#jianghu-panel .jh-atlas-tabs .jh-atlas-tab-heaven{--realm-accent:#9ad7f9}
+#jianghu-panel .jh-atlas-tabs .jh-atlas-tab.is-active{border-color:var(--realm-accent);color:var(--realm-accent);background:#193333}
+#jianghu-panel .jh-atlas-filters {display:flex;flex-wrap:wrap;gap:6px;padding:0 0 12px}
+#jianghu-panel .jh-atlas-filters .jh-atlas-filter {min-height:32px;background:#0e191c;color:#9eb4b4;border:1px solid #304748;border-radius:19px;font-size:10px;letter-spacing:.04em;padding:5px 10px;font-weight:700}
+#jianghu-panel .jh-atlas-filters .jh-atlas-filter.is-active {background:#16443d;color:#b5f6d2;border-color:#5baf93}
+#jianghu-panel .jh-atlas-compass {position:absolute;top:12px;right:12px;z-index:1;pointer-events:none;color:#c8d7dd;background:#090f17bd;border:1px solid #526469;border-radius:50%;width:30px;height:30px;display:grid;place-items:center;font-weight:700;font-size:14px}
+#jianghu-panel .jh-atlas-pin-wilderness .jh-atlas-dot{fill:#80e3a8;stroke:#163d2a}
+#jianghu-panel .jh-atlas-pin-complex .jh-atlas-dot{fill:#f6da78;stroke:#302d1d}
+#jianghu-panel .jh-atlas-pin-simple .jh-atlas-dot{fill:#deded8;stroke:#171d20}
+#jianghu-panel .jh-atlas-directory{border-top:1px solid #384d4e;padding-top:11px;margin-top:12px}
+#jianghu-panel .jh-atlas-directory summary{font-size:11px;letter-spacing:.08em;font-weight:700;color:#c5d8d4;cursor:pointer}
+#jianghu-panel .jh-atlas-directory-cards{display:flex;gap:9px;overflow-x:auto;padding:12px 1px 8px;scroll-snap-type:x proximity}
+#jianghu-panel .jh-atlas-directory-cards .jh-atlas-directory-card{min-width:138px;max-width:138px;min-height:134px;padding:9px;display:flex;flex-direction:column;align-items:start;gap:8px;background:#172729;border:1px solid #365553;color:#e8ece6;scroll-snap-align:start;text-align:left;border-radius:10px}
+#jianghu-panel .jh-atlas-directory-icon{display:grid;place-items:center;align-self:stretch;height:63px;border-radius:7px;background:radial-gradient(ellipse at 45% 30%,#3f7c69b0,transparent 70%),linear-gradient(130deg,#283e36,#1a313a 75%);color:#aec5b6;font-size:12px}
+#jianghu-panel .jh-atlas-directory-card strong{font-size:12px;line-height:1.16}
+#jianghu-panel .jh-atlas-directory-card small{color:#9cb3ae;font-size:10px}
+#jianghu-panel .jh-atlas-credits{font-size:10px;text-align:right;color:#95aca7;margin:10px 0 0}
+#jianghu-panel .jh-atlas-credits a{color:#95dcca;text-decoration:underline;text-underline-offset:3px}
+@media(max-width:400px){#jianghu-panel .jh-atlas-filters .jh-atlas-filter {font-size:9px;padding:5px 8px}}
+/* Original-art atlas assets: files retain their native dimensions on disk.
+   CSS only constrains how images are presented in compact UI panels. */
+.jh-atlas-authored-art { pointer-events:none; }
+.jh-location-shot { display:block;max-width:100%;height:auto;max-height:280px;object-fit:contain;margin:10px auto;border-radius:9px; }
+.jh-atlas-directory-thumbnail { display:block;width:54px;height:44px;object-fit:cover;border-radius:6px;flex-shrink:0; }
+
+/* v0.5 journey sketch and opt-in remote artwork — no invented roads. */
+#jianghu-panel .jh-atlas-road-status {display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin:8px 0;color:#b6d9d0;font-size:11px;line-height:1.5}
+#jianghu-panel .jh-atlas-road-status button{font-size:11px;min-height:28px;padding:4px 8px}
+#jianghu-panel .jh-atlas-road-actions{display:flex;gap:7px;flex-wrap:wrap;margin:8px 0 12px}
+#jianghu-panel .jh-atlas-road-actions button{min-height:34px}
+#jianghu-panel .jh-atlas-road-actions button:disabled{opacity:.5}
+#jianghu-panel .jh-atlas-art-toggle{display:flex;align-items:center;gap:5px;font-size:11px;color:#b8d6d0;flex:0 0 auto;cursor:pointer}
+#jianghu-panel .jh-atlas-art-toggle input{width:auto;margin:0}
+#jianghu-panel .jh-atlas-pan{display:flex;gap:3px;background:#09131a;border:1px solid #355057;border-radius:20px;padding:3px}
+#jianghu-panel .jh-atlas-pan button{min-width:32px;min-height:34px;border:0;background:transparent;color:#d6e5e0;padding:2px}
+#jianghu-panel .jh-atlas-draft-road {fill:none;stroke:#f0ce87;stroke-width:3;stroke-dasharray:10 8;pointer-events:none;opacity:.95}
+#jianghu-panel .jh-atlas-road-endpoint {fill:#0a2022;stroke:#f0ce87;stroke-width:3;pointer-events:none}
+/* M2 GM review: explicit manual approval, no implicit LLM actions. */
+#jianghu-panel #jh-gm-input {box-sizing:border-box;width:100%;min-height:84px;resize:vertical;border:1px solid #40645a;border-radius:10px;background:#0d1e21;color:#f0f4ee;padding:11px;font:12px/1.45 ui-monospace,monospace;}
+#jianghu-panel #jh-gm-output {overflow-wrap:anywhere;white-space:pre-wrap;max-height:270px;overflow:auto;}
+#jianghu-panel #jh-gm-confirm:disabled,#jianghu-panel #jh-gm-cancel:disabled {cursor:not-allowed;opacity:.45;}
+#jianghu-panel #jh-gm-copy:disabled {opacity:.45;cursor:not-allowed;}
+
+/* M3.2 local meetings: touch-safe, bounded, no fragile HTML interpolation. */
+#jh-local-roster .jh-npc-line{display:flex;align-items:center;gap:8px;justify-content:space-between;padding:7px 0;border-bottom:1px solid rgba(140,160,155,.18)}
+#jh-local-roster .jh-npc-line span{flex:1;min-width:0;overflow-wrap:anywhere;font-size:.88rem}
+#jh-local-roster .jh-npc-line button{flex-shrink:0;min-height:38px;white-space:nowrap}
+@media(max-width:400px){#jh-local-roster .jh-npc-line button{font-size:.82rem;padding:6px}}
+
+/* M8.1: scoped, read-only dashboard. Existing controls remain accessible. */
+#jianghu-panel[hidden],#jianghu-launcher[hidden]{display:none!important}
+#jianghu-panel .jh-hud{border:1px solid #567064;border-radius:14px;background:#192923;padding:13px;overflow-wrap:anywhere}
+#jianghu-panel .jh-hud-top{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+#jianghu-panel .jh-hud-emblem{display:grid;place-items:center;width:42px;height:42px;border:1px solid #a78b53;border-radius:12px;color:#ebd2a0;font-size:24px;flex:none;background:#253b30}
+#jianghu-panel .jh-hud-name{flex:1;min-width:110px;display:grid;gap:2px}
+#jianghu-panel .jh-hud-name strong{font-size:18px;color:#f5e3be}
+#jianghu-panel .jh-hud-name span,#jianghu-panel .jh-hud-time{font-size:12px;color:#b3c8bc}
+#jianghu-panel .jh-scene-location{margin:12px 0;display:grid;gap:2px;border-top:1px solid #415a4d;padding-top:9px}
+#jianghu-panel .jh-eyebrow{font-size:10px;letter-spacing:.09em;text-transform:uppercase;color:#b9cbbf;font-weight:700}
+#jianghu-panel .jh-meter-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px 15px}
+#jianghu-panel .jh-meter>div{display:flex;justify-content:space-between;gap:5px;font-size:12px}
+#jianghu-panel .jh-meter progress{display:block;width:100%;height:9px;border:0;border-radius:6px;background:#0c1713;accent-color:#8dbf82;margin:4px 0}
+#jianghu-panel .jh-meter progress::-webkit-progress-bar{background:#0c1713;border-radius:6px}
+#jianghu-panel .jh-meter progress::-webkit-progress-value{background:var(--meter-color,#8dbf82);border-radius:6px}
+#jianghu-panel .jh-meter progress::-moz-progress-bar{background:var(--meter-color,#8dbf82);border-radius:6px}
+#jianghu-panel .jh-meter-0{--meter-color:#e09a86}#jianghu-panel .jh-meter-1{--meter-color:#84c9df}#jianghu-panel .jh-meter-2{--meter-color:#dfc27a}#jianghu-panel .jh-meter-3{--meter-color:#95c99b}
+#jianghu-panel .jh-wallet,#jianghu-panel .jh-effect-list{display:flex;flex-wrap:wrap;gap:7px;margin-top:12px}
+#jianghu-panel .jh-wallet span,#jianghu-panel .jh-effect-list span{padding:4px 8px;border:1px solid #4c6657;border-radius:6px;font-size:12px;overflow-wrap:anywhere}
+#jianghu-panel .jh-last-event{margin-top:12px;border-top:1px solid #415a4d;padding-top:8px;font-size:12px}
+#jianghu-panel .jh-roleplay-nav{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:12px 0}
+#jianghu-panel .jh-roleplay-nav button{font-size:12px;min-width:0;min-height:44px;padding:5px;overflow-wrap:anywhere}
+#jianghu-panel .jh-sheet-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:10px}
+#jianghu-panel .jh-sheet-grid section{background:#192923;border:1px solid #41594c;border-radius:9px;padding:10px;min-width:0;overflow-wrap:anywhere}
+#jianghu-panel .jh-sheet-grid h3,#jianghu-panel .jh-sheet-grid h4{margin:0 0 6px;color:#ebd2a0;font-size:13px}
+#jianghu-panel .jh-sheet-grid h4{margin-top:12px;font-size:12px}
+#jianghu-panel .jh-sheet-grid p{margin:5px 0;font-size:12px}
+#jianghu-panel .jh-sheet-list{margin:0;font-size:12px}
+#jianghu-panel .jh-sheet-list>div{display:flex;justify-content:space-between;gap:6px;padding:4px 0;border-bottom:1px solid #34483d}
+#jianghu-panel .jh-sheet-list dt,#jianghu-panel .jh-sheet-list dd{min-width:0;overflow-wrap:anywhere;margin:0}
+#jianghu-panel .jh-sheet-list dd{text-align:right;font-weight:650}
+#jianghu-panel .jh-scene-roster{display:grid;gap:6px}
+#jianghu-panel .jh-scene-roster article{display:flex;gap:9px;align-items:center;background:#192923;border:1px solid #41594c;padding:8px;border-radius:9px;overflow-wrap:anywhere}
+#jianghu-panel .jh-scene-roster article>div{display:grid;min-width:0;gap:2px}
+#jianghu-panel .jh-scene-roster article>div>span{font-size:11px;color:#b6c8bc}
+#jianghu-panel .jh-npc-monogram{display:grid;place-items:center;width:36px;height:36px;border-radius:50%;background:#2c493a;color:#eed9af;flex:none}
+#jianghu-panel .jh-scene-pulses{padding-left:18px;font-size:12px}
+#jianghu-panel summary:focus-visible,#jianghu-panel select:focus-visible,#jianghu-panel textarea:focus-visible{outline:2px solid #eac779;outline-offset:2px}
+@media(max-width:480px){#jianghu-panel .jh-sheet-grid{grid-template-columns:1fr}#jianghu-panel .jh-hud{padding:10px}#jianghu-panel .jh-meter-grid{gap:8px}#jianghu-panel .jh-hud-time{flex-basis:100%}}
+#jianghu-panel .jh-head{position:sticky;top:-16px;z-index:3;background:#111b18;padding:9px 0;border-bottom:1px solid #41594c}
+#jianghu-panel .jh-head h2 small{display:block;font-size:10px;font-weight:500;color:#b3c8bc}
+#jianghu-panel .jh-head-buttons{display:flex;align-items:center;gap:5px;flex:none}
+#jianghu-panel .jh-head-buttons button{font-size:11px;min-height:40px;padding:6px 8px}
+#jianghu-panel details[id]{scroll-margin-top:75px}
+@media(max-width:600px){#jianghu-panel .jh-head{top:-12px}#jianghu-panel .jh-head h2{font-size:16px}}
+
+/* E2 character draft: source-backed selectors and readable mobile preview. */
+#jianghu-panel #jh-character-setup > label {display:grid;grid-template-columns:minmax(90px,1fr) minmax(0,2fr);margin:9px 0;align-items:start}
+#jianghu-panel #jh-character-name {width:100%;min-width:0;background:#182c26;color:#f1f6f1;border:1px solid #678178;border-radius:8px;padding:9px}
+#jianghu-panel .jh-creation-grid {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:10px 0}
+#jianghu-panel .jh-creation-grid label {display:flex;flex-direction:column;align-items:stretch;min-width:0;font-size:12px;gap:5px}
+#jianghu-panel .jh-creation-grid select,#jianghu-panel .jh-creation-grid input {width:100%;min-width:0}
+#jianghu-panel .jh-creation-grid input {background:#182c26;color:#f1f6f1;border:1px solid #678178;border-radius:8px;padding:9px}
+#jianghu-panel #jh-character-description {white-space:pre-wrap;overflow-wrap:anywhere;max-height:180px;overflow:auto}
+#jianghu-panel #jh-character-preview {max-height:300px}
+#jianghu-panel #jh-character-setup fieldset {border:1px solid #41594c;border-radius:8px;min-width:0;margin:12px 0}
+@media(max-width:480px){#jianghu-panel #jh-character-setup > label {grid-template-columns:1fr}#jianghu-panel .jh-creation-grid {grid-template-columns:1fr}}
+
+/* E3: stable player action cards; every selector stays within the owned panel. */
+#jianghu-panel #jh-adventure-root [hidden] {display:none !important}
+#jianghu-panel .jh-adventure-grid {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+#jianghu-panel .jh-adventure-card {min-width:0;border:1px solid #41594c;border-radius:10px;padding:12px;margin:10px 0;overflow-wrap:anywhere;background:#15251f}
+#jianghu-panel .jh-adventure-card h3 {margin:0 0 8px;font-size:15px;color:#eed9af}
+#jianghu-panel .jh-adventure-card p {line-height:1.55;font-size:12px}
+#jianghu-panel .jh-adventure-card label {display:flex;flex-direction:column;gap:6px;align-items:stretch}
+#jianghu-panel .jh-adventure-card select,#jianghu-panel .jh-adventure-card input {width:100%;min-width:0;background:#182c26;color:#f1f6f1;border:1px solid #678178;border-radius:8px;padding:9px}
+#jianghu-panel .jh-adventure-card button {white-space:normal;text-align:left}
+#jianghu-panel .jh-adventure-phase {font-weight:700;color:#d8c391}
+#jianghu-panel #jh-walking-options {margin-top:12px;padding-top:8px;border-top:1px solid #41594c}
+@media(max-width:600px){#jianghu-panel .jh-adventure-grid {grid-template-columns:1fr}}
+
+/* RPG progression shares the established card layout and touch targets. */
+#jianghu-panel #jh-rpg-adventure-root [hidden] {display:none !important}
+#jianghu-panel #jh-rpg-adventure-root {min-width:0}
+#jianghu-panel #jh-rpg-adventure-root .jh-btns {flex-wrap:wrap}
+#jianghu-panel #jh-rpg-adventure-root button {max-width:100%;overflow-wrap:anywhere}
+#jianghu-panel #jh-rpg-adventure-root p[data-rpg-part] {white-space:pre-line}
+#jianghu-panel #jh-rpg-adventure-root [data-rpg-part="error"] {color:#ffb5a7}
+#jianghu-panel .jh-meter-4 progress {accent-color:#b69ced}
+
+/* Long source technique names must not force the mobile panel wider. */
+#jianghu-panel #jh-source-progression-box {min-width:0;max-width:100%;box-sizing:border-box}
+#jianghu-panel #jh-source-progression-box label {display:flex;flex-direction:column;align-items:stretch;min-width:0}
+#jianghu-panel #jh-source-progression-box select {min-width:0;width:100%;max-width:100%}
+
+/* Creator controls use the same palette, with compact fields that wrap on phones. */
+#jianghu-panel #jh-creator-root {min-width:0}
+#jianghu-panel #jh-creator-root [hidden] {display:none !important}
+#jianghu-panel .jh-creator-grid {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+#jianghu-panel .jh-creator-card {min-width:0;border:1px solid #59766c;border-radius:10px;padding:12px;margin:10px 0;background:#172a23;overflow-wrap:anywhere}
+#jianghu-panel .jh-creator-card h3 {margin:0 0 9px;font-size:15px;color:#eed9af}
+#jianghu-panel .jh-creator-card h3:not(:first-child) {margin-top:22px}
+#jianghu-panel .jh-creator-card p {font-size:12px;line-height:1.55;white-space:pre-line}
+#jianghu-panel .jh-creator-card label {display:flex;flex-direction:column;align-items:stretch;gap:6px;min-width:0;margin:10px 0}
+#jianghu-panel .jh-creator-card input,#jianghu-panel .jh-creator-card select,#jianghu-panel .jh-creator-card textarea {width:100%;max-width:100%;min-width:0;box-sizing:border-box;background:#10221b;color:#f1f6f1;border:1px solid #78988b;border-radius:7px;padding:9px;font:inherit}
+#jianghu-panel .jh-creator-card textarea {resize:vertical;min-height:76px}
+#jianghu-panel .jh-creator-card button {max-width:100%;white-space:normal;overflow-wrap:anywhere;text-align:left;min-height:38px}
+#jianghu-panel .jh-creator-card .jh-btns {flex-wrap:wrap;gap:7px}
+#jianghu-panel .jh-creator-fields {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+#jianghu-panel .jh-creator-card .jh-creator-check {flex-direction:row;align-items:center;font-size:12px}
+#jianghu-panel .jh-creator-card .jh-creator-check input {width:auto;flex:none}
+#jianghu-panel .jh-creator-bonus {display:grid;grid-template-columns:minmax(90px,.8fr) minmax(120px,1.5fr) minmax(70px,.6fr) auto;gap:8px;align-items:center;margin:8px 0}
+#jianghu-panel .jh-creator-feedback {color:#b8e4b1;line-height:1.5;overflow-wrap:anywhere}
+#jianghu-panel .jh-creator-error {color:#ffb5a7;line-height:1.5;overflow-wrap:anywhere}
+#jianghu-panel #jh-creator-root :focus-visible {outline:2px solid #d9bf7c;outline-offset:2px}
+@media(max-width:700px){#jianghu-panel .jh-creator-grid {grid-template-columns:1fr}#jianghu-panel .jh-creator-bonus {grid-template-columns:minmax(0,1fr) minmax(0,1.4fr)}#jianghu-panel .jh-creator-bonus input {grid-column:1}#jianghu-panel .jh-creator-bonus button {grid-column:2}}
+@media(max-width:360px){#jianghu-panel .jh-creator-fields {grid-template-columns:1fr}}

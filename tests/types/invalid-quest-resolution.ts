@@ -1,0 +1,11 @@
+import {type ResolutionAction,type ResolutionLedger,type ObjectiveReceipt,type Intervention,type Trial} from '../../src/world/quest-resolution.js';
+declare const ledger: ResolutionLedger;
+declare const receipt: ObjectiveReceipt;
+declare const work: Intervention;
+declare const trial: Trial;
+const invalid: ResolutionAction={kind:'QUEST_BLIGHT_INTERVENE',payload:{choice:'arbitrary'}};
+const payout: ResolutionAction={kind:'QUEST_BLIGHT_CLAIM',payload:{amount:999}};
+ledger.version=2;
+receipt.kind='narrator-verified';
+work.stones='4';
+trial.paid={revision:5,tick:10,amount:'8'};

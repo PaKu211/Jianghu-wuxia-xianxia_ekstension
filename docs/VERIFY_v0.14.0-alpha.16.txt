@@ -1,0 +1,2167 @@
+
+> jianghu-engine@0.14.0-alpha.16 verify
+> npm run typecheck && npm test && npm run test:stress && python3 scripts/build_lorebook.py --check && python3 scripts/build_world_indexes.py --check && python3 scripts/build_living_index.py --check && python3 scripts/build_faction_index.py --check
+
+
+> jianghu-engine@0.14.0-alpha.16 typecheck
+> tsc --noEmit -p tsconfig.json
+
+
+> jianghu-engine@0.14.0-alpha.16 test
+> node --test tests/*.test.js
+
+TAP version 13
+# Subtest: CR-T01 digest checkpoint keeps no raw player or assistant text
+ok 1 - CR-T01 digest checkpoint keeps no raw player or assistant text
+  ---
+  duration_ms: 8.415866
+  type: 'test'
+  ...
+# Subtest: CR-T02 unchanged chat is intact, appended user and assistant are not divergence
+ok 2 - CR-T02 unchanged chat is intact, appended user and assistant are not divergence
+  ---
+  duration_ms: 1.933728
+  type: 'test'
+  ...
+# Subtest: CR-T03 old assistant swipe is recognized as divergence
+ok 3 - CR-T03 old assistant swipe is recognized as divergence
+  ---
+  duration_ms: 4.028248
+  type: 'test'
+  ...
+# Subtest: CR-T04 edited user and deleted messages are distinguished
+ok 4 - CR-T04 edited user and deleted messages are distinguished
+  ---
+  duration_ms: 0.885765
+  type: 'test'
+  ...
+# Subtest: CR-T05 different chat ID never matches a checkpoint
+ok 5 - CR-T05 different chat ID never matches a checkpoint
+  ---
+  duration_ms: 0.572873
+  type: 'test'
+  ...
+# Subtest: CR-T06 a hidden checkpoint on windowed TauriTavern is unverifiable, never changed
+ok 6 - CR-T06 a hidden checkpoint on windowed TauriTavern is unverifiable, never changed
+  ---
+  duration_ms: 1.797648
+  type: 'test'
+  ...
+# Subtest: CR-T07 normal confirmed GM action binds to same branch
+ok 7 - CR-T07 normal confirmed GM action binds to same branch
+  ---
+  duration_ms: 28.071455
+  type: 'test'
+  ...
+# Subtest: CR-T08 already committed action rewinds on proven swipe, keeping old branch
+ok 8 - CR-T08 already committed action rewinds on proven swipe, keeping old branch
+  ---
+  duration_ms: 48.309305
+  type: 'test'
+  ...
+# Subtest: CR-T09 repeated sync is idempotent; no new branch or additional rollback
+ok 9 - CR-T09 repeated sync is idempotent; no new branch or additional rollback
+  ---
+  duration_ms: 36.848477
+  type: 'test'
+  ...
+# Subtest: CR-T10 after rebinding a later turn, earlier changed GM source rewinds to earliest ancestry
+ok 10 - CR-T10 after rebinding a later turn, earlier changed GM source rewinds to earliest ancestry
+  ---
+  duration_ms: 30.005218
+  type: 'test'
+  ...
+# Subtest: CR-T11 change to only later GM source restores earlier state
+ok 11 - CR-T11 change to only later GM source restores earlier state
+  ---
+  duration_ms: 34.644902
+  type: 'test'
+  ...
+# Subtest: CR-T12 assistant reply can be sealed when first appended, later swipe rewinds
+ok 12 - CR-T12 assistant reply can be sealed when first appended, later swipe rewinds
+  ---
+  duration_ms: 14.668006
+  type: 'test'
+  ...
+# Subtest: CR-T13 appended user is never mistakenly sealed as the GM reply
+ok 13 - CR-T13 appended user is never mistakenly sealed as the GM reply
+  ---
+  duration_ms: 5.888834
+  type: 'test'
+  ...
+# Subtest: CR-T14 proof cannot bind to different chat
+ok 14 - CR-T14 proof cannot bind to different chat
+  ---
+  duration_ms: 2.785032
+  type: 'test'
+  ...
+# Subtest: CR-T15 proof cannot bind unreviewed/manual commit
+ok 15 - CR-T15 proof cannot bind unreviewed/manual commit
+  ---
+  duration_ms: 8.905107
+  type: 'test'
+  ...
+# Subtest: CR-T16 malformed active branch pointer is rejected, not silently reset
+ok 16 - CR-T16 malformed active branch pointer is rejected, not silently reset
+  ---
+  duration_ms: 1.265374
+  type: 'test'
+  ...
+# Subtest: CR-T17 if pointer publication fails, current original branch survives
+ok 17 - CR-T17 if pointer publication fails, current original branch survives
+  ---
+  duration_ms: 14.461452
+  type: 'test'
+  ...
+# Subtest: CR-T18 insufficient evidence never automatically forks a committed action
+ok 18 - CR-T18 insufficient evidence never automatically forks a committed action
+  ---
+  duration_ms: 6.749092
+  type: 'test'
+  ...
+# Subtest: CR-T19 a fresh manager reopens saved branch pointer after a rewind
+ok 19 - CR-T19 a fresh manager reopens saved branch pointer after a rewind
+  ---
+  duration_ms: 10.224411
+  type: 'test'
+  ...
+# Subtest: CR-T20 old preserved branch can be exported for recovery
+ok 20 - CR-T20 old preserved branch can be exported for recovery
+  ---
+  duration_ms: 13.654072
+  type: 'test'
+  ...
+# Subtest: CR-T21 full-history SillyTavern checks old protected positions after 300 appended messages
+ok 21 - CR-T21 full-history SillyTavern checks old protected positions after 300 appended messages
+  ---
+  duration_ms: 0.962237
+  type: 'test'
+  ...
+# Subtest: CR-T22 TauriTavern backend reads real absolute message indices
+ok 22 - CR-T22 TauriTavern backend reads real absolute message indices
+  ---
+  duration_ms: 1.033652
+  type: 'test'
+  ...
+# Subtest: CR-T23 a second rewind across inherited bindings returns to the original revision
+ok 23 - CR-T23 a second rewind across inherited bindings returns to the original revision
+  ---
+  duration_ms: 24.648156
+  type: 'test'
+  ...
+# Subtest: CR-T24 a storage failure while first binding is written cannot poison future manager operations
+ok 24 - CR-T24 a storage failure while first binding is written cannot poison future manager operations
+  ---
+  duration_ms: 7.994296
+  type: 'test'
+  ...
+# Subtest: CR-T25 old branch is listed and exportable through bounded archive capability
+ok 25 - CR-T25 old branch is listed and exportable through bounded archive capability
+  ---
+  duration_ms: 23.909919
+  type: 'test'
+  ...
+# Subtest: CR-T26 successive rewinds retain both original and intermediate archives
+ok 26 - CR-T26 successive rewinds retain both original and intermediate archives
+  ---
+  duration_ms: 32.412724
+  type: 'test'
+  ...
+# Subtest: CR-T27 TauriTavern paged history verifies old chat after 500 appends and detects swipe
+ok 27 - CR-T27 TauriTavern paged history verifies old chat after 500 appends and detects swipe
+  ---
+  duration_ms: 1.656229
+  type: 'test'
+  ...
+# Subtest: CR-T28 unreadable or inconsistent TauriTavern backend pages never trigger a rewind
+ok 28 - CR-T28 unreadable or inconsistent TauriTavern backend pages never trigger a rewind
+  ---
+  duration_ms: 0.823973
+  type: 'test'
+  ...
+# Subtest: CR-T29 staged GM approval survives crash between commit and chat binding
+ok 29 - CR-T29 staged GM approval survives crash between commit and chat binding
+  ---
+  duration_ms: 16.416842
+  type: 'test'
+  ...
+# Subtest: CR-T30 staged GM proposal with no committed event is safely discarded
+ok 30 - CR-T30 staged GM proposal with no committed event is safely discarded
+  ---
+  duration_ms: 4.547669
+  type: 'test'
+  ...
+# Subtest: CR-T31 different committed command cannot be silently bound as pending GM approval
+ok 31 - CR-T31 different committed command cannot be silently bound as pending GM approval
+  ---
+  duration_ms: 10.120688
+  type: 'test'
+  ...
+# Subtest: CR-T32 failed proof binding is repaired from write-ahead intent later
+ok 32 - CR-T32 failed proof binding is repaired from write-ahead intent later
+  ---
+  duration_ms: 18.086772
+  type: 'test'
+  ...
+# Subtest: CR-T33 pending GM revision enforces exact state and prevents duplicate staging
+ok 33 - CR-T33 pending GM revision enforces exact state and prevents duplicate staging
+  ---
+  duration_ms: 3.139064
+  type: 'test'
+  ...
+# Subtest: CR-T34 recovered binding rejects a modified historical event despite intact state
+ok 34 - CR-T34 recovered binding rejects a modified historical event despite intact state
+  ---
+  duration_ms: 11.188651
+  type: 'test'
+  ...
+# Subtest: CR-T35 deep paged history stops at hard scan bound without modifying active branch
+ok 35 - CR-T35 deep paged history stops at hard scan bound without modifying active branch
+  ---
+  duration_ms: 13.852796
+  type: 'test'
+  ...
+# Subtest: CR-T36 one TauriTavern reconciliation reuses paged history across GM bindings
+ok 36 - CR-T36 one TauriTavern reconciliation reuses paged history across GM bindings
+  ---
+  duration_ms: 26.377955
+  type: 'test'
+  ...
+# Subtest: FE-T01 public faction authority exactly matches source and is free of hiddenInfo
+ok 37 - FE-T01 public faction authority exactly matches source and is free of hiddenInfo
+  ---
+  duration_ms: 1.207369
+  type: 'test'
+  ...
+# Subtest: FE-T02 initial economy and patronage are empty, bounded, source-hashed
+ok 38 - FE-T02 initial economy and patronage are empty, bounded, source-hashed
+  ---
+  duration_ms: 8.3776
+  type: 'test'
+  ...
+# Subtest: FE-T03 donation is allowed only to NPC physically projected in same area
+ok 39 - FE-T03 donation is allowed only to NPC physically projected in same area
+  ---
+  duration_ms: 3.44911
+  type: 'test'
+  ...
+# Subtest: FE-T04 player-confirmed donation deducts exactly once and records witnessed patronage
+ok 40 - FE-T04 player-confirmed donation deducts exactly once and records witnessed patronage
+  ---
+  duration_ms: 6.225621
+  type: 'test'
+  ...
+# Subtest: FE-T05 donations never grant NPC affection, alter Face trait, or invent faction treasury
+ok 41 - FE-T05 donations never grant NPC affection, alter Face trait, or invent faction treasury
+  ---
+  duration_ms: 3.480577
+  type: 'test'
+  ...
+# Subtest: FE-T06 insufficient stones cause atomic no-op and no economic record
+ok 42 - FE-T06 insufficient stones cause atomic no-op and no economic record
+  ---
+  duration_ms: 1.336589
+  type: 'test'
+  ...
+# Subtest: FE-T07 unknown member and cross-location gift never subtract money
+ok 43 - FE-T07 unknown member and cross-location gift never subtract money
+  ---
+  duration_ms: 2.920942
+  type: 'test'
+  ...
+# Subtest: FE-T08 no donation for model/proposal origins even with valid payload
+ok 44 - FE-T08 no donation for model/proposal origins even with valid payload
+  ---
+  duration_ms: 0.911683
+  type: 'test'
+  ...
+# Subtest: FE-T09 no donation via GM JSON tool; whitelist is unmodified
+ok 45 - FE-T09 no donation via GM JSON tool; whitelist is unmodified
+  ---
+  duration_ms: 1.092229
+  type: 'test'
+  ...
+# Subtest: FE-T10 gift amount must be safe integer 1..1000 with exact fields
+ok 46 - FE-T10 gift amount must be safe integer 1..1000 with exact fields
+  ---
+  duration_ms: 7.180297
+  type: 'test'
+  ...
+# Subtest: FE-T11 donation to independent NPC spends stone but does not invent a faction
+ok 47 - FE-T11 donation to independent NPC spends stone but does not invent a faction
+  ---
+  duration_ms: 4.813751
+  type: 'test'
+  ...
+# Subtest: FE-T12 faction donation cooldown prevents spam and partial spending
+ok 48 - FE-T12 faction donation cooldown prevents spam and partial spending
+  ---
+  duration_ms: 4.324711
+  type: 'test'
+  ...
+# Subtest: FE-T13 donation cooldown expires after exactly eight ticks
+ok 49 - FE-T13 donation cooldown expires after exactly eight ticks
+  ---
+  duration_ms: 9.382881
+  type: 'test'
+  ...
+# Subtest: FE-T14 donation support increments by explicit starter tiers with a cap
+ok 50 - FE-T14 donation support increments by explicit starter tiers with a cap
+  ---
+  duration_ms: 23.289035
+  type: 'test'
+  ...
+# Subtest: FE-T15 shop purchase writes exact existing ruleset price to ledger
+ok 51 - FE-T15 shop purchase writes exact existing ruleset price to ledger
+  ---
+  duration_ms: 2.440675
+  type: 'test'
+  ...
+# Subtest: FE-T16 starter xianxia copper shop ledger does not fabricate Spirit Stones
+ok 52 - FE-T16 starter xianxia copper shop ledger does not fabricate Spirit Stones
+  ---
+  duration_ms: 3.057254
+  type: 'test'
+  ...
+# Subtest: FE-T17 purchasing with insufficient funds leaves ledger unchanged
+ok 53 - FE-T17 purchasing with insufficient funds leaves ledger unchanged
+  ---
+  duration_ms: 0.601696
+  type: 'test'
+  ...
+# Subtest: FE-T18 old v0.9 snapshots without economy fields migrate on the next commit
+ok 54 - FE-T18 old v0.9 snapshots without economy fields migrate on the next commit
+  ---
+  duration_ms: 7.385349
+  type: 'test'
+  ...
+# Subtest: FE-T18b legacy save fields migrate even after ordinary WAIT, without spending or changing favor
+ok 55 - FE-T18b legacy save fields migrate even after ordinary WAIT, without spending or changing favor
+  ---
+  duration_ms: 5.204236
+  type: 'test'
+  ...
+# Subtest: FE-T19 corrupted or unauthorized ledger entry is rejected before any action
+ok 56 - FE-T19 corrupted or unauthorized ledger entry is rejected before any action
+  ---
+  duration_ms: 0.553765
+  type: 'test'
+  ...
+# Subtest: FE-T20 forged faction, field injection, and mismatched hash fail closed
+ok 57 - FE-T20 forged faction, field injection, and mismatched hash fail closed
+  ---
+  duration_ms: 0.646772
+  type: 'test'
+  ...
+# Subtest: FE-T21 incorrect ledger total or unexpected transaction keys fail closed
+ok 58 - FE-T21 incorrect ledger total or unexpected transaction keys fail closed
+  ---
+  duration_ms: 3.706399
+  type: 'test'
+  ...
+# Subtest: FE-T22 gift event recorded once under duplicate command id; no double spend
+ok 59 - FE-T22 gift event recorded once under duplicate command id; no double spend
+  ---
+  duration_ms: 35.265016
+  type: 'test'
+  ...
+# Subtest: FE-T23 different payload with same commandId fails; revision conflict fails
+ok 60 - FE-T23 different payload with same commandId fails; revision conflict fails
+  ---
+  duration_ms: 18.543555
+  type: 'test'
+  ...
+# Subtest: FE-T24 branching preserves prior economy and isolates subsequent gifts
+ok 61 - FE-T24 branching preserves prior economy and isolates subsequent gifts
+  ---
+  duration_ms: 35.034295
+  type: 'test'
+  ...
+# Subtest: FE-T25 export/import preserves ledger, patronage, state and journal replay
+ok 62 - FE-T25 export/import preserves ledger, patronage, state and journal replay
+  ---
+  duration_ms: 20.800238
+  type: 'test'
+  ...
+# Subtest: FE-T26 no network/model/time dependency in witnessed gift or ledger
+ok 63 - FE-T26 no network/model/time dependency in witnessed gift or ledger
+  ---
+  duration_ms: 1.681657
+  type: 'test'
+  ...
+# Subtest: FE-T27 faction status only shown where local faction presence is source-backed
+ok 64 - FE-T27 faction status only shown where local faction presence is source-backed
+  ---
+  duration_ms: 3.724586
+  type: 'test'
+  ...
+# Subtest: FE-T28 bounded public ambient includes record without inventing NPC allegiance
+ok 65 - FE-T28 bounded public ambient includes record without inventing NPC allegiance
+  ---
+  duration_ms: 3.046086
+  type: 'test'
+  ...
+# Subtest: FE-T29 ledger bounded to 12 rows after many sequential purchases/recovery
+ok 66 - FE-T29 ledger bounded to 12 rows after many sequential purchases/recovery
+  ---
+  duration_ms: 45.921382
+  type: 'test'
+  ...
+# Subtest: FE-T30 gift never works after NPC projected away from origin area
+ok 67 - FE-T30 gift never works after NPC projected away from origin area
+  ---
+  duration_ms: 2.23323
+  type: 'test'
+  ...
+# Subtest: MAP-T01 geography faithfully indexes 48 regions, 354 locations, 588 areas
+ok 68 - MAP-T01 geography faithfully indexes 48 regions, 354 locations, 588 areas
+  ---
+  duration_ms: 1.611934
+  type: 'test'
+  ...
+# Subtest: MAP-T02 all locations have authored source region and numeric coordinates
+ok 69 - MAP-T02 all locations have authored source region and numeric coordinates
+  ---
+  duration_ms: 0.521989
+  type: 'test'
+  ...
+# Subtest: MAP-T03 realm filters are separated and eight unknown sites are not visible initially
+ok 70 - MAP-T03 realm filters are separated and eight unknown sites are not visible initially
+  ---
+  duration_ms: 1.190153
+  type: 'test'
+  ...
+# Subtest: MAP-T04 internal graph preserves the source-directed passages
+ok 71 - MAP-T04 internal graph preserves the source-directed passages
+  ---
+  duration_ms: 0.21035
+  type: 'test'
+  ...
+# Subtest: MAP-T05 unknown locations and disconnected areas have no fabricated routes
+ok 72 - MAP-T05 unknown locations and disconnected areas have no fabricated routes
+  ---
+  duration_ms: 0.157842
+  type: 'test'
+  ...
+# Subtest: MAP-T06 proximity does not represent a traversable travel link
+ok 73 - MAP-T06 proximity does not represent a traversable travel link
+  ---
+  duration_ms: 7.491184
+  type: 'test'
+  ...
+# Subtest: MAP-T07 start location/area are canon names, not prior fictitious courtyard
+ok 74 - MAP-T07 start location/area are canon names, not prior fictitious courtyard
+  ---
+  duration_ms: 8.527931
+  type: 'test'
+  ...
+# Subtest: MAP-T08 legal move spends one turn and moves only acting PC
+ok 75 - MAP-T08 legal move spends one turn and moves only acting PC
+  ---
+  duration_ms: 3.86944
+  type: 'test'
+  ...
+# Subtest: MAP-T09 illegal teleport to nonadjacent area rejects without spending a tick
+ok 76 - MAP-T09 illegal teleport to nonadjacent area rejects without spending a tick
+  ---
+  duration_ms: 0.942889
+  type: 'test'
+  ...
+# Subtest: MAP-T10 non-existent destination and malformed area are rejected
+ok 77 - MAP-T10 non-existent destination and malformed area are rejected
+  ---
+  duration_ms: 1.508251
+  type: 'test'
+  ...
+# Subtest: MAP-T11 location move is replayable and idempotent
+ok 78 - MAP-T11 location move is replayable and idempotent
+  ---
+  duration_ms: 36.485603
+  type: 'test'
+  ...
+# Subtest: MAP-T12 obsolete save without areaId fails closed on movement but still loads
+ok 79 - MAP-T12 obsolete save without areaId fails closed on movement but still loads
+  ---
+  duration_ms: 1.104537
+  type: 'test'
+  ...
+# Subtest: MAP-T13 source-pinned geography hash rejects changed maps, not silent movement
+ok 80 - MAP-T13 source-pinned geography hash rejects changed maps, not silent movement
+  ---
+  duration_ms: 0.955527
+  type: 'test'
+  ...
+# Subtest: GM-T01 only permitted JSON action schema accepted
+ok 81 - GM-T01 only permitted JSON action schema accepted
+  ---
+  duration_ms: 2.051632
+  type: 'test'
+  ...
+# Subtest: GM-T02 JSON rejects privileged commands and impersonation
+ok 82 - GM-T02 JSON rejects privileged commands and impersonation
+  ---
+  duration_ms: 0.470162
+  type: 'test'
+  ...
+# Subtest: GM-T03 rejects prefixed instructions, malformed and huge inputs
+ok 83 - GM-T03 rejects prefixed instructions, malformed and huge inputs
+  ---
+  duration_ms: 0.221336
+  type: 'test'
+  ...
+# Subtest: GM-T04 explicit interpreter ignores narrative, ambiguous and indirect trade
+ok 84 - GM-T04 explicit interpreter ignores narrative, ambiguous and indirect trade
+  ---
+  duration_ms: 7.709997
+  type: 'test'
+  ...
+# Subtest: GM-T05 explicit English/Indonesian commands and case normalize
+ok 85 - GM-T05 explicit English/Indonesian commands and case normalize
+  ---
+  duration_ms: 1.01159
+  type: 'test'
+  ...
+# Subtest: GM-T06 dry-run does not write state and predicts deterministic results
+ok 86 - GM-T06 dry-run does not write state and predicts deterministic results
+  ---
+  duration_ms: 15.868174
+  type: 'test'
+  ...
+# Subtest: GM-T07 failed precheck does not alter campaign
+ok 87 - GM-T07 failed precheck does not alter campaign
+  ---
+  duration_ms: 3.522128
+  type: 'test'
+  ...
+# Subtest: GM-T08 rejects stale proposal after independent action
+ok 88 - GM-T08 rejects stale proposal after independent action
+  ---
+  duration_ms: 15.020114
+  type: 'test'
+  ...
+# Subtest: GM-T09 replay and duplicate command stable
+ok 89 - GM-T09 replay and duplicate command stable
+  ---
+  duration_ms: 15.328414
+  type: 'test'
+  ...
+# Subtest: GM-T10 race: two approvals only one succeeds
+ok 90 - GM-T10 race: two approvals only one succeeds
+  ---
+  duration_ms: 18.090467
+  type: 'test'
+  ...
+# Subtest: GM-T11 model adapter calls model once, validates response, and does not commit
+ok 91 - GM-T11 model adapter calls model once, validates response, and does not commit
+  ---
+  duration_ms: 1.224964
+  type: 'test'
+  ...
+# Subtest: GM-T12 denies aborted model requests and unauthorized parser calls
+ok 92 - GM-T12 denies aborted model requests and unauthorized parser calls
+  ---
+  duration_ms: 1.527811
+  type: 'test'
+  ...
+# Subtest: GM-T13 model prompt is compact and contains no private lore or source state
+ok 93 - GM-T13 model prompt is compact and contains no private lore or source state
+  ---
+  duration_ms: 0.712089
+  type: 'test'
+  ...
+# Subtest: GM-T14 dry-run exact state still applies same dice under replay
+ok 94 - GM-T14 dry-run exact state still applies same dice under replay
+  ---
+  duration_ms: 17.731348
+  type: 'test'
+  ...
+# Subtest: GM-T15 narrator handoff only accepts current, reviewed event
+ok 95 - GM-T15 narrator handoff only accepts current, reviewed event
+  ---
+  duration_ms: 11.814483
+  type: 'test'
+  ...
+# Subtest: GM-T16 no dice farming through repeated previews or source changes
+ok 96 - GM-T16 no dice farming through repeated previews or source changes
+  ---
+  duration_ms: 5.521042
+  type: 'test'
+  ...
+# Subtest: G0-T01 manifest install contract is frontend only
+ok 97 - G0-T01 manifest install contract is frontend only
+  ---
+  duration_ms: 1.318612
+  type: 'test'
+  ...
+# Subtest: G0-T02 host capability probe falls back safely
+ok 98 - G0-T02 host capability probe falls back safely
+  ---
+  duration_ms: 0.225272
+  type: 'test'
+  ...
+# Subtest: G0-T05 ST metadata is namespaced and rollback on failure
+ok 99 - G0-T05 ST metadata is namespaced and rollback on failure
+  ---
+  duration_ms: 1.048274
+  type: 'test'
+  ...
+# Subtest: G0-T04 TT adapter uses namespace and current chat handle
+ok 100 - G0-T04 TT adapter uses namespace and current chat handle
+  ---
+  duration_ms: 0.243779
+  type: 'test'
+  ...
+# Subtest: G0-T11 prompt projection is read-only and non-duplicating
+ok 101 - G0-T11 prompt projection is read-only and non-duplicating
+  ---
+  duration_ms: 6.801449
+  type: 'test'
+  ...
+# Subtest: G0-T12 core uses no Node server plugins
+ok 102 - G0-T12 core uses no Node server plugins
+  ---
+  duration_ms: 0.254035
+  type: 'test'
+  ...
+# Subtest: G0-T10 history is not scanned for state in read-only projection
+ok 103 - G0-T10 history is not scanned for state in read-only projection
+  ---
+  duration_ms: 3.033808
+  type: 'test'
+  ...
+# Subtest: source world manifest and lorebook privacy
+ok 104 - source world manifest and lorebook privacy
+  ---
+  duration_ms: 14.904544
+  type: 'test'
+  ...
+# Subtest: G0-T18 SillyStorage.delete restores prior metadata if host save throws
+ok 105 - G0-T18 SillyStorage.delete restores prior metadata if host save throws
+  ---
+  duration_ms: 0.554998
+  type: 'test'
+  ...
+# Subtest: WORLD-T01 initially undiscovered source sites and NPCs are not in public lorebook
+ok 106 - WORLD-T01 initially undiscovered source sites and NPCs are not in public lorebook
+  ---
+  duration_ms: 8.317562
+  type: 'test'
+  ...
+# Subtest: HT-T01 last user turn is read-only and produces stable anchor
+ok 107 - HT-T01 last user turn is read-only and produces stable anchor
+  ---
+  duration_ms: 11.528331
+  type: 'test'
+  ...
+# Subtest: HT-T02 editing source user text invalidates anchor
+ok 108 - HT-T02 editing source user text invalidates anchor
+  ---
+  duration_ms: 2.034297
+  type: 'test'
+  ...
+# Subtest: HT-T03 assistant swipe changes invalidate proposed action
+ok 109 - HT-T03 assistant swipe changes invalidate proposed action
+  ---
+  duration_ms: 3.013409
+  type: 'test'
+  ...
+# Subtest: HT-T04 changed chat ID fails even for identical content
+ok 110 - HT-T04 changed chat ID fails even for identical content
+  ---
+  duration_ms: 0.872775
+  type: 'test'
+  ...
+# Subtest: HT-T05 newly appended messages invalidate anchor
+ok 111 - HT-T05 newly appended messages invalidate anchor
+  ---
+  duration_ms: 0.987364
+  type: 'test'
+  ...
+# Subtest: HT-T06 no silent truncation of unsafe long messages
+ok 112 - HT-T06 no silent truncation of unsafe long messages
+  ---
+  duration_ms: 0.245302
+  type: 'test'
+  ...
+# Subtest: HT-T07 sparse window and missing user fail closed
+ok 113 - HT-T07 sparse window and missing user fail closed
+  ---
+  duration_ms: 0.180526
+  type: 'test'
+  ...
+# Subtest: HT-T08 TauriTavern backend tail is preferred to window
+ok 114 - HT-T08 TauriTavern backend tail is preferred to window
+  ---
+  duration_ms: 2.293237
+  type: 'test'
+  ...
+# Subtest: HT-T09 TauriTavern backend failures are not silently downgraded
+ok 115 - HT-T09 TauriTavern backend failures are not silently downgraded
+  ---
+  duration_ms: 0.491424
+  type: 'test'
+  ...
+# Subtest: HT-T10 source anchor covers previous assistant messages in bounded tail
+ok 116 - HT-T10 source anchor covers previous assistant messages in bounded tail
+  ---
+  duration_ms: 1.312584
+  type: 'test'
+  ...
+# Subtest: authored image references are indexed from JSON, not synthesized
+ok 117 - authored image references are indexed from JSON, not synthesized
+  ---
+  duration_ms: 1.85307
+  type: 'test'
+  ...
+# Subtest: undiscovered location art is not published in runtime manifest
+ok 118 - undiscovered location art is not published in runtime manifest
+  ---
+  duration_ms: 0.366029
+  type: 'test'
+  ...
+# Subtest: map image URL resolves only local bundled asset paths
+ok 119 - map image URL resolves only local bundled asset paths
+  ---
+  duration_ms: 0.340021
+  type: 'test'
+  ...
+# Subtest: verified original site artwork URLs are generated only for public names
+ok 120 - verified original site artwork URLs are generated only for public names
+  ---
+  duration_ms: 0.565483
+  type: 'test'
+  ...
+# Subtest: CODEX-01 48 site-authored region image URLs are matched exactly to all 3 realm rosters
+ok 121 - CODEX-01 48 site-authored region image URLs are matched exactly to all 3 realm rosters
+  ---
+  duration_ms: 0.65896
+  type: 'test'
+  ...
+# Subtest: CODEX-02 official map imagery is origin-restricted, and local optimized files are preferred
+ok 122 - CODEX-02 official map imagery is origin-restricted, and local optimized files are preferred
+  ---
+  duration_ms: 0.247154
+  type: 'test'
+  ...
+# Subtest: M1-T01 deterministic same inputs, independent clones, replay
+ok 123 - M1-T01 deterministic same inputs, independent clones, replay
+  ---
+  duration_ms: 18.351341
+  type: 'test'
+  ...
+# Subtest: M1-T03 invalid commands atomic and zero events
+ok 124 - M1-T03 invalid commands atomic and zero events
+  ---
+  duration_ms: 2.774907
+  type: 'test'
+  ...
+# Subtest: M1-T06 stale revisions rejected
+ok 125 - M1-T06 stale revisions rejected
+  ---
+  duration_ms: 0.893416
+  type: 'test'
+  ...
+# Subtest: M1-T08 invalid breakthrough does not spend Qi, pill or RNG
+ok 126 - M1-T08 invalid breakthrough does not spend Qi, pill or RNG
+  ---
+  duration_ms: 1.612665
+  type: 'test'
+  ...
+# Subtest: M1-T09 success breakthrough exact fixture
+ok 127 - M1-T09 success breakthrough exact fixture
+  ---
+  duration_ms: 4.412008
+  type: 'test'
+  ...
+# Subtest: M1-T10 failed breakthrough exact fixture
+ok 128 - M1-T10 failed breakthrough exact fixture
+  ---
+  duration_ms: 1.474612
+  type: 'test'
+  ...
+# Subtest: M1-T11 realm jump blocked on first transition
+ok 129 - M1-T11 realm jump blocked on first transition
+  ---
+  duration_ms: 0.846987
+  type: 'test'
+  ...
+# Subtest: M1-T12 combat miss spends Qi but no target HP
+ok 130 - M1-T12 combat miss spends Qi but no target HP
+  ---
+  duration_ms: 1.929963
+  type: 'test'
+  ...
+# Subtest: M1-T13 successful hit uses exact damage calculation
+ok 131 - M1-T13 successful hit uses exact damage calculation
+  ---
+  duration_ms: 2.322701
+  type: 'test'
+  ...
+# Subtest: M1-T14 insufficient Qi combat reject
+ok 132 - M1-T14 insufficient Qi combat reject
+  ---
+  duration_ms: 0.989167
+  type: 'test'
+  ...
+# Subtest: M1-T15 dead actor cannot act
+ok 133 - M1-T15 dead actor cannot act
+  ---
+  duration_ms: 0.734672
+  type: 'test'
+  ...
+# Subtest: M1-T16 purchase atomically decrements balance and adds inventory
+ok 134 - M1-T16 purchase atomically decrements balance and adds inventory
+  ---
+  duration_ms: 4.424938
+  type: 'test'
+  ...
+# Subtest: M1-T17 insufficient funds and capacity rejects without spend
+ok 135 - M1-T17 insufficient funds and capacity rejects without spend
+  ---
+  duration_ms: 0.841419
+  type: 'test'
+  ...
+# Subtest: M1-T18 meditate resource caps and time advances once
+ok 136 - M1-T18 meditate resource caps and time advances once
+  ---
+  duration_ms: 1.896333
+  type: 'test'
+  ...
+# Subtest: M1-T23 generic kernel supports source-faithful Murim realm list and Xianxia fixture
+ok 137 - M1-T23 generic kernel supports source-faithful Murim realm list and Xianxia fixture
+  ---
+  duration_ms: 2.660128
+  type: 'test'
+  ...
+# Subtest: M1-T26 cannot grant from manual-ui or unknown resources
+ok 138 - M1-T26 cannot grant from manual-ui or unknown resources
+  ---
+  duration_ms: 1.013893
+  type: 'test'
+  ...
+# Subtest: M1-T28 integer overflows and malformed payloads fail cleanly
+ok 139 - M1-T28 integer overflows and malformed payloads fail cleanly
+  ---
+  duration_ms: 2.98041
+  type: 'test'
+  ...
+# Subtest: M1-T24 no network, fetch, or LLM use in kernel
+ok 140 - M1-T24 no network, fetch, or LLM use in kernel
+  ---
+  duration_ms: 3.221426
+  type: 'test'
+  ...
+# Subtest: LC-T01 default read-only prompt does not inflate due to living world
+ok 141 - LC-T01 default read-only prompt does not inflate due to living world
+  ---
+  duration_ms: 15.210866
+  type: 'test'
+  ...
+# Subtest: LC-T02 opt-in local hint is factual and stays within budget
+ok 142 - LC-T02 opt-in local hint is factual and stays within budget
+  ---
+  duration_ms: 3.690036
+  type: 'test'
+  ...
+# Subtest: LC-T03 old saves remain valid with ambient on but no pulse
+ok 143 - LC-T03 old saves remain valid with ambient on but no pulse
+  ---
+  duration_ms: 1.152377
+  type: 'test'
+  ...
+# Subtest: LC-T04 low budget never exceeds its own conservative ceiling
+ok 144 - LC-T04 low budget never exceeds its own conservative ceiling
+  ---
+  duration_ms: 5.556055
+  type: 'test'
+  ...
+# Subtest: LW-T01 source index uses only public author NPC/known regions, no hiddenInfo
+ok 145 - LW-T01 source index uses only public author NPC/known regions, no hiddenInfo
+  ---
+  duration_ms: 1.42585
+  type: 'test'
+  ...
+# Subtest: LW-T02 default pulse empty, clock bounded and pinned
+ok 146 - LW-T02 default pulse empty, clock bounded and pinned
+  ---
+  duration_ms: 14.907449
+  type: 'test'
+  ...
+# Subtest: LW-T03 first authored pulse occurs exactly tick 8, safe local name
+ok 147 - LW-T03 first authored pulse occurs exactly tick 8, safe local name
+  ---
+  duration_ms: 6.7515
+  type: 'test'
+  ...
+# Subtest: LW-T04 long wait catches up with bounded public-only history
+ok 148 - LW-T04 long wait catches up with bounded public-only history
+  ---
+  duration_ms: 2.704263
+  type: 'test'
+  ...
+# Subtest: LW-T05 identical state, seed, branch and action reproduce same world pulse
+ok 149 - LW-T05 identical state, seed, branch and action reproduce same world pulse
+  ---
+  duration_ms: 6.588895
+  type: 'test'
+  ...
+# Subtest: LW-T06 no wallclock/fetch/model call during pulse
+ok 150 - LW-T06 no wallclock/fetch/model call during pulse
+  ---
+  duration_ms: 3.522008
+  type: 'test'
+  ...
+# Subtest: LW-T07 no world events on invalid command or invalid state mutation
+ok 151 - LW-T07 no world events on invalid command or invalid state mutation
+  ---
+  duration_ms: 1.193828
+  type: 'test'
+  ...
+# Subtest: LW-T08 other location pulses do not leak to local viewer
+ok 152 - LW-T08 other location pulses do not leak to local viewer
+  ---
+  duration_ms: 1.132087
+  type: 'test'
+  ...
+# Subtest: LW-T09 invalid imported pulse names and forged fields rejected
+ok 153 - LW-T09 invalid imported pulse names and forged fields rejected
+  ---
+  duration_ms: 6.922567
+  type: 'test'
+  ...
+# Subtest: LW-T10 source mismatch fails closed before a commit
+ok 154 - LW-T10 source mismatch fails closed before a commit
+  ---
+  duration_ms: 1.710931
+  type: 'test'
+  ...
+# Subtest: LW-T11 legacy v0.6 state without pulse upgrades on next commit
+ok 155 - LW-T11 legacy v0.6 state without pulse upgrades on next commit
+  ---
+  duration_ms: 11.015876
+  type: 'test'
+  ...
+# Subtest: LW-T12 repository export/import/replay preserves authored pulse
+ok 156 - LW-T12 repository export/import/replay preserves authored pulse
+  ---
+  duration_ms: 40.473027
+  type: 'test'
+  ...
+# Subtest: LW-T13 branch fork preserves history until independent future
+ok 157 - LW-T13 branch fork preserves history until independent future
+  ---
+  duration_ms: 48.648148
+  type: 'test'
+  ...
+# Subtest: LW-T14 invalid future tick and duplicated records rejected
+ok 158 - LW-T14 invalid future tick and duplicated records rejected
+  ---
+  duration_ms: 2.869908
+  type: 'test'
+  ...
+# Subtest: LW-T15 string summary uses no world-private hidden data
+ok 159 - LW-T15 string summary uses no world-private hidden data
+  ---
+  duration_ms: 2.266288
+  type: 'test'
+  ...
+# Subtest: M4-T01 stores delta records between immutable 16-step checkpoints
+ok 160 - M4-T01 stores delta records between immutable 16-step checkpoints
+  ---
+  duration_ms: 457.621518
+  type: 'test'
+  ...
+# Subtest: M4-T02 random historical reads and idempotency across checkpoint boundary
+ok 161 - M4-T02 random historical reads and idempotency across checkpoint boundary
+  ---
+  duration_ms: 415.793309
+  type: 'test'
+  ...
+# Subtest: M4-T03 v2 compact export/import maintains canonical final state and replay
+ok 162 - M4-T03 v2 compact export/import maintains canonical final state and replay
+  ---
+  duration_ms: 408.137231
+  type: 'test'
+  ...
+# Subtest: M4-T04 legacy v1 exports remain importable, subsequent commits use new format
+ok 163 - M4-T04 legacy v1 exports remain importable, subsequent commits use new format
+  ---
+  duration_ms: 142.01009
+  type: 'test'
+  ...
+# Subtest: M4-T05 compact v2 reduces JSON export size by at least 30% on 80 WAITs
+ok 164 - M4-T05 compact v2 reduces JSON export size by at least 30% on 80 WAITs
+  ---
+  duration_ms: 517.631051
+  type: 'test'
+  ...
+# Subtest: M4-T06 bounded head read visits no more than one checkpoint window
+ok 165 - M4-T06 bounded head read visits no more than one checkpoint window
+  ---
+  duration_ms: 395.280764
+  type: 'test'
+  ...
+# Subtest: M4-T07 a tampered intermediate delta is rejected and never silently reset
+ok 166 - M4-T07 a tampered intermediate delta is rejected and never silently reset
+  ---
+  duration_ms: 57.261822
+  type: 'test'
+  ...
+# Subtest: M4-T08 tampered record receipt without matching logical hash fails closed
+ok 167 - M4-T08 tampered record receipt without matching logical hash fails closed
+  ---
+  duration_ms: 10.062838
+  type: 'test'
+  ...
+# Subtest: M4-T09 a forged v2 bundle is rejected without partial storage writes
+ok 168 - M4-T09 a forged v2 bundle is rejected without partial storage writes
+  ---
+  duration_ms: 36.442234
+  type: 'test'
+  ...
+# Subtest: M4-T10 interrupted head publication leaves last committed revision intact
+ok 169 - M4-T10 interrupted head publication leaves last committed revision intact
+  ---
+  duration_ms: 26.322642
+  type: 'test'
+  ...
+# Subtest: M4-T11 fork from middle delta preserves old branch and new branch ancestry
+ok 170 - M4-T11 fork from middle delta preserves old branch and new branch ancestry
+  ---
+  duration_ms: 120.217931
+  type: 'test'
+  ...
+# Subtest: M4-T12 legacy raw storage layout remains readable after software upgrade
+ok 171 - M4-T12 legacy raw storage layout remains readable after software upgrade
+  ---
+  duration_ms: 71.048785
+  type: 'test'
+  ...
+# Subtest: M4-T13 query-matched episodic recall returns only committed past events, no private lore
+ok 172 - M4-T13 query-matched episodic recall returns only committed past events, no private lore
+  ---
+  duration_ms: 148.926316
+  type: 'test'
+  ...
+# Subtest: M4-T14 matching memories are optional, sanitized and fit 240/360 unit budgets
+ok 173 - M4-T14 matching memories are optional, sanitized and fit 240/360 unit budgets
+  ---
+  duration_ms: 2.116457
+  type: 'test'
+  ...
+# Subtest: M4-T15 orphan indexes and rejected actions do not corrupt compact checkpoint chain
+ok 174 - M4-T15 orphan indexes and rejected actions do not corrupt compact checkpoint chain
+  ---
+  duration_ms: 180.424069
+  type: 'test'
+  ...
+# Subtest: M4-T16 explicit legacy history optimization keeps unchanged state, head and indexes
+ok 175 - M4-T16 explicit legacy history optimization keeps unchanged state, head and indexes
+  ---
+  duration_ms: 237.12731
+  type: 'test'
+  ...
+# Subtest: M4-T17 interrupted legacy history optimization leaves mixed storage valid
+ok 176 - M4-T17 interrupted legacy history optimization leaves mixed storage valid
+  ---
+  duration_ms: 80.522486
+  type: 'test'
+  ...
+# Subtest: M4-T18 history optimization rejects corruption before modifying any record
+ok 177 - M4-T18 history optimization rejects corruption before modifying any record
+  ---
+  duration_ms: 24.867921
+  type: 'test'
+  ...
+# Subtest: M42-T01 profiles are locked to three supported names and Ultra is default
+ok 178 - M42-T01 profiles are locked to three supported names and Ultra is default
+  ---
+  duration_ms: 19.772674
+  type: 'test'
+  ...
+# Subtest: M42-T02 initial scene receives local and region public lore within default budget
+ok 179 - M42-T02 initial scene receives local and region public lore within default budget
+  ---
+  duration_ms: 16.159077
+  type: 'test'
+  ...
+# Subtest: M42-T03 routine WAIT, meditate, attack, buy, and use suppress automatic lore at revision>0
+ok 180 - M42-T03 routine WAIT, meditate, attack, buy, and use suppress automatic lore at revision>0
+  ---
+  duration_ms: 7.278441
+  type: 'test'
+  ...
+# Subtest: M42-T04 generic conversational prose does not trigger lore retrieval
+ok 181 - M42-T04 generic conversational prose does not trigger lore retrieval
+  ---
+  duration_ms: 6.425715
+  type: 'test'
+  ...
+# Subtest: M42-T05 explicit scene request keeps both geography snippets
+ok 182 - M42-T05 explicit scene request keeps both geography snippets
+  ---
+  duration_ms: 5.001528
+  type: 'test'
+  ...
+# Subtest: M42-T06 explicit remote city reference does not drag current city and region lore
+ok 183 - M42-T06 explicit remote city reference does not drag current city and region lore
+  ---
+  duration_ms: 15.147632
+  type: 'test'
+  ...
+# Subtest: M42-T07 movement commit triggers scene even if query is short
+ok 184 - M42-T07 movement commit triggers scene even if query is short
+  ---
+  duration_ms: 2.581763
+  type: 'test'
+  ...
+# Subtest: M42-T08 history recall only on explicit requests; no chat transcript dumping
+ok 185 - M42-T08 history recall only on explicit requests; no chat transcript dumping
+  ---
+  duration_ms: 6.283136
+  type: 'test'
+  ...
+# Subtest: M42-T09 recurring lore never repeats on consecutive normal WAIT turns
+ok 186 - M42-T09 recurring lore never repeats on consecutive normal WAIT turns
+  ---
+  duration_ms: 7.382975
+  type: 'test'
+  ...
+# Subtest: M42-T10 essential combat receipt is never discarded and remains read-only
+ok 187 - M42-T10 essential combat receipt is never discarded and remains read-only
+  ---
+  duration_ms: 4.180798
+  type: 'test'
+  ...
+# Subtest: M42-T11 constrained budget reports overflow rather than lying or truncating HP or Qi
+ok 188 - M42-T11 constrained budget reports overflow rather than lying or truncating HP or Qi
+  ---
+  duration_ms: 1.741245
+  type: 'test'
+  ...
+# Subtest: M42-T12 120/180/240/360/600 ceilings hold for normal trusted state
+ok 189 - M42-T12 120/180/240/360/600 ceilings hold for normal trusted state
+  ---
+  duration_ms: 3.352884
+  type: 'test'
+  ...
+# Subtest: M42-T13 Ultra routine reduces bytes relative to legacy identical input
+ok 190 - M42-T13 Ultra routine reduces bytes relative to legacy identical input
+  ---
+  duration_ms: 3.456401
+  type: 'test'
+  ...
+# Subtest: M42-T14 query is used only as selector and cannot inject fake system headers
+ok 191 - M42-T14 query is used only as selector and cannot inject fake system headers
+  ---
+  duration_ms: 1.612155
+  type: 'test'
+  ...
+# Subtest: M42-T15 malicious displayName/area are single atoms with no control delimiters
+ok 192 - M42-T15 malicious displayName/area are single atoms with no control delimiters
+  ---
+  duration_ms: 3.227023
+  type: 'test'
+  ...
+# Subtest: M42-T16 leaked GM-private categories never enter Ultra even if injected in index
+ok 193 - M42-T16 leaked GM-private categories never enter Ultra even if injected in index
+  ---
+  duration_ms: 6.801689
+  type: 'test'
+  ...
+# Subtest: M42-T17 memoization is not based on query and never leaks previous search results
+ok 194 - M42-T17 memoization is not based on query and never leaks previous search results
+  ---
+  duration_ms: 8.046853
+  type: 'test'
+  ...
+# Subtest: M42-T18 Unicode excerpts respect byte-based guard
+ok 195 - M42-T18 Unicode excerpts respect byte-based guard
+  ---
+  duration_ms: 3.274223
+  type: 'test'
+  ...
+# Subtest: M42-T19 balanced maintains legacy projection for clients opting out
+ok 196 - M42-T19 balanced maintains legacy projection for clients opting out
+  ---
+  duration_ms: 8.694237
+  type: 'test'
+  ...
+# Subtest: M42-T20 no fetch/network/AI used in composing an already-provided lore index
+ok 197 - M42-T20 no fetch/network/AI used in composing an already-provided lore index
+  ---
+  duration_ms: 0.6245
+  type: 'test'
+  ...
+# Subtest: M42-T21 no mutation of authoritative state or imported index
+ok 198 - M42-T21 no mutation of authoritative state or imported index
+  ---
+  duration_ms: 7.165865
+  type: 'test'
+  ...
+# Subtest: M42-T22 past event with stale sequence or different branch is not present
+ok 199 - M42-T22 past event with stale sequence or different branch is not present
+  ---
+  duration_ms: 1.320355
+  type: 'test'
+  ...
+# Subtest: M42-T23 null state projection has predictable zero output
+ok 200 - M42-T23 null state projection has predictable zero output
+  ---
+  duration_ms: 0.209389
+  type: 'test'
+  ...
+# Subtest: M42-T24 explicit action skips the GM model even if model is configured
+ok 201 - M42-T24 explicit action skips the GM model even if model is configured
+  ---
+  duration_ms: 1.478928
+  type: 'test'
+  ...
+# Subtest: M42-T25 ambiguous input must not auto-commit; model invoked once if supplied
+ok 202 - M42-T25 ambiguous input must not auto-commit; model invoked once if supplied
+  ---
+  duration_ms: 3.049763
+  type: 'test'
+  ...
+# Subtest: M42-T26 model-less explicit input succeeds, model-less ambiguous input errors
+ok 203 - M42-T26 model-less explicit input succeeds, model-less ambiguous input errors
+  ---
+  duration_ms: 0.968537
+  type: 'test'
+  ...
+# Subtest: M42-T27 abort flag checked before optional local parser
+ok 204 - M42-T27 abort flag checked before optional local parser
+  ---
+  duration_ms: 0.431826
+  type: 'test'
+  ...
+# Subtest: M42-F01 deterministic seeded query fuzz: byte bounds, authority and no raw query injection
+ok 205 - M42-F01 deterministic seeded query fuzz: byte bounds, authority and no raw query injection
+  ---
+  duration_ms: 35.69632
+  type: 'test'
+  ...
+# Subtest: ATLAS-01 each realm projects to exactly one authored 4-by-4 grid
+ok 206 - ATLAS-01 each realm projects to exactly one authored 4-by-4 grid
+  ---
+  duration_ms: 8.684663
+  type: 'test'
+  ...
+# Subtest: ATLAS-02 all known locations appear INSIDE their own region tile
+ok 207 - ATLAS-02 all known locations appear INSIDE their own region tile
+  ---
+  duration_ms: 1.447332
+  type: 'test'
+  ...
+# Subtest: ATLAS-03 marker visibility excludes eight unknown locations
+ok 208 - ATLAS-03 marker visibility excludes eight unknown locations
+  ---
+  duration_ms: 0.776433
+  type: 'test'
+  ...
+# Subtest: ATLAS-04 Central Plains markers declutter in overview and expand on selection or zoom
+ok 209 - ATLAS-04 Central Plains markers declutter in overview and expand on selection or zoom
+  ---
+  duration_ms: 0.672931
+  type: 'test'
+  ...
+# Subtest: ATLAS-05 searching cannot expose hidden locations or return another realm
+ok 210 - ATLAS-05 searching cannot expose hidden locations or return another realm
+  ---
+  duration_ms: 0.479817
+  type: 'test'
+  ...
+# Subtest: ATLAS-06 transform keeps viewport filled while panning, zoom point anchored
+ok 211 - ATLAS-06 transform keeps viewport filled while panning, zoom point anchored
+  ---
+  duration_ms: 0.75362
+  type: 'test'
+  ...
+# Subtest: ATLAS-07 region labels wrap naturally without truncating names
+ok 212 - ATLAS-07 region labels wrap naturally without truncating names
+  ---
+  duration_ms: 0.287263
+  type: 'test'
+  ...
+# Subtest: ATLAS-08 invalid and mismatched geographic entries fail closed
+ok 213 - ATLAS-08 invalid and mismatched geographic entries fail closed
+  ---
+  duration_ms: 0.105736
+  type: 'test'
+  ...
+# Subtest: NG-01 negotiation evidence initialized versioned and public
+ok 214 - NG-01 negotiation evidence initialized versioned and public
+  ---
+  duration_ms: 8.237965
+  type: 'test'
+  ...
+# Subtest: NG-02 trade offer is a record only, with no money or item transfers
+ok 215 - NG-02 trade offer is a record only, with no money or item transfers
+  ---
+  duration_ms: 10.426358
+  type: 'test'
+  ...
+# Subtest: NG-03 low offer is NOT acceptance, only below-reference label
+ok 216 - NG-03 low offer is NOT acceptance, only below-reference label
+  ---
+  duration_ms: 8.412812
+  type: 'test'
+  ...
+# Subtest: NG-04 offer requires prior trade conversation with local NPC
+ok 217 - NG-04 offer requires prior trade conversation with local NPC
+  ---
+  duration_ms: 2.336902
+  type: 'test'
+  ...
+# Subtest: NG-05 not even a gift confers right to negotiate
+ok 218 - NG-05 not even a gift confers right to negotiate
+  ---
+  duration_ms: 2.659036
+  type: 'test'
+  ...
+# Subtest: NG-06 distant NPC cannot receive offers
+ok 219 - NG-06 distant NPC cannot receive offers
+  ---
+  duration_ms: 3.918021
+  type: 'test'
+  ...
+# Subtest: NG-07 GM is forbidden from negotiating, even for valid prepared offer
+ok 220 - NG-07 GM is forbidden from negotiating, even for valid prepared offer
+  ---
+  duration_ms: 10.925574
+  type: 'test'
+  ...
+# Subtest: NG-08 underfunded, fake item, wrong currency, impossible quantity rejected atomically
+ok 221 - NG-08 underfunded, fake item, wrong currency, impossible quantity rejected atomically
+  ---
+  duration_ms: 5.94748
+  type: 'test'
+  ...
+# Subtest: NG-09 cooldown prevents repetitive offers
+ok 222 - NG-09 cooldown prevents repetitive offers
+  ---
+  duration_ms: 10.643548
+  type: 'test'
+  ...
+# Subtest: NG-10 strict validation refuses forged prices and unknown fields
+ok 223 - NG-10 strict validation refuses forged prices and unknown fields
+  ---
+  duration_ms: 12.908915
+  type: 'test'
+  ...
+# Subtest: NG-11 zero-limit narrator retrieval returns zero and no hiddenInfo
+ok 224 - NG-11 zero-limit narrator retrieval returns zero and no hiddenInfo
+  ---
+  duration_ms: 6.144571
+  type: 'test'
+  ...
+# Subtest: NG-12 old social-only save migrates even after a mundane action
+ok 225 - NG-12 old social-only save migrates even after a mundane action
+  ---
+  duration_ms: 6.144977
+  type: 'test'
+  ...
+# Subtest: NG-13 duplicate commandId does not create duplicate offer
+ok 226 - NG-13 duplicate commandId does not create duplicate offer
+  ---
+  duration_ms: 51.606817
+  type: 'test'
+  ...
+# Subtest: NG-14 stale proposal and wrong shape rejected
+ok 227 - NG-14 stale proposal and wrong shape rejected
+  ---
+  duration_ms: 3.735032
+  type: 'test'
+  ...
+# Subtest: NG-15 branch copy cannot leak new offers into old history
+ok 228 - NG-15 branch copy cannot leak new offers into old history
+  ---
+  duration_ms: 24.456334
+  type: 'test'
+  ...
+# Subtest: NA-T01 authored public roster: no hidden person, faction secrets or invented places
+ok 229 - NA-T01 authored public roster: no hidden person, faction secrets or invented places
+  ---
+  duration_ms: 1.097326
+  type: 'test'
+  ...
+# Subtest: NA-T02 canon base is retained and *reversible* areas only used as virtual visits
+ok 230 - NA-T02 canon base is retained and *reversible* areas only used as virtual visits
+  ---
+  duration_ms: 0.286302
+  type: 'test'
+  ...
+# Subtest: NA-T03 routines do not turn elders into wandering merchants
+ok 231 - NA-T03 routines do not turn elders into wandering merchants
+  ---
+  duration_ms: 0.13622
+  type: 'test'
+  ...
+# Subtest: NA-T04 missing or unrecognized source areas never produce invented rooms
+ok 232 - NA-T04 missing or unrecognized source areas never produce invented rooms
+  ---
+  duration_ms: 0.106397
+  type: 'test'
+  ...
+# Subtest: NA-T05 exactly one movement edge per simulated transition and no cross-location travel
+ok 233 - NA-T05 exactly one movement edge per simulated transition and no cross-location travel
+  ---
+  duration_ms: 2.682822
+  type: 'test'
+  ...
+# Subtest: NA-T06 long time jumps do not require iterating every elapsed tick
+ok 234 - NA-T06 long time jumps do not require iterating every elapsed tick
+  ---
+  duration_ms: 0.580155
+  type: 'test'
+  ...
+# Subtest: NA-T07 local NPCs use PC location AND area and cap returned items
+ok 235 - NA-T07 local NPCs use PC location AND area and cap returned items
+  ---
+  duration_ms: 7.545925
+  type: 'test'
+  ...
+# Subtest: NA-T08 encounter with a visible NPC commits atomic memory + 1 tick
+ok 236 - NA-T08 encounter with a visible NPC commits atomic memory + 1 tick
+  ---
+  duration_ms: 5.948517
+  type: 'test'
+  ...
+# Subtest: NA-T09 interaction is rejected if NPC is elsewhere/unknown/hidden
+ok 237 - NA-T09 interaction is rejected if NPC is elsewhere/unknown/hidden
+  ---
+  duration_ms: 1.477677
+  type: 'test'
+  ...
+# Subtest: NA-T10 arbitrary fields or different actor ID cannot be smuggled into NPC contact
+ok 238 - NA-T10 arbitrary fields or different actor ID cannot be smuggled into NPC contact
+  ---
+  duration_ms: 1.564544
+  type: 'test'
+  ...
+# Subtest: NA-T11 local NPC may be greeted repeatedly without granting affection, items or gold
+ok 239 - NA-T11 local NPC may be greeted repeatedly without granting affection, items or gold
+  ---
+  duration_ms: 2.87162
+  type: 'test'
+  ...
+# Subtest: NA-T12 contact memory refuses fabricated fields, missing hash, fictional NPC and future tick
+ok 240 - NA-T12 contact memory refuses fabricated fields, missing hash, fictional NPC and future tick
+  ---
+  duration_ms: 1.107712
+  type: 'test'
+  ...
+# Subtest: NA-T13 recordNPCMeeting enforces bounded memory and current tick
+ok 241 - NA-T13 recordNPCMeeting enforces bounded memory and current tick
+  ---
+  duration_ms: 1.383869
+  type: 'test'
+  ...
+# Subtest: NA-T14 branch fork preserves memory and independent future
+ok 242 - NA-T14 branch fork preserves memory and independent future
+  ---
+  duration_ms: 30.602457
+  type: 'test'
+  ...
+# Subtest: NA-T15 export/import preserves NPC contacts and prevents double commit
+ok 243 - NA-T15 export/import preserves NPC contacts and prevents double commit
+  ---
+  duration_ms: 45.807314
+  type: 'test'
+  ...
+# Subtest: NA-T16 poisoned npcMemory state cannot be used in next commit
+ok 244 - NA-T16 poisoned npcMemory state cannot be used in next commit
+  ---
+  duration_ms: 0.617659
+  type: 'test'
+  ...
+# Subtest: NA-T17 no network/model needed for NPC schedule or meeting
+ok 245 - NA-T17 no network/model needed for NPC schedule or meeting
+  ---
+  duration_ms: 2.523767
+  type: 'test'
+  ...
+# Subtest: NA-T18 context memory only when ambient enabled, no new requests or relationship assumptions
+ok 246 - NA-T18 context memory only when ambient enabled, no new requests or relationship assumptions
+  ---
+  duration_ms: 5.703932
+  type: 'test'
+  ...
+# Subtest: NA-T19 legacy v0.8.1 save without npcMemory is accepted until first contact
+ok 247 - NA-T19 legacy v0.8.1 save without npcMemory is accepted until first contact
+  ---
+  duration_ms: 1.944084
+  type: 'test'
+  ...
+# Subtest: NA-T20 public NPC at another location never appears because of tick-only progression
+ok 248 - NA-T20 public NPC at another location never appears because of tick-only progression
+  ---
+  duration_ms: 0.419138
+  type: 'test'
+  ...
+# Subtest: NA-T21 no journal mutations on rejected meet and no extra model calls
+ok 249 - NA-T21 no journal mutations on rejected meet and no extra model calls
+  ---
+  duration_ms: 4.25675
+  type: 'test'
+  ...
+# Subtest: NA-T22 acquaintances require local co-presence rather than revealing all met NPCs
+ok 250 - NA-T22 acquaintances require local co-presence rather than revealing all met NPCs
+  ---
+  duration_ms: 1.175591
+  type: 'test'
+  ...
+# Subtest: NA-T23 GM output cannot silently mark a named NPC as met
+ok 251 - NA-T23 GM output cannot silently mark a named NPC as met
+  ---
+  duration_ms: 0.59739
+  type: 'test'
+  ...
+# Subtest: NA-T24 map source hash drift disables NPC meeting to prevent unsupported movement
+ok 252 - NA-T24 map source hash drift disables NPC meeting to prevent unsupported movement
+  ---
+  duration_ms: 0.537732
+  type: 'test'
+  ...
+# Subtest: NI-01 new campaigns include empty versioned public-only intelligence evidence
+ok 253 - NI-01 new campaigns include empty versioned public-only intelligence evidence
+  ---
+  duration_ms: 9.3345
+  type: 'test'
+  ...
+# Subtest: NI-02 manual report about visible public pulse is deterministic and replayable
+ok 254 - NI-02 manual report about visible public pulse is deterministic and replayable
+  ---
+  duration_ms: 10.401211
+  type: 'test'
+  ...
+# Subtest: NI-03 no reports exist before locally observed pulse
+ok 255 - NI-03 no reports exist before locally observed pulse
+  ---
+  duration_ms: 3.289466
+  type: 'test'
+  ...
+# Subtest: NI-04 GM prepass cannot bypass manual report action
+ok 256 - NI-04 GM prepass cannot bypass manual report action
+  ---
+  duration_ms: 4.25709
+  type: 'test'
+  ...
+# Subtest: NI-05 unseen or remote NPC cannot receive report
+ok 257 - NI-05 unseen or remote NPC cannot receive report
+  ---
+  duration_ms: 8.503666
+  type: 'test'
+  ...
+# Subtest: NI-06 meeting is required before reporting to NPC
+ok 258 - NI-06 meeting is required before reporting to NPC
+  ---
+  duration_ms: 2.270274
+  type: 'test'
+  ...
+# Subtest: NI-07 duplicate report cannot increase recipient knowledge
+ok 259 - NI-07 duplicate report cannot increase recipient knowledge
+  ---
+  duration_ms: 9.651557
+  type: 'test'
+  ...
+# Subtest: NI-08 mutation of source pulse / hidden name / fabricated source is rejected
+ok 260 - NI-08 mutation of source pulse / hidden name / fabricated source is rejected
+  ---
+  duration_ms: 4.302658
+  type: 'test'
+  ...
+# Subtest: NI-09 no implicit NPC dialogue or faction allegiance added
+ok 261 - NI-09 no implicit NPC dialogue or faction allegiance added
+  ---
+  duration_ms: 13.368902
+  type: 'test'
+  ...
+# Subtest: NI-10 read-only intent hints remain bounded and cannot contain secrets
+ok 262 - NI-10 read-only intent hints remain bounded and cannot contain secrets
+  ---
+  duration_ms: 4.526458
+  type: 'test'
+  ...
+# Subtest: NI-11 old v0.11 save gains fields on successful WAIT, not on failed command
+ok 263 - NI-11 old v0.11 save gains fields on successful WAIT, not on failed command
+  ---
+  duration_ms: 3.617239
+  type: 'test'
+  ...
+# Subtest: NI-12 existing state can be exported/imported and replay verified
+ok 264 - NI-12 existing state can be exported/imported and replay verified
+  ---
+  duration_ms: 58.790258
+  type: 'test'
+  ...
+# Subtest: NI-13 branch fork isolation keeps old intelligence
+ok 265 - NI-13 branch fork isolation keeps old intelligence
+  ---
+  duration_ms: 29.842438
+  type: 'test'
+  ...
+# Subtest: NI-14 strict schema rejects unknown keys, extra rows and broken log chronology
+ok 266 - NI-14 strict schema rejects unknown keys, extra rows and broken log chronology
+  ---
+  duration_ms: 4.457796
+  type: 'test'
+  ...
+# Subtest: NI-15 public intent hints remain source-scoped to current location
+ok 267 - NI-15 public intent hints remain source-scoped to current location
+  ---
+  duration_ms: 1.889103
+  type: 'test'
+  ...
+# Subtest: NI-16 auto relay does not spread to NPC outside current local area
+ok 268 - NI-16 auto relay does not spread to NPC outside current local area
+  ---
+  duration_ms: 9.472713
+  type: 'test'
+  ...
+# Subtest: NI-17 a known local two-NPC encounter can relay only after delay, deterministically
+ok 269 - NI-17 a known local two-NPC encounter can relay only after delay, deterministically
+  ---
+  duration_ms: 16.906874
+  type: 'test'
+  ...
+# Subtest: NI-18 news reporting cannot be smuggled through parser of GM JSON
+ok 270 - NI-18 news reporting cannot be smuggled through parser of GM JSON
+  ---
+  duration_ms: 2.526702
+  type: 'test'
+  ...
+# Subtest: G0-T03 chat isolation by separate storages
+ok 271 - G0-T03 chat isolation by separate storages
+  ---
+  duration_ms: 34.07985
+  type: 'test'
+  ...
+# Subtest: G0-T06 crash after writing commit but before head preserves prior
+ok 272 - G0-T06 crash after writing commit but before head preserves prior
+  ---
+  duration_ms: 10.240414
+  type: 'test'
+  ...
+# Subtest: G0-T07 corrupt head/record fails closed, does not reset
+ok 273 - G0-T07 corrupt head/record fails closed, does not reset
+  ---
+  duration_ms: 2.314069
+  type: 'test'
+  ...
+# Subtest: G0-T13 export/import roundtrip verified
+ok 274 - G0-T13 export/import roundtrip verified
+  ---
+  duration_ms: 35.902194
+  type: 'test'
+  ...
+# Subtest: G0-T17 save failure does not publish success
+ok 275 - G0-T17 save failure does not publish success
+  ---
+  duration_ms: 9.595084
+  type: 'test'
+  ...
+# Subtest: G0-T15 concurrent dispatch guard allows only one revision
+ok 276 - G0-T15 concurrent dispatch guard allows only one revision
+  ---
+  duration_ms: 5.1735
+  type: 'test'
+  ...
+# Subtest: M1-T04 repeated identical command receipts preserve revision
+ok 277 - M1-T04 repeated identical command receipts preserve revision
+  ---
+  duration_ms: 43.216708
+  type: 'test'
+  ...
+# Subtest: M1-T05 same ID with distinct payload conflicts
+ok 278 - M1-T05 same ID with distinct payload conflicts
+  ---
+  duration_ms: 7.454325
+  type: 'test'
+  ...
+# Subtest: M1-T19 fork from prior revision drops old rewards
+ok 279 - M1-T19 fork from prior revision drops old rewards
+  ---
+  duration_ms: 8.655915
+  type: 'test'
+  ...
+# Subtest: M1-T20 descendant history never leaks into fork
+ok 280 - M1-T20 descendant history never leaks into fork
+  ---
+  duration_ms: 16.975856
+  type: 'test'
+  ...
+# Subtest: M1-T21 crash between calculation and commit cannot persist state
+ok 281 - M1-T21 crash between calculation and commit cannot persist state
+  ---
+  duration_ms: 5.793624
+  type: 'test'
+  ...
+# Subtest: M1-T22 tampered event detected on replay
+ok 282 - M1-T22 tampered event detected on replay
+  ---
+  duration_ms: 5.41025
+  type: 'test'
+  ...
+# Subtest: M1-T01 replay matches canonical hash
+ok 283 - M1-T01 replay matches canonical hash
+  ---
+  duration_ms: 129.294796
+  type: 'test'
+  ...
+# Subtest: G0-T06 orphan index from aborted commit never blocks future command reuse
+ok 284 - G0-T06 orphan index from aborted commit never blocks future command reuse
+  ---
+  duration_ms: 8.687747
+  type: 'test'
+  ...
+# Subtest: M1-T07 RNG golden vector 1
+ok 285 - M1-T07 RNG golden vector 1
+  ---
+  duration_ms: 9.848352
+  type: 'test'
+  ...
+# Subtest: M1-T07 RNG golden vector 2
+ok 286 - M1-T07 RNG golden vector 2
+  ---
+  duration_ms: 1.056136
+  type: 'test'
+  ...
+# Subtest: M1-T07 RNG golden vector 3
+ok 287 - M1-T07 RNG golden vector 3
+  ---
+  duration_ms: 0.784205
+  type: 'test'
+  ...
+# Subtest: M1-T07 RNG golden vector 4
+ok 288 - M1-T07 RNG golden vector 4
+  ---
+  duration_ms: 1.397439
+  type: 'test'
+  ...
+# Subtest: M1-T07 RNG golden vector 5
+ok 289 - M1-T07 RNG golden vector 5
+  ---
+  duration_ms: 0.714783
+  type: 'test'
+  ...
+# Subtest: M1-T07 RNG golden vector 6
+ok 290 - M1-T07 RNG golden vector 6
+  ---
+  duration_ms: 1.701676
+  type: 'test'
+  ...
+# Subtest: M1-T02 canonical object order and array preservation
+ok 291 - M1-T02 canonical object order and array preservation
+  ---
+  duration_ms: 2.104921
+  type: 'test'
+  ...
+# Subtest: M1-T28 invalid dice inputs rejected
+ok 292 - M1-T28 invalid dice inputs rejected
+  ---
+  duration_ms: 1.227138
+  type: 'test'
+  ...
+# Subtest: ROAD-01 planner uses known map coordinates and labels non-authoritative straight line
+ok 293 - ROAD-01 planner uses known map coordinates and labels non-authoritative straight line
+  ---
+  duration_ms: 2.208894
+  type: 'test'
+  ...
+# Subtest: ROAD-02 undiscovered sites cannot be revealed by planner
+ok 294 - ROAD-02 undiscovered sites cannot be revealed by planner
+  ---
+  duration_ms: 0.40715
+  type: 'test'
+  ...
+# Subtest: ROAD-03 cross realm transitions are never fabricated
+ok 295 - ROAD-03 cross realm transitions are never fabricated
+  ---
+  duration_ms: 0.516501
+  type: 'test'
+  ...
+# Subtest: ROAD-04 missing and same endpoint do not create zero-cost paths
+ok 296 - ROAD-04 missing and same endpoint do not create zero-cost paths
+  ---
+  duration_ms: 0.29908
+  type: 'test'
+  ...
+# Subtest: SC-T01 greeting source-local approach has bounded simulated result
+ok 297 - SC-T01 greeting source-local approach has bounded simulated result
+  ---
+  duration_ms: 24.711801
+  type: 'test'
+  ...
+# Subtest: SC-T02 local_guidance source-local approach has bounded simulated result
+ok 298 - SC-T02 local_guidance source-local approach has bounded simulated result
+  ---
+  duration_ms: 7.390747
+  type: 'test'
+  ...
+# Subtest: SC-T03 trade source-local approach has bounded simulated result
+ok 299 - SC-T03 trade source-local approach has bounded simulated result
+  ---
+  duration_ms: 7.833269
+  type: 'test'
+  ...
+# Subtest: SC-T04 audience source-local approach has bounded simulated result
+ok 300 - SC-T04 audience source-local approach has bounded simulated result
+  ---
+  duration_ms: 3.121818
+  type: 'test'
+  ...
+# Subtest: SC-T05 initialized social evidence is empty, strict, versioned, and source-bound
+ok 301 - SC-T05 initialized social evidence is empty, strict, versioned, and source-bound
+  ---
+  duration_ms: 0.721583
+  type: 'test'
+  ...
+# Subtest: SC-T06 unknown or hidden NPC can never be approached
+ok 302 - SC-T06 unknown or hidden NPC can never be approached
+  ---
+  duration_ms: 2.336011
+  type: 'test'
+  ...
+# Subtest: SC-T07 remote and different-area NPC cannot be approached
+ok 303 - SC-T07 remote and different-area NPC cannot be approached
+  ---
+  duration_ms: 6.976216
+  type: 'test'
+  ...
+# Subtest: SC-T08 meeting is mandatory; gift does not imply meeting or affection
+ok 304 - SC-T08 meeting is mandatory; gift does not imply meeting or affection
+  ---
+  duration_ms: 3.842821
+  type: 'test'
+  ...
+# Subtest: SC-T09 only manual player origin can commit social evidence
+ok 305 - SC-T09 only manual player origin can commit social evidence
+  ---
+  duration_ms: 3.138854
+  type: 'test'
+  ...
+# Subtest: SC-T10 social attempts are not admitted through GM JSON whitelist
+ok 306 - SC-T10 social attempts are not admitted through GM JSON whitelist
+  ---
+  duration_ms: 1.046772
+  type: 'test'
+  ...
+# Subtest: SC-T11 exact fields, valid topic, actor identity and source hash are mandatory
+ok 307 - SC-T11 exact fields, valid topic, actor identity and source hash are mandatory
+  ---
+  duration_ms: 2.535395
+  type: 'test'
+  ...
+# Subtest: SC-T12 approaching twice in the same 4-tick window is atomic no-op
+ok 308 - SC-T12 approaching twice in the same 4-tick window is atomic no-op
+  ---
+  duration_ms: 15.314017
+  type: 'test'
+  ...
+# Subtest: SC-T13 cooldown expires exactly after 4 ticks
+ok 309 - SC-T13 cooldown expires exactly after 4 ticks
+  ---
+  duration_ms: 11.881792
+  type: 'test'
+  ...
+# Subtest: SC-T14 recorded response can vary by source-public role, not NPC hiddenInfo
+ok 310 - SC-T14 recorded response can vary by source-public role, not NPC hiddenInfo
+  ---
+  duration_ms: 5.758583
+  type: 'test'
+  ...
+# Subtest: SC-T15 audience remains tentative even when player has recorded faction patronage
+ok 311 - SC-T15 audience remains tentative even when player has recorded faction patronage
+  ---
+  duration_ms: 13.5094
+  type: 'test'
+  ...
+# Subtest: SC-T16 existing NPC visit history unlocks audience without creating formal agreement
+ok 312 - SC-T16 existing NPC visit history unlocks audience without creating formal agreement
+  ---
+  duration_ms: 20.409673
+  type: 'test'
+  ...
+# Subtest: SC-T17 forged field, fake NPC, incorrect hashes, and future tick are rejected
+ok 313 - SC-T17 forged field, fake NPC, incorrect hashes, and future tick are rejected
+  ---
+  duration_ms: 3.764394
+  type: 'test'
+  ...
+# Subtest: SC-T18 corrupted persistent social evidence blocks all commands without mutation
+ok 314 - SC-T18 corrupted persistent social evidence blocks all commands without mutation
+  ---
+  duration_ms: 2.218948
+  type: 'test'
+  ...
+# Subtest: SC-T19 legacy v0.10 state gets empty evidence on any successful WAIT
+ok 315 - SC-T19 legacy v0.10 state gets empty evidence on any successful WAIT
+  ---
+  duration_ms: 1.721466
+  type: 'test'
+  ...
+# Subtest: SC-T20 legacy save with meeting but without evidence can approach
+ok 316 - SC-T20 legacy save with meeting but without evidence can approach
+  ---
+  duration_ms: 3.097933
+  type: 'test'
+  ...
+# Subtest: SC-T21 social evidence is bounded and cumulative count survives truncation
+ok 317 - SC-T21 social evidence is bounded and cumulative count survives truncation
+  ---
+  duration_ms: 60.838706
+  type: 'test'
+  ...
+# Subtest: SC-T22 duplicate command id is idempotent with exactly one approach
+ok 318 - SC-T22 duplicate command id is idempotent with exactly one approach
+  ---
+  duration_ms: 15.470448
+  type: 'test'
+  ...
+# Subtest: SC-T23 stale revision and command id collision do not overwrite evidence
+ok 319 - SC-T23 stale revision and command id collision do not overwrite evidence
+  ---
+  duration_ms: 10.762784
+  type: 'test'
+  ...
+# Subtest: SC-T24 export/import, replay and fork preserve exact outcomes
+ok 320 - SC-T24 export/import, replay and fork preserve exact outcomes
+  ---
+  duration_ms: 32.562605
+  type: 'test'
+  ...
+# Subtest: SC-T25 public context respects lean budget and optional local cues
+ok 321 - SC-T25 public context respects lean budget and optional local cues
+  ---
+  duration_ms: 3.884682
+  type: 'test'
+  ...
+# Subtest: SC-T26 context never reveals NPCs from other locations or private contacts
+ok 322 - SC-T26 context never reveals NPCs from other locations or private contacts
+  ---
+  duration_ms: 2.762098
+  type: 'test'
+  ...
+# Subtest: SC-T27 no model or network call for NPC deterministic response
+ok 323 - SC-T27 no model or network call for NPC deterministic response
+  ---
+  duration_ms: 1.854372
+  type: 'test'
+  ...
+# Subtest: SC-T28 social response does not alter NPC facts, realm, wallet, items or Faction Face
+ok 324 - SC-T28 social response does not alter NPC facts, realm, wallet, items or Faction Face
+  ---
+  duration_ms: 1.86717
+  type: 'test'
+  ...
+# Subtest: SC-T29 zero-limit social context does not return the entire ledger
+ok 325 - SC-T29 zero-limit social context does not return the entire ledger
+  ---
+  duration_ms: 2.125481
+  type: 'test'
+  ...
+# Subtest: SC-T30 persisted cooldown cannot be bypassed with a forged earlier tick
+ok 326 - SC-T30 persisted cooldown cannot be bypassed with a forged earlier tick
+  ---
+  duration_ms: 1.904736
+  type: 'test'
+  ...
+# Subtest: SC-T31 failed storage writes do not publish a social command as a committed change
+ok 327 - SC-T31 failed storage writes do not publish a social command as a committed change
+  ---
+  duration_ms: 6.887135
+  type: 'test'
+  ...
+# Subtest: TOK-T01 public context only uses expected categories and excludes hiddenInfo fields
+ok 328 - TOK-T01 public context only uses expected categories and excludes hiddenInfo fields
+  ---
+  duration_ms: 3.826086
+  type: 'test'
+  ...
+# Subtest: TOK-T02 concise state is below fixed 240-token conservative byte estimate
+ok 329 - TOK-T02 concise state is below fixed 240-token conservative byte estimate
+  ---
+  duration_ms: 6.657296
+  type: 'test'
+  ...
+# Subtest: TOK-T03 public snippets of current place and region fit within 600 tokens without private fields
+ok 330 - TOK-T03 public snippets of current place and region fit within 600 tokens without private fields
+  ---
+  duration_ms: 6.818944
+  type: 'test'
+  ...
+# Subtest: TOK-T04 strict 240/360/600 budgets hold with adversarially long query
+ok 331 - TOK-T04 strict 240/360/600 budgets hold with adversarially long query
+  ---
+  duration_ms: 2.323342
+  type: 'test'
+  ...
+# Subtest: TOK-T05 public lore anchors local place before remote title matches
+ok 332 - TOK-T05 public lore anchors local place before remote title matches
+  ---
+  duration_ms: 3.37407
+  type: 'test'
+  ...
+# Subtest: TOK-T06 no GM-private, no raw query injection, no hallucinated travel
+ok 333 - TOK-T06 no GM-private, no raw query injection, no hallucinated travel
+  ---
+  duration_ms: 0.922979
+  type: 'test'
+  ...
+# Subtest: TOK-T07 prompt projection is de-duplicated and does not mutate original messages
+ok 334 - TOK-T07 prompt projection is de-duplicated and does not mutate original messages
+  ---
+  duration_ms: 1.023478
+  type: 'test'
+  ...
+# Subtest: TOK-T08 all reference context is local synchronous selection; zero network/AI calls
+ok 335 - TOK-T08 all reference context is local synchronous selection; zero network/AI calls
+  ---
+  duration_ms: 0.847719
+  type: 'test'
+  ...
+# Subtest: TOK-T09 automatic player-region lookup includes locally anchored region without manual hint
+ok 336 - TOK-T09 automatic player-region lookup includes locally anchored region without manual hint
+  ---
+  duration_ms: 0.839336
+  type: 'test'
+  ...
+# Subtest: TOK-T10 two-word subject matching retrieves partial name without full title
+ok 337 - TOK-T10 two-word subject matching retrieves partial name without full title
+  ---
+  duration_ms: 29.217132
+  type: 'test'
+  ...
+# Subtest: WORLD-T02 hidden NPC excluded from optimized public index
+ok 338 - WORLD-T02 hidden NPC excluded from optimized public index
+  ---
+  duration_ms: 0.368784
+  type: 'test'
+  ...
+# Subtest: TOK-T11 a tiny 240 unit budget still includes public local and region snippets
+ok 339 - TOK-T11 a tiny 240 unit budget still includes public local and region snippets
+  ---
+  duration_ms: 2.058342
+  type: 'test'
+  ...
+# Subtest: TOK-T12 last committed receipt is context-only and cannot be an unbounded injection
+ok 340 - TOK-T12 last committed receipt is context-only and cannot be an unbounded injection
+  ---
+  duration_ms: 2.020656
+  type: 'test'
+  ...
+# Subtest: TOK-T13 narration protects delimiters in imported displayName and location values
+ok 341 - TOK-T13 narration protects delimiters in imported displayName and location values
+  ---
+  duration_ms: 1.030347
+  type: 'test'
+  ...
+# Subtest: TOK-T14 no GM-private entries can be supplied through unknown top-level sections
+ok 342 - TOK-T14 no GM-private entries can be supplied through unknown top-level sections
+  ---
+  duration_ms: 11.612575
+  type: 'test'
+  ...
+1..342
+# tests 342
+# suites 0
+# pass 342
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 4008.168483
+
+> jianghu-engine@0.14.0-alpha.16 test:stress
+> node tests/stress.mjs
+
+2000/10000 commits, 9410 ms; heap=20MiB
+4000/10000 commits, 18496 ms; heap=25MiB
+6000/10000 commits, 28424 ms; heap=30MiB
+8000/10000 commits, 37999 ms; heap=32MiB
+10000/10000 commits, 47222 ms; heap=46MiB
+{
+  "testId": "M1-T25",
+  "total": 10000,
+  "revision": 10000,
+  "tick": 10000,
+  "replayHash": "b31e68b1642162cfcf52882a99d78f3ba85fdf389cb1cfc4f3ed97a26db5075b",
+  "storageKeys": 20002,
+  "ms": 52720.8,
+  "rssBytes": 101691392,
+  "failures": 0
+}
+{
+  "name": "The Sealed Heavens / New World",
+  "format": "jianghu-worldpack-v1",
+  "sourceSha256": "c5990bafbc0f76fedc5594219d5c7dbe612f011f4d07cecb6d9e16b45b6e0072",
+  "sourceKeys": 51,
+  "sourceCounts": {
+    "aiInstructions": 17,
+    "realms": 3,
+    "regions": 48,
+    "locations": 354,
+    "unassignedAreas": 0,
+    "factions": 35,
+    "worldVoices": 0,
+    "npcs": 348,
+    "worldLore": 204,
+    "storyStarts": 94,
+    "itemTypes": 311,
+    "abilities": 632,
+    "skills": 89,
+    "traits": 709,
+    "traitCategories": 20,
+    "npcTypes": 61,
+    "resourceSettings": 4,
+    "quests": 188,
+    "narrativeEvents": 91,
+    "triggerDefinitions": 701,
+    "storySettings": 2,
+    "attributeSettings": 8,
+    "successLevelSettings": 2,
+    "skillSettings": 14,
+    "progressionSettings": 13,
+    "locationSettings": 9,
+    "itemSettings": 7,
+    "combatSettings": 9,
+    "tipSettings": 5,
+    "death": 2,
+    "endGame": 3,
+    "relationshipStages": 13,
+    "gameplayMusicSettings": 2,
+    "otherSettings": 3,
+    "imagePromptConfiguration": 4,
+    "characterCreationSettings": 2,
+    "premadeCharacters": 25,
+    "nameFilterSettings": 97,
+    "randomNames": 2,
+    "mods": 1,
+    "arcs": 0,
+    "questTriggers": 129,
+    "gameModes": 12,
+    "authorSeeds": 105,
+    "encounterElements": 77,
+    "characterArchetypes": 30,
+    "locationArchetypes": 19,
+    "regionArchetypes": 31
+  },
+  "books": {
+    "Jianghu - World & Characters (PUBLIC).json": 980,
+    "Jianghu - Items & Abilities (PUBLIC).json": 943,
+    "Jianghu - Secrets (GM PRIVATE).json": 785
+  },
+  "privacy": "PUBLIC excludes hiddenInfo; GM PRIVATE intentionally contains hiddenInfo and must not be attached indiscriminately"
+}
+{
+  "generated": {
+    "geography.json": 386814,
+    "context-index.json": 683320,
+    "area-rules.js": 43155,
+    "geography-audit.json": 99
+  },
+  "dangling_edges": 0
+}
+PUBLIC_LIVING_INDEX_OK npc=343 faction-presences=33 sha256=633b9755a73d5c8b3e42000e593046c42201113fb18af12264f50189fc59d755
+FACTION_INDEX_OK count=35 sha256=499cff358cfa9a1bf75aaf073b07fcf9e5e9fd28d33d34abec42a6fd340fb06d

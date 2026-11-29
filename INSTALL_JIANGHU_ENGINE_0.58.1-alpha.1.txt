@@ -1,0 +1,5 @@
+Jianghu Engine 0.58.1-alpha.1 - development alpha
+Back up your campaign and extension folder. Replace the old extension directory with the public MAIN_EXTENSION archive contents so manifest.json is directly under jianghu-engine. Reload the host.
+Creator Tools > World Director: Enable dynamic opportunities; wait through ordinary gameplay. Accept, perform, dismiss or pause. The normal controls can also complete an accepted objective. Existing creator and GM permissions are unchanged.
+The public lorebooks are optional. Owner-only source and complete release contain the private authored world; do not redistribute them.
+Before downgrading, restore a backup made before activation; the historical save format identifiers remain V1/V2 but old kernels cannot replay the new opt-in ledger. Native host/live provider acceptance is not certified.

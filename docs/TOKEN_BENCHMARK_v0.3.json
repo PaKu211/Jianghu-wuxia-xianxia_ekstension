@@ -1,0 +1,15 @@
+{
+  "scope": "Single deterministic state fixture, not actual API usage",
+  "baseline": "v0.2 exact stateBrief format re-evaluated on v0.3 fixture",
+  "current": "v0.3 compact public-safe status with wallet and inventory",
+  "oldBytes": 337,
+  "newBytes": 275,
+  "bytesSaved": 62,
+  "percentSmaller": 18.4,
+  "oldConservativeTokenProxy": 113,
+  "newConservativeTokenProxy": 92,
+  "estimatedApiCallsAdded": 0,
+  "tokenizer": "conservative UTF-8 bytes / 3, NOT provider tokenizer",
+  "defaultContextBudget": 240,
+  "privateLoreIncluded": false
+}

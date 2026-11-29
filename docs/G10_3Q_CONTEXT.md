@@ -1,0 +1,9 @@
+# G10.3Q — Context and Roleplay UI contracts
+
+Baseline 0.37.21-alpha.62; candidate 0.37.22-alpha.63.
+
+- Shared structural presentation state and event contracts use verified campaign projections; not a new save schema or runtime validator. Typed narrator context, prompt ownership append and HUD/sheet/scene render functions. Balanced RPG remains the gameplay mode; Ultra remains the default context profile.
+- Source bag ranking retains only up to the requested count per priority tier, with exact current-event item first, then query-matching item, then original insertion order. Routine Ultra turns skip inventory/wallet scans. Avoid repeated ambient/narrative hint construction and per-code-point TextEncoder allocations. Interceptor scans backward for the last user rather than copying/reversing chat.
+- Balanced-context projection previously omitted the authoritative current receipt or fell back to a state fragment missing location/revision if essential text exceeded the budget. Now uses the compact Ultra projection at the same effective Balanced budget, reporting fallbackProfile and explicit overBudget/minimumBudget if necessary. Normal balanced output retained. The fallback may omit optional economy/lore/ambient information. Budget remains a UTF-8 byte/3 proxy, not a model tokenizer.
+- Sanitize control characters, Jianghu delimiters and role tokens in projected combat labels. HTML escaping and ownership-branding remain unchanged. This is delimiter defense, not a guarantee against model prompt injection.
+- No new model call, dependency or gameplay rule. Differential audit compares nine committed snapshots, 1,080 context configurations (80 intentional fallback cases), 540 retrieval decisions, 27 HTML projections, and synthetic 311-item inventory workload. No native resource certification.

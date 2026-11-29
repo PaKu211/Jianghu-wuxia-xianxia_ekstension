@@ -1,0 +1,2 @@
+Jianghu Engine 0.57.1-alpha.1
+Back up saves; replace the old extension with the public package contents. Enable persistent NPC goals, then Enable autonomous succession & peer familiarity. Auto personality goals only; manual goals stay stable. See source guide for scope and tests.

@@ -1,0 +1,11 @@
+import assert from 'node:assert/strict';import {resolve} from 'node:path';import {pathToFileURL} from 'node:url';import {CampaignRepository,MemoryStorage} from '../src/core/repository.js';
+const old=await import(pathToFileURL(resolve(process.argv[2],'src/core/repository.js')).href);let i=0;const attrs={body:13,agility:13,endurance:13,spirit:13,comprehension:13,presence:11};
+const go=async(repo,kind,payload={})=>{const s=(await repo.read()).state,r=await repo.dispatch({commandId:`upgrade38-${++i}`,campaignId:s.campaignId,branchId:s.branchId,actorId:'pc_001',origin:'manual-ui',expectedRevision:s.revision,kind,payload});assert.ok(r.ok,`${kind}: ${r.code}`);return r.nextState;};
+for(const mode of ['plain','alchemy','relationships','events']){
+ const prior=new old.CampaignRepository(new old.MemoryStorage());await prior.create({campaignId:`upgrade38-${mode}`});
+ if(mode!=='plain'){await go(prior,'SOURCE_ATTACH',{storyStart:'A Seat at the Table',traits:[],skills:['Alchemy']});await go(prior,'WORLD_LIFE_ENABLE');}
+ if(mode==='alchemy'){await go(prior,'SOURCE_ASSIGN_ATTRIBUTES',{attributes:attrs});await go(prior,'SOURCE_ENABLE_PROGRESSION');await go(prior,'SOURCE_TRAIN_EXTENDED',{name:'Alchemy'});await go(prior,'SOURCE_TRAIN_EXTENDED',{name:'Alchemy'});await go(prior,'SOURCE_EQUIP',{itemId:'Alchemy Cauldron'});await go(prior,'MOVE_AREA',{toArea:'Spring Path'});}
+ if(mode==='relationships'){await go(prior,'RELATIONSHIPS_ENABLE');await go(prior,'MEET_NPC',{name:'Ferry Captain Yoon'});await go(prior,'NPC_APPOINTMENT_REQUEST',{npc:'Ferry Captain Yoon'});}
+ if(mode==='events'){await go(prior,'WORLD_EVENTS_ENABLE');await go(prior,'WAIT',{ticks:600});}
+ const oldHead=await prior.read();for(const format of ['v1','v2']){const repo=new CampaignRepository(new MemoryStorage());assert.equal((await repo.importBundle(await prior.exportBundle('branch-main',{format}))).stateHash,oldHead.stateHash);assert.equal((await repo.verifyReplay()).stateHash,oldHead.stateHash);if(mode!=='plain')await go(repo,'PRODUCTION_ENABLE');if(mode==='alchemy'){await go(repo,'HERB_GATHER');await go(repo,'PILL_CRAFT');}await go(repo,'WAIT',{ticks:8});assert.equal((await repo.verifyReplay()).stateHash,(await repo.read()).stateHash);console.log(`PASS alpha.37 ${mode} ${format}: ${oldHead.stateHash}`);}
+}

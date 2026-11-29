@@ -1,0 +1,8 @@
+Jianghu Engine MAIN 0.21.0-alpha.25 — M8.0 local candidate
+1. Back up extension and campaign/chat exports. Replace old jianghu-engine folder with PUBLIC EXTENSION ZIP folder; do not install both. Reload host. SOURCE ZIP contains private canon; do not distribute/install as public extension.
+2. Open Jianghu (江) in a disposable campaign. Balanced RPG / Ultra context. Existing M7.5.1 storage/prompt requirements remain.
+3. GM Action Review: type one action or Use latest player message (chat-bound). Local Review uses no model. Interpret with AI & review uses active host generateRaw only when local parsing fails; action and limited game context go to the active model. No extra API key.
+4. Inspect result, Confirm & commit or discard. NO_ACTION leaves state unchanged. Imported committed message cannot be reapplied. Manual input is not bound to rollback.
+5. Enable narrator injection if desired, then use normal host generation. Not automatic pre-generation interception; host may already have narrated the sent message.
+6. Discard pending AI result discards publication, not necessarily network request. May still incur cost; another AI prepass blocked until it settles. No retry or global preset override.
+7. On storage uncertainty, fully reload and verify revision/replay. Native ST/TT and real provider acceptance pending; use disposable chats.

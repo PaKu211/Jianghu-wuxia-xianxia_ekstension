@@ -1,0 +1,18 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {CONTROL_TAGS,UIControls,isControlId,delegatedButton,ownedButtons} from '../src/ui/controls.js';
+// Minimal deterministic DOM doubles; real browser integration is separately tested.
+class NodeDouble {
+  constructor(id,tag){this.id=id;this.localName=tag;this.namespaceURI='http://www.w3.org/1999/xhtml';this.isConnected=true;this.children=[];this.disabled=false;}
+  querySelectorAll(){return this.children;}
+  contains(node){return node===this||this.children.includes(node);}
+  closest(){return this.closestButton??this;}
+}
+class ButtonDouble extends NodeDouble{}
+function fixture(){const panel=new NodeDouble('jianghu-panel','section'),launcher=new ButtonDouble('jianghu-launcher','button');panel.children=Object.entries(CONTROL_TAGS).filter(([id])=>id!==panel.id&&id!==launcher.id).map(([id,tag])=>new (tag==='button'?ButtonDouble:NodeDouble)(id,tag));return {panel,launcher};}
+function withDOM(fn){const old=[globalThis.Element,globalThis.HTMLElement,globalThis.HTMLButtonElement];Object.assign(globalThis,{Element:NodeDouble,HTMLElement:NodeDouble,HTMLButtonElement:ButtonDouble});try{return fn();}finally{for(const [i,k] of ['Element','HTMLElement','HTMLButtonElement'].entries()){if(old[i]===undefined)delete globalThis[k];else globalThis[k]=old[i];}}}
+test('U2 static template IDs and registry tags are equal',()=>{const source=readFileSync(new URL('../src/index.js',import.meta.url),'utf8');const found=Object.fromEntries(Array.from(source.matchAll(/<(\w+)\b[^<>]*?\bid="([\w-]+)"/g),m=>[m[2],m[1]]));assert.deepEqual(CONTROL_TAGS,{...found,'jianghu-panel':'section','jianghu-launcher':'button'});assert.equal(isControlId('__proto__'),false);});
+test('U2 mount rejects missing, duplicate, wrong-tag and wrong-namespace controls',()=>withDOM(()=>{for(const kind of ['missing','duplicate','tag','namespace']){const {panel,launcher}=fixture();const node=panel.children[0];if(kind==='missing')panel.children.shift();if(kind==='duplicate')panel.children.push(node);if(kind==='tag')node.localName='article';if(kind==='namespace')node.namespaceURI='foreign';assert.throws(()=>new UIControls(panel,launcher),/UI_CONTROL_(MISSING|INVALID)/);}}));
+test('U2 detached and renamed controls never adopt a foreign replacement',()=>withDOM(()=>{const {panel,launcher}=fixture(),controls=new UIControls(panel,launcher),node=controls.require('jh-gm-input');assert.equal(node.localName,'textarea');panel.children=panel.children.filter(n=>n!==node);panel.children.push(new NodeDouble(node.id,node.localName));assert.equal(controls.find('jh-gm-input'),null);assert.throws(()=>controls.require('jh-gm-input'),/UI_CONTROL_UNAVAILABLE/);launcher.isConnected=false;assert.equal(controls.find('jianghu-launcher'),null);const button=controls.require('jh-gm-confirm');button.id='wrong';assert.equal(controls.find('jh-gm-confirm'),null);}));
+test('U2 delegation accepts only owned enabled buttons and element targets',()=>withDOM(()=>{const {panel}=fixture(),button=panel.children.find(n=>n instanceof ButtonDouble),child=new NodeDouble('child','span');child.closestButton=button;assert.equal(delegatedButton({target:child,currentTarget:panel},'button'),button);button.disabled=true;assert.equal(delegatedButton({target:child,currentTarget:panel},'button'),null);button.disabled=false;assert.equal(delegatedButton({target:null,currentTarget:panel},'button'),null);assert.equal(delegatedButton({target:new ButtonDouble('foreign','button'),currentTarget:panel},'button'),null);assert.ok(ownedButtons(panel,'button').every(n=>n instanceof ButtonDouble));}));

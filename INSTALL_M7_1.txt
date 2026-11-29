@@ -1,0 +1,12 @@
+Jianghu Engine MAIN v0.16.0-alpha.19 — M7.1
+
+1. Export/back up your current SillyTavern/TauriTavern chat metadata and your existing Jianghu Engine extension directory. Do not overwrite an unbacked-up campaign.
+2. Disable the separate 'Jianghu Source Systems' companion extension (if present). M7.1 is the MAIN extension, not another companion.
+3. Extract this ZIP's 'jianghu-engine' folder into your fork's third-party extension location; choose a new folder or replace an unmodified main extension only after backup.
+4. Reload; open Jianghu Engine, create a new campaign (or import/read a verified M7.0 save), and open 'Source Systems · main campaign M7.1'.
+5. 'Attach story profile' is only available on main-campaign revision 0. Assign 28 attribute starting points explicitly (one time); optionally redeem owned Source Spirit Stones to the main wallet 1:1.
+6. Verify replay after actions. Source attribute allocation affects source ability prerequisites only; NO automatic skill XP, combat effect, NPC consent, or quest completion.
+
+M7.0 source-format-v1 saves stay readable; source-format-v2 is introduced only after an explicit new action. Main save schema remains v1. Do NOT import old 'UnifiedReferenceCampaign' companion save as a main campaign.
+
+Alpha release. Native TauriTavern testing is NOT complete. Full source ZIP includes the original private world data, so do not publish it alongside the public extension ZIP.

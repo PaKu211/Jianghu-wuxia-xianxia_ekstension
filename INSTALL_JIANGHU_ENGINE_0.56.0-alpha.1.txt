@@ -1,0 +1,2 @@
+Jianghu Engine 0.56.0-alpha.1 - Emergent Story Threads
+Back up valid V2 saves. Replace, do not duplicate, old extension folder. Restart host. Enable persistent NPC goals first, then Story Journal in Creator Tools > NPC Combat. Follow visible opportunities, play using existing RPG mechanics, or abandon the tracked thread. No new rewards or forced actions. Old campaigns retain their behavior unless opted in. Public lorebooks separate, source owner-only. Development alpha; native host/live provider not certified.

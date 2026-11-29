@@ -1,0 +1,28 @@
+Jianghu Engine 0.44.0-alpha.1 - World Studio development build
+
+1. Export and back up your existing campaign before upgrading. Close host.
+2. Extract the single jianghu-engine folder from MAIN_EXTENSION into the
+   active third-party extensions directory. Replace the previous version;
+   do not load both. Restart SillyTavern or TauriTavern.
+3. Create or load a source character. Open Creator Tools > World Studio.
+4. Enable World Studio explicitly. Old campaigns retain old rules until this.
+5. Observe scheduled NPCs, or create a custom NPC at your current public area.
+   Use a stable lowercase ID. Meet the NPC to record a real encounter. Reuse
+   the ID to edit its name, description or role without moving its anchor.
+6. Create a recovery technique: restore HP or meridians, amount, Qi cost and
+   cooldown. Zero-Qi effects are creative mundane actions, not source spells.
+   Cast the saved technique when ready and when there is a resource deficit.
+7. Quest Studio supports meeting custom NPCs and using custom techniques as
+   evidence objectives. Use the definition ID; accept first and claim once.
+8. For AI use, select Review or Auto in Creator Tools. Existing model settings
+   are used. Gameplay proposals still require review, regardless of Creator
+   Auto. Natural single-action phrases in English and Indonesian are supported.
+   Try: "Saya ingin temui Bao Ming" or "Saya ingin gunakan jurus Gentle Breath".
+
+LIMITATIONS: simulated work/training/rest shifts do not advance NPC realm or
+inventory; NPCs have local anchors and encounter memory, not autonomous combat
+or commerce. Custom techniques restore HP/meridians only. No full source parity.
+This is an alpha; physical device, live provider and native host acceptance
+must be verified independently. No model weights or credentials in extension.
+MAIN_SOURCE contains private world and GM lore; keep it private.
+See docs/WORLD_STUDIO_0_44.md and the release report for acceptance evidence.

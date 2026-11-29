@@ -1,0 +1,10 @@
+import {type TriggerQuestLedger} from '../../src/world/trigger-quests.js';
+import {type ResolutionLedger} from '../../src/world/quest-resolution.js';
+import {type TriggerQuestRule} from '../../src/world/trigger-quest-catalog.js';
+declare const ledger: TriggerQuestLedger;
+declare const resolution: ResolutionLedger;
+declare const rule: TriggerQuestRule;
+ledger.expanded={revision:'12',tick:12};
+ledger.expanded={revision:12};
+resolution.catalogHash=12;
+const invalidEffect: TriggerQuestRule['effects'][number]={type:'quest-init',operator:'add',value:'x'};

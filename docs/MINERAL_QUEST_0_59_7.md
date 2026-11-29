@@ -1,0 +1,17 @@
+# Spirit Vein Divine Stone — sealed mineral objective pilot
+
+## Source and scope
+The authored quest asks Gwang-Dol to decide the fate of divine-qi stones: black-market sale, Alliance report, or Remnant Hand research. Its completion condition is story-based: a decision is made. The stockpile is authored; a single sealed reference sample, its custody and action timing are a new local engine policy, not a new canonical inventory item or extraction mechanic. The item catalog has no exact divine-qi stone type. Do not conflate these with ordinary or Corrupted Spirit Stones. This pilot does not simulate the vein's mass, the dangerous transformation, sale price, vetting, faction acceptance, research result or global plot.
+
+## Gameplay
+1. Enable World Expeditions, NPC Network, and expanded authored quests. Travel to Spirit Vein Mine, accept the quest and prepare it by meeting Spirit Vein Miner Gwang-Dol and surveying Mining Shaft. Ordinary story confirmation remains available.
+2. In the selected quest's Sealed mineral sample panel, consult Gwang-Dol at Mining Shaft (4 ticks); record `hear_gwang_dol` as a mechanical consultation. The sample stays with the miner. No ordinary inventory or wallet change.
+3. In the same area with Gwang-Dol present, choose a decision (2 ticks). `decide_the_stones` is recorded as a mechanical decision, not proof of sale, research or faction acceptance. Alliance and research routes issue custody of one sealed reference sample. Black-market planning leaves the sample with Gwang-Dol: Black Market Ri requires a vetted intermediary and a funded sale is not modeled.
+4. For Alliance, travel to Murim Alliance Headquarters and meet Inspector Dan; for research, Ashen Frontier Fort and meet Remnant Hand Scout Tae. A recipient must be locally present, previously met, alive/available and without blocking hostility. Handover takes 2 ticks. Alternatively return the sample to the miner (2 ticks). The terminal transfer is one-time. No reward or reputation effect. The ledger records last custody, not continued possession after future offscreen events.
+5. Story-only resolution and retraction of player-attested objectives remain supported. Mechanical receipts cannot be retracted as if they were prose. Players may still roleplay and use the ordinary Creator Tools/GM edits; those do not mint or move the sample.
+
+## Persistence and validation
+Optional `mineral` receipt on the existing resolution row; no new field on legacy rows. Ordered stamps, exact keys, route whitelist, prepared quest, historical acquaintance and schedule, exact transfer area, and semantic replay. No per-tick updates; the sample persists across travel, waits, save V1/V2 and branch forks. One bounded sample per branch, no extra model calls. Narrator gets only player-known journal data, within the existing budget and safety guards. Director suggests handover/return after the local decision. Current UI uses normal previews and manual commits.
+
+## Deliberate limits
+A route decision is immutable once mechanically recorded; a sealed sample can be returned instead of delivered. There is no reissue, sale, opening or consumption action. The two handovers use engine-defined conditional eligibility, not a model of independent NPC consent or a whole faction decision. No poison treatment, siege victory, ward investigation or Permafrost objective progression has been added. No save-format change.

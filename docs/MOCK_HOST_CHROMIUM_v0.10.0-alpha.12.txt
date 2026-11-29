@@ -1,0 +1,3 @@
+PASS MOCK-HOST-390: campaign creation, map, GM review, source-bound rewind & restore; 1407189 bytes of actual transformed JS
+PASS MOCK-HOST-1280: campaign creation, map, GM review, source-bound rewind & restore; 1407189 bytes of actual transformed JS
+MOCK HOST INLINE BROWSER SMOKE PASS (NOT real host acceptance)

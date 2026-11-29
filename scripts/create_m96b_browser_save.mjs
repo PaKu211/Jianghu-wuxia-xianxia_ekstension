@@ -1,0 +1,7 @@
+import {CampaignRepository,MemoryStorage} from '../src/core/repository.js';
+import {localScheduledNPCs} from '../src/world/npc-autonomy.js';
+import assert from 'node:assert/strict';
+const repo=new CampaignRepository(new MemoryStorage());let s=(await repo.create({campaignId:'m96b-browser',seed:'00000000000000000000000000000001'})).state;
+async function go(kind,payload={}){const r=await repo.dispatch({commandId:`fixture_${s.revision}`,campaignId:s.campaignId,branchId:s.branchId,actorId:'pc_001',origin:'manual-ui',expectedRevision:s.revision,kind,payload});assert.ok(r.ok,r.code);s=r.nextState;}
+async function vendor(){for(let i=0;i<32;i++){if(localScheduledNPCs(s,{limit:32}).some(n=>n.name==='Noh Su-Ah'))return;await go('WAIT',{ticks:1});}throw Error('no vendor');}
+for(const [k,p] of [['SOURCE_ATTACH',{storyStart:'A Seat at the Table',traits:[],skills:['Alchemy']}],['WORLD_LIFE_ENABLE'],['PRODUCTION_ENABLE'],['MOVE_AREA',{toArea:'Spring Path'}],['HERB_GATHER'],['MOVE_AREA',{toArea:'Market Square'}],['TRAVEL_LOCATION',{toLocation:'Spirit Herb Market'}]])await go(k,p??{});await vendor();await go('MEET_NPC',{name:'Noh Su-Ah'});await vendor();await go('SOCIAL_APPROACH',{name:'Noh Su-Ah',topic:'trade'});await vendor();await go('SOURCE_PURCHASE_ITEM',{merchant:'Noh Su-Ah',itemId:'Healing Qi Pill',quantity:1});await vendor();await go('HERB_SELL');await go('WAIT',{ticks:256});await vendor();console.log(JSON.stringify({bundle:await repo.exportBundle('branch-main',{format:'v2'}),revision:s.revision}));

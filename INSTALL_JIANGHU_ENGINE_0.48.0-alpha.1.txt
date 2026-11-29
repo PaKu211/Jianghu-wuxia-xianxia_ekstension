@@ -1,0 +1,7 @@
+Jianghu Engine 0.48.0-alpha.1 - Tactical NPC & World Consequences
+
+Back up the campaign using Export first. Close the host and extract the MAIN_EXTENSION folder jianghu-engine into the active user extensions directory. Remove duplicate installations, restart the host, enable the extension, open a saved chat, then open Jianghu. New commands cannot be replayed by 0.47. Preserve the earlier backup for downgrade.
+
+Creator Tools > NPC Combat & Loot: enable realm combat hierarchy and NPC Combat if needed. While no encounter is active, click Enable NPC tactics & downtime. This branch-local opt-in does not spend time or grant resources. Authored NPCs with mapped techniques choose them using HP, Qi, cooldown, realm and encounter round. Other NPCs retain physical replies. Guard protects against one positive incoming hit next tick. Outside combat, living bound NPCs recover periodically. Encounter memories record direct hostility; faction historical first-kill counts do not represent gossip or current casualties.
+
+Duel stays nonlethal. Hostile kills retain one loot entitlement per NPC per branch history. Use explicit manual or permission-gated Creator edits as before. Development alpha: no native host, physical device or live model/provider certification. See GUIDE, REPORT, and docs/NPC_TACTICS_0_48.md for details.

@@ -1,0 +1,2 @@
+Jianghu Engine 0.56.1-alpha.1 - Dynamic Story Arcs
+Back up campaign saves before replacing the extension folder. Public extension and public lorebooks may be distributed; owner source contains private world data. Enable story journal, then Enable story arcs in Creator Tools > NPC Combat. Create from two distinct open unassigned threads, attach up to two more, or abandon an open arc. No extra rewards or elapsed ticks. See source guide. Native host and live AI acceptance are not certified.
