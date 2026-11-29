@@ -1,9 +1,9 @@
 {
   "name": "jianghu-engine",
-  "version": "0.60.12-alpha.1",
+  "version": "0.60.13-alpha.1",
   "private": true,
   "type": "module",
-  "description": "Jianghu RPG; realm admission audit and clean-install quality release (no crossing or gameplay change)",
+  "description": "Jianghu RPG; bounded source-backed bonded beast healing (native host gate remains blocked)",
   "scripts": {
     "test:hua-cultivation": "node --test --test-name-pattern=HUA-CULTIVATION tests/mount-hua-response.test.js",
     "test:hua-cultivation:browser": "python3 tests/mount-hua-cultivation-ui.py",
@@ -254,7 +254,8 @@
     "verify:frontier-seal:upgrade": "node scripts/verify_seal_0600_upgrade.mjs",
     "audit:realm-admission": "node scripts/audit_realm_admission_0612.mjs",
     "test:realm-admission": "node --test tests/realm-admission-quality.test.js",
-    "verify:realm-admission:upgrade": "node scripts/verify_realm_admission_0611_upgrade.mjs"
+    "verify:realm-admission:upgrade": "node scripts/verify_realm_admission_0611_upgrade.mjs",
+    "test:beast-care": "node --test tests/beast-healing-care.test.js"
   },
   "engines": {
     "node": ">=20"
