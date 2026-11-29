@@ -11,9 +11,21 @@ import {npcStats,trainingRealm} from './npc-cultivation.js';
 /** @typedef {import('../core/event-contracts.js').GameCommand} Command */
 /** @typedef {import('../core/event-contracts.js').RollReceipt} RollReceipt */
 /** @typedef {import('./npc-combat-contracts.js').NpcResourceLedger} Ledger */
-export const NPC_RESOURCE_KINDS=Object.freeze(['NPC_RESOURCES_ENABLE','NPC_RESOURCE_GIVE','NPC_RESOURCE_RETURN','NPC_RESOURCE_USE','NPC_FOUNDATION_ATTEMPT']);
+export const NPC_RESOURCE_KINDS=Object.freeze(['NPC_RESOURCES_ENABLE','NPC_RESOURCE_GIVE','NPC_RESOURCE_RETURN','NPC_RESOURCE_USE','NPC_FOUNDATION_ATTEMPT','NPC_BEAST_HEAL']);
 export const NPC_RESOURCE_POLICY='jianghu-npc-resources-v1';
 export const FOUNDATION_PILL='Meridian Opening Pill';
+// Narrow source-backed slice: exact Vitality bonus, not a human consumable.
+export const BEAST_HEALING_PILL='Beast Healing Pill';
+export const BEAST_HEALING_HP=20;
+const beastPill=REGISTRY.itemTypes[BEAST_HEALING_PILL];
+if(beastPill?.category!=='Pill'||beastPill.slot||!beastPill.bonuses.some(b=>b.type==='resource'&&b.variable==='Vitality'&&b.value===BEAST_HEALING_HP))throw Error('BEAST_HEALING_CATALOG_DRIFT');
+/** Only the mechanically bonded, persistent hawk has verified beast identity.
+ * Creator names and roles cannot manufacture this provenance.
+ * @param {State} s @param {string} id */
+export function verifiedBeastBond(s,id){const r=s.eventProgression?.records.find(r=>r.eventId==='nq_beasthall_wander');return !!r&&r.phase==='completed'&&r.terminal?.reason==='bonded'&&r.terminal.npcId===id;}
+/** @param {State} s @param {string} id */
+export function beastHealingReady(s,id){const x=s.npcCombat?.resources,a=s.actors[id];return !!x&&!s.npcCombat?.active&&verifiedBeastBond(s,id)&&localResourceMember(s,id)&&!!a&&a.hp<a.maxHp&&(s.sourceSystems?.inventory[BEAST_HEALING_PILL]??0)>0&&(Object.hasOwn(x.holdings,id)||Object.keys(x.holdings).length<64)&&(x.holdings[id]?.[BEAST_HEALING_PILL]?.received??0)<LIMIT;}
+
 export const NPC_RESOURCE_ITEMS=Object.freeze(['Healing Qi Pill','Qi Recovery Pill','Spirit Gathering Pill',FOUNDATION_PILL,'Spirit Herb Bundle','Spirit Vein Ore','Raw Beast Core']);
 export const FOUNDATION_TERMS=Object.freeze({qi:60,meridian:90,minHp:16,successMin:11,failHp:15,failMeridian:10,retryTicks:8});
 const LIMIT=100_000_000;
@@ -43,8 +55,12 @@ export function assertNpcResources(s){
  const l=s.npcCombat,x=l?.resources;if(x===undefined)return;
  if(!l?.cultivation||!exact(x,['policy','enabledRevision','enabledTick','holdings','foundation'])||x.policy!==NPC_RESOURCE_POLICY||!int(x.enabledRevision,l.cultivation.enabledRevision+1,s.revision)||!int(x.enabledTick,l.cultivation.enabledTick,s.logicalTick)||!record(x.holdings)||!record(x.foundation)||Object.keys(x.holdings).length>64||Object.keys(x.foundation).length>64)fail('NPC_RESOURCE_STATE_INVALID');
  for(const [id,rows] of Object.entries(x.holdings)){
-  if(!Object.hasOwn(l.bindings,id)||l.bindings[id].kind!=='custom'||!record(rows)||Object.keys(rows).length<1||Object.keys(rows).length>NPC_RESOURCE_ITEMS.length)fail('NPC_RESOURCE_HOLDING_INVALID');
-  for(const [item,r] of Object.entries(rows))if(!resourceItem(item)||!exact(r,['received','returned','consumed'])||!int(r.received,1,LIMIT)||!int(r.returned,0,r.received)||!int(r.consumed,0,r.received-r.returned)||(!consumableEffect(item)&&item!==FOUNDATION_PILL&&r.consumed!==0)||(item===FOUNDATION_PILL&&r.consumed!==(x.foundation[id]?.attempts??0)))fail('NPC_RESOURCE_HOLDING_INVALID');
+  if(!Object.hasOwn(l.bindings,id)||l.bindings[id].kind!=='custom'||!record(rows)||Object.keys(rows).length<1||Object.keys(rows).length>NPC_RESOURCE_ITEMS.length+(Object.hasOwn(rows,BEAST_HEALING_PILL)?1:0))fail('NPC_RESOURCE_HOLDING_INVALID');
+  for(const [item,r] of Object.entries(rows)){
+   if(!exact(r,['received','returned','consumed'])||!int(r.received,1,LIMIT)||!int(r.returned,0,r.received)||!int(r.consumed,0,r.received-r.returned))fail('NPC_RESOURCE_HOLDING_INVALID');
+   if(item===BEAST_HEALING_PILL){if(!verifiedBeastBond(s,id)||r.returned!==0||r.received!==r.consumed||r.received>s.revision-x.enabledRevision)fail('BEAST_HEALING_RECEIPT_INVALID');continue;}
+   if(!resourceItem(item)||(!consumableEffect(item)&&item!==FOUNDATION_PILL&&r.consumed!==0)||(item===FOUNDATION_PILL&&r.consumed!==(x.foundation[id]?.attempts??0)))fail('NPC_RESOURCE_HOLDING_INVALID');
+  }
  }
  for(const [id,r] of Object.entries(x.foundation)){
   const t=l.cultivation.records[id],pill=x.holdings[id]?.[FOUNDATION_PILL],d=r.roll;
@@ -57,6 +73,12 @@ export function previewNpcResources(s,c){
  if(c.kind==='NPC_RESOURCES_ENABLE'){if(c.origin!=='manual-ui'||Object.hasOwn(c,'gmSchema')||!l?.cultivation||l.active||x||!p.alive||!exact(d,[]))fail('NPC_RESOURCE_ENABLE_INVALID');return;}
  if(!l||!x||l.active||typeof d.npcId!=='string'||!localResourceMember(s,d.npcId)||!s.sourceSystems)fail('NPC_RESOURCE_LOCAL_MEMBER_REQUIRED');
  const id=d.npcId,a=s.actors[id];
+ if(c.kind==='NPC_BEAST_HEAL'){
+  if(c.origin!=='manual-ui'||Object.hasOwn(c,'gmSchema')||!exact(d,['npcId']))fail('BEAST_HEALING_MANUAL_REQUIRED');
+  if(!verifiedBeastBond(s,id))fail('BEAST_HEALING_VERIFIED_BOND_REQUIRED');
+  if(!beastHealingReady(s,id))fail('BEAST_HEALING_UNAVAILABLE');
+  safeAdd(s.logicalTick,1);return;
+ }
  if(c.kind==='NPC_FOUNDATION_ATTEMPT'){
   const t=l.cultivation?.records[id],last=x.foundation[id],r=FOUNDATION_TERMS;
   if(!exact(d,['npcId'])||!t||t.baseLevel>25||t.level!==25||t.progress!==0||last?.success||a.qi<r.qi||a.hp<r.minHp||a.meridianIntegrity<r.meridian)fail('NPC_FOUNDATION_REQUIREMENTS');
@@ -93,6 +115,14 @@ export function applyNpcResources(s,c,dice){
  const l=s.npcCombat;if(!l)fail('NPC_RESOURCE_STATE_INVALID');const rev=safeAdd(s.revision,1),d=c.payload;
  if(c.kind==='NPC_RESOURCES_ENABLE'){l.resources={policy:NPC_RESOURCE_POLICY,enabledRevision:rev,enabledTick:s.logicalTick,holdings:{},foundation:{}};return 'NPC resource custody enabled; no items granted';}
  const x=l.resources,source=s.sourceSystems;if(!x||!source)fail('NPC_RESOURCE_STATE_INVALID');const id=String(d.npcId),a=s.actors[id];
+ if(c.kind==='NPC_BEAST_HEAL'){
+  previewNpcResources(s,c);
+  const restored=Math.min(BEAST_HEALING_HP,a.maxHp-a.hp),rows=x.holdings[id]??={},r=rows[BEAST_HEALING_PILL]??={received:0,returned:0,consumed:0};
+  r.received=safeAdd(r.received,1);r.consumed=safeAdd(r.consumed,1);
+  if(--source.inventory[BEAST_HEALING_PILL]===0)delete source.inventory[BEAST_HEALING_PILL];
+  a.hp+=restored;s.logicalTick=safeAdd(s.logicalTick,1);
+  return `Used one Beast Healing Pill on bonded companion ${a.displayName}: restored ${restored} HP; no Qi, meridian, or quest grant`;
+ }
  if(c.kind==='NPC_FOUNDATION_ATTEMPT'){
   const t=l.cultivation?.records[id],b=l.bindings[id],r=FOUNDATION_TERMS;if(!dice||!t)fail('NPC_FOUNDATION_ROLL_REQUIRED');
   const success=dice.face>=r.successMin,attempts=safeAdd(x.foundation[id]?.attempts??0,1);s.logicalTick=safeAdd(s.logicalTick,1);a.qi-=r.qi;x.holdings[id][FOUNDATION_PILL].consumed++;
