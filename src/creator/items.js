@@ -9,6 +9,20 @@ import {exactKeys as exact,boundedInteger as int} from '../source-systems/gamepl
 /** @typedef {{creatorTools?:CreatorLedger}} CreatorItemState */
 export const CREATOR_FORMAT='jianghu-creator-tools-v1';
 export const CREATOR_CUSTOM_ITEM_LIMIT=256;
+/** Parse an item quantity before IEEE-754 rounding can hide a fraction.
+ * Exact integer decimal/exponent forms remain valid (e.g. 1.0, 1e2).
+ * @param {string} text @returns {number} */
+export function parseCreatorItemQuantityText(text){
+ const raw=text.trim(),m=/^(?:(\d+)(?:\.(\d+))?|\.(\d+))(?:[eE]([+-]?\d+))?$/.exec(raw);
+ if(!m)return NaN;
+ const n=Number(raw);if(!Number.isSafeInteger(n)||n<0)return NaN;
+ const fraction=m[2]??m[3]??'',digits=(m[1]??'')+fraction;
+ if(!/[1-9]/.test(digits))return 0;
+ const exponent=Number(m[4]??'0');if(!Number.isSafeInteger(exponent))return NaN;
+ const scale=fraction.length-exponent;
+ if(scale>0&&(scale>digits.length||/[1-9]/.test(digits.slice(-scale))))return NaN;
+ return n;
+}
 export const CREATOR_ITEM_SLOTS=Object.freeze([...new Set(Object.values(REGISTRY.itemTypes).map(x=>x.slot).filter(/** @returns {x is string} */x=>typeof x==='string'&&x.length>0))].sort());
 export const CREATOR_BONUS_VARIABLES=Object.freeze({attribute:Object.freeze([...REGISTRY.settings.attributeNames]),skill:Object.freeze(Object.keys(REGISTRY.skills)),resource:Object.freeze(['Vitality','Qi','Willpower']),stat:Object.freeze(['damage','armor'])});
 const forbidden=new Set(['__proto__','constructor','prototype']);

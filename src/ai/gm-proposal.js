@@ -1,4 +1,5 @@
 import {directorQuery} from '../world/world-director.js';
+import {creatorNumericTokenError,creatorAuthoredTimingTokenError} from '../creator/numeric-input.js';
 import {localNpcContentions,localNpcCooperation} from '../world/npc-awareness.js';
 import {validArcId,npcArcView} from '../world/npc-arcs.js';
 import {validStoryId,npcStoryView} from '../world/npc-story.js';
@@ -25,7 +26,7 @@ import {questStudioView,validateQuestStudioPayload} from '../creator/quest-studi
 import {studioTargetsEnemy,studioCombatTargets} from '../creator/studio-combat.js';
 import {worldStudioView} from '../creator/world-studio.js';
 import {parseCreatorProposal,parseExplicitCreatorAction,creatorActionHints} from './creator-proposals.js';
-import {creatorItemDefinition} from '../creator/items.js';
+import {creatorItemDefinition,parseCreatorItemQuantityText} from '../creator/items.js';
 import {combatEffect} from '../source-systems/combat-effects.js';
 import {abilityEffect,abilityEffectOptions} from '../source-systems/ability-catalog.js';
 import {LEARNABLE_SKILLS,skillLearningOptions} from '../source-systems/skill-learning.js';
@@ -90,11 +91,24 @@ export function parseGMJSON(input){
   let data;
   try{data=JSON.parse(source);}catch{throw new GMProposalError('GM_INVALID_JSON');}
   require_(isObj(data)&&exactKeys(data,['version','action','explanation'])&&(data.version===1||data.version===2||data.version===3||data.version===4),'GM_INVALID_SCHEMA');
+  if(data.version===4&&isObj(data.action)){const error=creatorNumericTokenError(source,data.action.kind);if(error)throw new GMProposalError(error);}
   if(data.version!==4)require_(input.length<=4096,'GM_INPUT_TOO_LONG');
   require_(isObj(data.action)&&exactKeys(data.action,['kind','payload']),'GM_INVALID_SCHEMA');
   if(data.version===4){
     require_(data.explanation===undefined||(typeof data.explanation==='string'&&data.explanation.length<=300),'GM_INVALID_SCHEMA');
-    return parseCreatorProposal(data.action.kind,data.action.payload,textSanitize(data.explanation));
+    // JSON.parse rounds decimal tokens before the typed validator sees them.
+    // Inspect only item quantities, using a token scan after successful JSON
+    // parsing so strings (including escaped keys and descriptions) stay data.
+    if(data.action.kind==='CREATOR_ITEM'||data.action.kind==='CREATOR_DEFINE_ITEM'){
+      const tokens=source.match(/"(?:[^"\\]|\\[\s\S])*"|-?(?:0|[1-9]\d*)(?:\.\d+)?(?:[eE][+-]?\d+)?|[{}\[\],:]|true|false|null/g)??[];
+      for(let i=0;i+2<tokens.length;i++)if(tokens[i].startsWith('"')&&tokens[i+1]===':'&&JSON.parse(tokens[i])==='quantity'){
+        require_(Number.isSafeInteger(parseCreatorItemQuantityText(tokens[i+2])),data.action.kind==='CREATOR_ITEM'?'CREATOR_AMOUNT_INVALID':'CREATOR_ITEM_DEFINITION_INVALID');
+      }
+    }
+    const proposal=parseCreatorProposal(data.action.kind,data.action.payload,textSanitize(data.explanation));
+    const timingError=creatorAuthoredTimingTokenError(source,data.action.kind);
+    if(timingError)throw new GMProposalError(timingError);
+    return proposal;
   }
   const v2=data.version===2,v3=data.version===3,kind=data.action.kind;
   require_(typeof kind==='string'&&(v3?isV3Action(kind):v2?isV2Action(kind):ALLOWED.has(kind)),'GM_ACTION_FORBIDDEN');

@@ -34,8 +34,9 @@ import {npcCombatView} from '../world/npc-combat.js';
 /** Campaign-local edits and cheats. Every edit uses the normal command journal;
  * text entered here is never evaluated as markup or JavaScript. */
 import {preview} from '../core/kernel.js';
+import {parseCreatorNumericText} from '../creator/numeric-input.js';
 import {creatorToolsView} from '../creator/creator-tools.js';
-import {CREATOR_ITEM_SLOTS,CREATOR_BONUS_VARIABLES} from '../creator/items.js';
+import {CREATOR_ITEM_SLOTS,CREATOR_BONUS_VARIABLES,parseCreatorItemQuantityText} from '../creator/items.js';
 import {studioTargetsEnemy,studioCombatTargets} from '../creator/studio-combat.js';
 import {worldStudioView,STUDIO_LIMIT} from '../creator/world-studio.js';
 import {questStudioView,QUEST_STUDIO_LIMIT,QUEST_STUDIO_TRAINABLE_SKILLS,QUEST_STUDIO_PRODUCTION_TARGETS} from '../creator/quest-studio.js';
@@ -699,25 +700,25 @@ export function mountCreatorTools(root,ui){
   text('item-description',item?.description??'No items match this search.');
   text('item-current',item?`Owned: ${item.quantity}${item.slot?' · slot: '+item.slot:''}${item.equipped?' · equipped':''}`:'');
   text('item-bonuses',item?.bonuses.length?item.bonuses.map(b=>`${b.value>=0?'+':''}${b.value} ${b.variable}`).join(' · '):'');
-  const itemNote=button('item',item?{kind:'CREATOR_ITEM',payload:{itemId:item.itemId,operation:select('item-operation').value,quantity:integer(input('item-quantity'))}}:null);
+  const itemNote=button('item',item?{kind:'CREATOR_ITEM',payload:{itemId:item.itemId,operation:select('item-operation').value,quantity:parseCreatorItemQuantityText(input('item-quantity').value)}}:null);
   button('equip',item?.slot?{kind:'SOURCE_EQUIP',payload:{itemId:item.itemId}}:null);
   button('unequip',item?.equipped&&item.slot?{kind:'SOURCE_UNEQUIP',payload:{slot:item.slot}}:null);
   const editButton=root.querySelector('[data-creator-local="load-item"]');if(editButton instanceof HTMLButtonElement)editButton.hidden=!item?.custom;
   text('item-note',itemNote);
   options(select('currency'),view.currencies.map(row=>({value:row.currency,label:label(row.currency)})));
   text('wallet',view.currencies.map(row=>`${row.amount} ${label(row.currency)}`).join(' · '));
-  text('currency-note',button('currency',view.currencies.length?{kind:'CREATOR_CURRENCY',payload:{currency:select('currency').value,operation:select('currency-operation').value,amount:integer(input('currency-amount'))}}:null));
+  text('currency-note',button('currency',view.currencies.length?{kind:'CREATOR_CURRENCY',payload:{currency:select('currency').value,operation:select('currency-operation').value,amount:parseCreatorNumericText(input('currency-amount').value)}}:null));
   options(select('resource'),view.resources.map(row=>({value:row.resource,label:label(row.resource)})));
   text('resources',view.resources.map(row=>`${label(row.resource)} ${row.current}/${row.max}`).join(' · '));
   const refill=select('resource-operation').value==='refill';part('resource-amount-label').hidden=refill;
-  const resourceNote=button('resource',{kind:'CREATOR_RESOURCE',payload:{resource:select('resource').value,operation:select('resource-operation').value,amount:refill?0:integer(input('resource-amount'))}});
+  const resourceNote=button('resource',{kind:'CREATOR_RESOURCE',payload:{resource:select('resource').value,operation:select('resource-operation').value,amount:refill?0:parseCreatorNumericText(input('resource-amount').value)}});
   button('restore',{kind:'CREATOR_RESTORE',payload:{}});
   text('resource-note',resourceNote||'Resource changes stay within the displayed maximum. Restore everything also restores a fallen character.');
   options(select('custom-slot'),[{value:'',label:'No equipment slot'},...CREATOR_ITEM_SLOTS.filter((/** @type {string|null|undefined} */ slot)=>typeof slot==='string'&&slot!=='').map(slot=>({value:/** @type {string} */(slot),label:/** @type {string} */(slot)}))]);
   for(const row of bonusRows){row.type.disabled=current.busy||inFlight;row.remove.disabled=current.busy||inFlight;syncBonus(row);}
-  const bonuses=bonusRows.filter(row=>row.type.value).map(row=>({type:row.type.value,variable:row.variable.value,value:integer(row.value)}));
+  const bonuses=bonusRows.filter(row=>row.type.value).map(row=>({type:row.type.value,variable:row.variable.value,value:parseCreatorNumericText(row.value.value)}));
   const customName=field('custom-name').value.trim();
-  const customNote=button('define-item',customName?{kind:'CREATOR_DEFINE_ITEM',payload:{itemId:customName,description:field('custom-description').value,slot:select('custom-slot').value,bonuses,quantity:integer(input('custom-quantity'))}}:null,view.items.some(row=>row.custom&&row.itemId===customName)?'Update custom item':'Create custom item');
+  const customNote=button('define-item',customName?{kind:'CREATOR_DEFINE_ITEM',payload:{itemId:customName,description:field('custom-description').value,slot:select('custom-slot').value,bonuses,quantity:parseCreatorItemQuantityText(input('custom-quantity').value)}}:null,view.items.some(row=>row.custom&&row.itemId===customName)?'Update custom item':'Create custom item');
   text('custom-note',customNote||(!customName?'Enter a name to create a custom item.':`${view.items.filter(row=>row.custom).length}/${view.customItemLimit} custom item definitions. Saving sets the quantity to the value above.`));
   for(const suffix of ['','-2','-3']){
    const questTargetList=root.querySelector('#jh-quest-targets'+suffix);if(!questTargetList)continue;
@@ -729,9 +730,9 @@ export function mountCreatorTools(root,ui){
   }
   const quests=questStudioView(state),questId=input('quest-id').value.trim(),questTitle=input('quest-title').value.trim();
   const questTarget=input('quest-target').value.trim();
-  const objectives=['','-2','-3'].map(suffix=>({type:select('quest-type'+suffix).value,target:input('quest-target'+suffix).value.trim(),count:integer(input('quest-count'+suffix))}));
+  const objectives=['','-2','-3'].map(suffix=>({type:select('quest-type'+suffix).value,target:input('quest-target'+suffix).value.trim(),count:parseCreatorNumericText(input('quest-count'+suffix).value)}));
   const gap=!objectives[1].type&&!!objectives[2].type,complete=objectives.filter(o=>o.type).every(o=>o.target);
-  const questPayload={questId,title:questTitle,description:field('quest-description').value,objectives:objectives.filter(o=>o.type),rewardStones:integer(input('quest-reward'))};
+  const questPayload={questId,title:questTitle,description:field('quest-description').value,objectives:objectives.filter(o=>o.type),rewardStones:parseCreatorNumericText(input('quest-reward').value)};
   const questNote=button('quest-define',questId&&questTitle&&questTarget&&complete&&!gap?{kind:'CREATOR_QUEST_DEFINE',payload:questPayload}:null);
   text('quest-note',questNote||(gap?'Fill objective 2 before objective 3.':!questId||!questTitle||!questTarget||!complete?`Fill the quest ID, title and every selected target · ${quests.length}/${QUEST_STUDIO_LIMIT} saved`:''));
   const questList=part('quest-list');questList.replaceChildren();
@@ -766,7 +767,7 @@ export function mountCreatorTools(root,ui){
    const meetNote=button('studio-meet',npc?{kind:'STUDIO_MEET',payload:{npcId:npc.definition.npcId}}:null);
    button('studio-power',state.sourcePower?null:{kind:'COMBAT_POWER_ENABLE',payload:{}});
    const aid=field('studio-ability-id').value.trim(),aname=field('studio-ability-name').value.trim();
-   const aerr=button('studio-ability-define',aid&&aname?{kind:'CREATOR_DEFINE_ABILITY',payload:{abilityId:aid,name:aname,description:field('studio-ability-desc').value.trim(),effect:select('studio-effect').value,amount:integer(input('studio-amount')),qiCost:integer(input('studio-cost')),cooldown:integer(input('studio-cooldown'))}}:null);
+   const aerr=button('studio-ability-define',aid&&aname?{kind:'CREATOR_DEFINE_ABILITY',payload:{abilityId:aid,name:aname,description:field('studio-ability-desc').value.trim(),effect:select('studio-effect').value,amount:parseCreatorNumericText(input('studio-amount').value),qiCost:parseCreatorNumericText(input('studio-cost').value),cooldown:parseCreatorNumericText(input('studio-cooldown').value)}}:null);
    text('studio-ability-note',aerr||`${studio.abilities.length}/${STUDIO_LIMIT} definitions. Edits do not reset cooldown.`);
    options(select('studio-ability'),studio.abilities.map(a=>({value:a.definition.abilityId,label:a.definition.name})));
    const ability=studio.abilities.find(a=>a.definition.abilityId===select('studio-ability').value);
@@ -925,7 +926,7 @@ export function mountCreatorTools(root,ui){
     text('npc-social-local',social.local.length?'Local pressure: '+social.local.slice(0,8).map(n=>`${n.name}: ${n.grievance} direct, ${n.knownConflicts} reported`).join('; '):'No local conflict pressure.');
    }
    options(select('npc-combat-edit-id'),nc.bindings.filter(n=>n.id!==FRONTIER_ENEMY_ID).map(n=>({value:n.id,label:n.name})));const edit=nc.bindings.find(n=>n.id===select('npc-combat-edit-id').value);
-   text('npc-combat-edit-status',edit?`HP ${edit.hp}/${edit.maxHp} · Qi ${edit.qi}/${edit.maxQi} · ${edit.edits} explicit vital edits`:'No bound NPC yet.');errs.push(button('npc-combat-edit',edit?{kind:'CREATOR_NPC_VITALS',payload:{npcId:edit.id,hp:integer(input('npc-combat-edit-hp')),qi:integer(input('npc-combat-edit-qi'))}}:null));text('npc-combat-note',errs.filter(Boolean).join(' · '));
+   text('npc-combat-edit-status',edit?`HP ${edit.hp}/${edit.maxHp} · Qi ${edit.qi}/${edit.maxQi} · ${edit.edits} explicit vital edits`:'No bound NPC yet.');errs.push(button('npc-combat-edit',edit?{kind:'CREATOR_NPC_VITALS',payload:{npcId:edit.id,hp:parseCreatorNumericText(input('npc-combat-edit-hp').value),qi:parseCreatorNumericText(input('npc-combat-edit-qi').value)}}:null));text('npc-combat-note',errs.filter(Boolean).join(' · '));
   }
   const addButton=root.querySelector('[data-creator-local="add-bonus"]');if(addButton instanceof HTMLButtonElement)addButton.disabled=current.busy||inFlight||bonusRows.length>=32;
   if(modeSynced!==view.agentMode){select('agent-mode').value=view.agentMode;modeSynced=view.agentMode;}
