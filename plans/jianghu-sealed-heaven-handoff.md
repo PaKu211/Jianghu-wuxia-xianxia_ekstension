@@ -3,7 +3,7 @@
 **Updated:** 2026-12-01
 **Workspace:** `/root/projek/Jianghu-wuxia-xianxia_ekstension`
 **Branch:** `multihog-jianghu` (local branch created from `main`)
-**Remote:** `origin` → `https://github.com/PaKu211/Jianghu-wuxia-xianxia_ekstension.git`; remote branch `multihog-jianghu` was not present when checked.
+**Remote:** `origin` → `https://github.com/PaKu211/Jianghu-wuxia-xianxia_ekstension.git`; `multihog-jianghu` tracks `origin/multihog-jianghu`.
 
 ## Goal and integration boundary
 
@@ -46,7 +46,7 @@ The worktree has other pre-existing user-dirty modifications and untracked files
 
 ## Immediate handoff status
 
-- This handoff accompanies the scoped four-ability change. Its commit must contain only this note plus `src/source-systems/ability-catalog.js` and `tests/ability-catalog-v1.test.js`; push the branch non-force immediately after commit.
-- Verification task #64 is complete once this scoped commit is pushed: focused ability tests pass 21/21 and the clean isolated full suite passes 1,866/1,866. The shared dirty worktree still has three baseline-only failures; blocker-isolation task #65 is complete.
+- Initial four-ability slice was committed as `025dddc` (`feat: add four bounded ability components`) and pushed successfully to `origin/multihog-jianghu`. It contains only this handoff plus `src/source-systems/ability-catalog.js` and `tests/ability-catalog-v1.test.js`.
+- Verification task #64 completed: focused ability tests pass 21/21 and the clean isolated full suite passes 1,866/1,866. The shared dirty worktree still has three baseline-only failures; blocker-isolation task #65 is complete.
 - User's standing request: continue the complete Sealed Heaven-to-engine implementation, refactor the engine only when a demonstrated contract gap requires it, update this handoff each iteration, and push scoped changes.
-- Next immediate step after this commit: proceed to the next parity-matrix slice using existing deterministic engine seams, while keeping the known current-worktree failures and untouched user changes explicit.
+- Next immediate step: proceed to the next parity-matrix slice using existing deterministic engine seams, while keeping the known current-worktree failures and untouched user changes explicit.
