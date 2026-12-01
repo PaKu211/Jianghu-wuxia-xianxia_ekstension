@@ -85,7 +85,9 @@ const mapped={
  'Meteor Hammer Crash':effect('strike',{target:'enemy',bonus:10,masterySkill:'Chain Fighting',scope:'One local target: direct overhead physical impact',limits:['No Qi-barrier bypass, ground shockwave, area damage, knockback, or extended chain reach']}),
  'Axe Art - Titan Split':effect('strike',{target:'enemy',bonus:4,masterySkill:'Axe Art',scope:'One local target: overhead axe strike',limits:['Does not split formation barriers or Qi constructs; no terrain effects']}),
  // shortcut: charge distance is not tracked; upgrade when distance becomes a journaled combat input.
- 'Saber Art - Storm Rider Slash':effect('strike',{target:'enemy',bonus:3,damageType:'physical',masterySkill:'Saber Art',scope:'One local target: fixed-strength charging saber strike',limits:['No charge-distance movement or momentum scaling']})
+ 'Saber Art - Storm Rider Slash':effect('strike',{target:'enemy',bonus:3,damageType:'physical',masterySkill:'Saber Art',scope:'One local target: fixed-strength charging saber strike',limits:['No charge-distance movement or momentum scaling']}),
+ // shortcut: the inscription's spell payload is unspecified; extend when the source defines its effect.
+ 'Qi Inscription Strike':effect('strike',{target:'enemy',bonus:2,damageType:'qi',masterySkill:'Talisman Craft',scope:'One local target: contact-activated Qi inscription strike',limits:['No inscription placement, persistent mark, or separate spell payload']})
 };
 for(const [name,e] of Object.entries(mapped)){
  const source=REGISTRY.abilities[name];
