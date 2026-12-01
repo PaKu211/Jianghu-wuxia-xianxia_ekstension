@@ -87,7 +87,9 @@ const mapped={
  // shortcut: charge distance is not tracked; upgrade when distance becomes a journaled combat input.
  'Saber Art - Storm Rider Slash':effect('strike',{target:'enemy',bonus:3,damageType:'physical',masterySkill:'Saber Art',scope:'One local target: fixed-strength charging saber strike',limits:['No charge-distance movement or momentum scaling']}),
  // shortcut: the inscription's spell payload is unspecified; extend when the source defines its effect.
- 'Qi Inscription Strike':effect('strike',{target:'enemy',bonus:2,damageType:'qi',masterySkill:'Talisman Craft',scope:'One local target: contact-activated Qi inscription strike',limits:['No inscription placement, persistent mark, or separate spell payload']})
+ 'Qi Inscription Strike':effect('strike',{target:'enemy',bonus:2,damageType:'qi',masterySkill:'Talisman Craft',scope:'One local target: contact-activated Qi inscription strike',limits:['No inscription placement, persistent mark, or separate spell payload']}),
+ // shortcut: fracture and Qi-defense breaking lack explicit combat rules; upgrade when those mechanics exist.
+ 'Axe Art - Bone Crusher':effect('strike',{target:'enemy',bonus:4,damageType:'qi',masterySkill:'Axe Art',scope:'One local target: Qi-focused axe impact',limits:['No fracture status, body-refinement-specific bonus, or Qi-defense bypass']})
 };
 for(const [name,e] of Object.entries(mapped)){
  const source=REGISTRY.abilities[name];
