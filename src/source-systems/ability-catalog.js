@@ -72,7 +72,11 @@ const mapped={
  'Deep Sea Fist - Pressure Crusher':effect('strike',{target:'enemy',bonus:10,duration:2,hit:-2,masterySkill:'Fist Technique',scope:'One local target: impact and short attack suppression',limits:['No broken bones, lung simulation, or healing prohibition']}),
  'Fist Art - Celestial Hammer Strike':effect('strike',{target:'enemy',bonus:14,masterySkill:'Fist Technique',scope:'One local target: direct ethereal-fist impact',limits:['No crater creation or area damage']}),
  'Lightning Qi - Nine Heavens Judgment Bolt':effect('strike',{target:'enemy',bonus:40,damageType:'lightning',masterySkill:'Lightning Qi Cultivation',scope:'One local target: direct lightning impact',limits:['No valley-wide propagation, environmental damage, or automatic hit']}),
- 'Fist Art - Meridian Seal Strike':effect('strike',{target:'enemy',bonus:9,duration:3,blocksRecovery:false,masterySkill:'Fist Technique',scope:'One local target: direct strike and temporary Qi-use seal',limits:['No cumulative permanent meridian shutdown']})
+ 'Fist Art - Meridian Seal Strike':effect('strike',{target:'enemy',bonus:9,duration:3,blocksRecovery:false,masterySkill:'Fist Technique',scope:'One local target: direct strike and temporary Qi-use seal',limits:['No cumulative permanent meridian shutdown']}),
+ 'Regeneration Technique':effect('restore',{amount:16,scope:'Self: immediately restores up to 16 HP',limits:['No regeneration over time, vulnerability window, or Qi recovery']}),
+ 'Shield Art - Qi Barrier Projection':effect('ward',{duration:2,amount:6,hits:1,scope:'Self: one incoming hit absorbs up to 6 damage',limits:['No ally coverage, damage distribution, or redirection']}),
+ 'Saber Art - Qi Sever Strike':effect('silence',{target:'enemy',duration:3,masterySkill:'Saber Art',scope:'One local target: Qi technique use sealed for 3 ticks',limits:['No HP damage or suppression of ordinary physical actions and non-Qi powers']}),
+ 'Dagger Art - Shadow Pierce':effect('strike',{target:'enemy',bonus:7,armorPierce:4,masterySkill:'Dagger Art',scope:'One local target: direct strike ignores up to 4 armor',limits:['No extended reach, shadow injury, or meridian damage']})
 };
 for(const [name,e] of Object.entries(mapped)){
  const source=REGISTRY.abilities[name];

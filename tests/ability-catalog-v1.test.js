@@ -40,7 +40,7 @@ test('AC1-01 all 632 requirements and 311 item bonus records match independent r
   const compiled=ABILITY_CATALOG[name];assert.equal(compiled.bonus,a.bonus,name);assert.equal(compiled.cooldown,a.cooldown,name);assert.deepEqual(compiled.requirements,a.requirements,name);assert.ok(Object.isFrozen(compiled));assert.ok(Object.isFrozen(compiled.requirements));
  }
  let bonuses=0;for(const [name,x] of Object.entries(source.itemTypes)){assert.deepEqual(ITEM_CATALOG[name].bonuses,x.bonuses,name);bonuses+=x.bonuses.length;assert.ok(Object.isFrozen(ITEM_CATALOG[name].bonuses));}
- assert.equal(bonuses,307);assert.deepEqual(LEGACY_ABILITY_NAMES,CURRENT_COMBAT_ABILITIES);assert.equal(LEGACY_ABILITY_NAMES.length,17);assert.equal(NEW_ABILITY_NAMES.length,32);
+ assert.equal(bonuses,307);assert.deepEqual(LEGACY_ABILITY_NAMES,CURRENT_COMBAT_ABILITIES);assert.equal(LEGACY_ABILITY_NAMES.length,17);assert.equal(NEW_ABILITY_NAMES.length,36);
 });
 
 test('AC1-02 catalog compilation stays lazy on kernel import and never interprets arbitrary names',()=>{
@@ -65,7 +65,7 @@ test('AC1-03 every catalog ability has independent resource totals and exact coo
 });
 
 test('AC1-04 coverage separates catalog, prerequisite, concrete component, and full narrative semantics',()=>{
- const c=implementationCoverage();assert.deepEqual(c.counts,{abilities:632,items:311,legacyAbilityComponents:17,newAbilityComponents:32,unsupportedAbilityEffects:583,itemBonusEntries:307,legacyConsumables:3});
+ const c=implementationCoverage();assert.deepEqual(c.counts,{abilities:632,items:311,legacyAbilityComponents:17,newAbilityComponents:36,unsupportedAbilityEffects:579,itemBonusEntries:307,legacyConsumables:3});
  assert.equal(c.abilities.filter(a=>a.fullSourceEffect).length,0);assert.equal(c.items.filter(a=>a.fullSourceEffect).length,0);
  assert.equal(c.abilities.find(a=>a.name==='Architecture - Fortress Doctrine').effectRoute,'unsupported');
  assert.equal(ITEM_CATALOG['Beast Healing Pill'].legacyConsumable,false);assert.equal(ITEM_CATALOG['Meditation Cushion'].legacyConsumable,false);
@@ -81,7 +81,7 @@ test('AC1-05 explicit opt-in is one-time and grants no resources, skills, or inv
  deny(s,command('ABILITY_EXECUTE',{name:'Bruise-Fading Breath'}),'ABILITY_EFFECTS_NOT_ENABLED');
 });
 
-test('AC1-06 each of 32 curated names has an executable state component and pays source costs',async()=>{
+test('AC1-06 each of 36 curated names has an executable state component and pays source costs',async()=>{
  for(const name of NEW_ABILITY_NAMES){
   const s=await enabled(),p=payload(name),r=act(s,'ABILITY_EXECUTE',p),a=source.abilities[name],e=ABILITY_EFFECTS[name];
   const qiCost=a.requirements.filter(q=>q.type==='resource'&&q.variable==='Qi').reduce((n,q)=>n+q.amount,0);
@@ -163,7 +163,7 @@ test('AC1-14 forged ledger state is rejected; death removes every temporary comp
 
 test('AC1-15 UI options and coverage views remain pure and disclose omitted semantics',async()=>{
  const s=await enabled(),before=canonical(s),opts=abilityEffectOptions(s),view=abilityEffectsView(s);
- assert.equal(opts.length,32);assert.equal(view.enabled,true);assert.equal(view.uses,0);assert.ok(opts.every(x=>x.scope&&x.limits.length));assert.equal(canonical(s),before);
+ assert.equal(opts.length,36);assert.equal(view.enabled,true);assert.equal(view.uses,0);assert.ok(opts.every(x=>x.scope&&x.limits.length));assert.equal(canonical(s),before);
  const learned=clone(s);learned.sourceSystems.learnedAbilities=['Bruise-Fading Breath'];assert.deepEqual(abilityEffectOptions(learned).map(x=>x.name),['Bruise-Fading Breath']);
 });
 
@@ -173,4 +173,51 @@ test('AC1-16 reviewed V3 execution is bounded; enable, V2, and mixed manual mark
  deny(s,{...reviewed,gmSchema:2},'ABILITY_PLAYER_REQUIRED');
  deny(s,{...manual,gmSchema:3},'ABILITY_PLAYER_REQUIRED');
  deny(s,{...command('ABILITY_EFFECTS_ENABLE'),origin:'gm-reviewed',gmSchema:3},'ABILITY_PLAYER_REQUIRED');
+});
+
+test('AC1-17 four source abilities use bounded existing effect kinds',()=>{
+ const expected={
+  'Regeneration Technique':{kind:'restore',target:'self',amount:16,meridian:0,scope:'Self: immediately restores up to 16 HP'},
+  'Shield Art - Qi Barrier Projection':{kind:'ward',target:'self',duration:2,amount:6,hits:1,scope:'Self: one incoming hit absorbs up to 6 damage'},
+  'Saber Art - Qi Sever Strike':{kind:'silence',target:'enemy',duration:3,masterySkill:'Saber Art',scope:'One local target: Qi technique use sealed for 3 ticks'},
+  'Dagger Art - Shadow Pierce':{kind:'strike',target:'enemy',bonus:7,armorPierce:4,masterySkill:'Dagger Art',scope:'One local target: direct strike ignores up to 4 armor'}
+ };
+ for(const [name,fields] of Object.entries(expected)){
+  const e=ABILITY_EFFECTS[name];assert.ok(e,name);assert.equal(LEGACY_ABILITY_NAMES.includes(name),false,name);
+  for(const [key,value] of Object.entries(fields))assert.equal(e[key],value,`${name}.${key}`);
+  assert.ok(e.limits.length>0,name);
+ }
+});
+
+test('AC1-18 regeneration restores only HP, respects the cap, and pays source Qi',async()=>{
+ const s=await enabled();s.actors.pc_001.hp=30;s.actors.pc_001.qi=40;
+ const out=act(s,'ABILITY_EXECUTE',{name:'Regeneration Technique'}).state;
+ assert.equal(out.actors.pc_001.hp,Math.min(s.actors.pc_001.maxHp,46));assert.equal(out.actors.pc_001.meridianIntegrity,s.actors.pc_001.meridianIntegrity);assert.equal(out.actors.pc_001.qi,s.actors.pc_001.qi-25);
+ const full=await enabled();full.actors.pc_001.hp=full.actors.pc_001.maxHp;deny(full,command('ABILITY_EXECUTE',{name:'Regeneration Technique'}),'ABILITY_RESTORE_AT_CAP');
+});
+
+test('AC1-19 Qi Barrier protects only its caster and consumes one bounded hit',async()=>{
+ const s=await enabled(),out=act(s,'ABILITY_EXECUTE',{name:'Shield Art - Qi Barrier Projection'}).state,w=out.abilityEffects.active.ward;
+ assert.equal(w.targetId,'pc_001');assert.equal(w.hitsRemaining,1);assert.equal(w.expiresAt,w.castTick+2);
+ assert.deepEqual(absorbAbilityDefense(out,'pc_001',9,w.castTick+1),{damage:3,absorbed:6,reduced:0});assert.equal(out.abilityEffects.active.ward,undefined);
+ const other=act(await enabled(),'ABILITY_EXECUTE',{name:'Shield Art - Qi Barrier Projection'}).state,ward=other.abilityEffects.active.ward;
+ assert.deepEqual(absorbAbilityDefense(other,'npc_001',9,ward.castTick+1),{damage:9,absorbed:0,reduced:0});
+ const expired=clone(other);expired.logicalTick=ward.expiresAt+1;advanceAbilityEffects(other,expired);assert.equal(expired.abilityEffects.active.ward,undefined);
+});
+
+test('AC1-20 Qi Sever seals only Qi techniques, deals no HP damage, and expires',async()=>{
+ const s=await enabled(),hp=s.actors.npc_001.hp;
+ const out=act(s,'ABILITY_EXECUTE',{name:'Saber Art - Qi Sever Strike',targetId:'npc_001'}).state,silence=out.abilityEffects.active.silence;
+ assert.equal(out.actors.npc_001.hp,hp);assert.equal(silence.targetId,'npc_001');assert.equal(silence.expiresAt,silence.castTick+3);
+ assert.equal(abilityQiBlocked(out,'npc_001'),true);assert.equal(abilityQiBlocked(out,'npc_001',true),false);
+ const ended=clone(out);ended.logicalTick=silence.expiresAt;advanceAbilityEffects(out,ended);assert.equal(abilityQiBlocked(ended,'npc_001'),false);
+});
+
+test('AC1-21 Shadow Pierce is a local single-target strike with bounded armor pierce',async()=>{
+ const plain=await enabled();plain.actors.npc_001.armorRating=0;
+ const hit=act(plain,'ABILITY_EXECUTE',{name:'Dagger Art - Shadow Pierce',targetId:'npc_001'},20);
+ const armored=await enabled();armored.actors.npc_001.armorRating=4;
+ const pierced=act(armored,'ABILITY_EXECUTE',{name:'Dagger Art - Shadow Pierce',targetId:'npc_001'},20);
+ assert.ok(hit.state.actors.npc_001.hp<plain.actors.npc_001.hp);
+ assert.equal(plain.actors.npc_001.hp-hit.state.actors.npc_001.hp,armored.actors.npc_001.hp-pierced.state.actors.npc_001.hp);
 });
