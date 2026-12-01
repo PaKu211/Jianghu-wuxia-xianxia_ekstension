@@ -15,21 +15,24 @@ The original full-assimilation plan at `plans/jianghu-multihog-full-assimilation
 
 ## Current implementation
 
-`src/source-systems/ability-catalog.js` adds four bounded, registry-backed mappings:
+`src/source-systems/ability-catalog.js` adds five bounded, registry-backed mappings:
 
 - `Regeneration Technique`: restore up to 16 HP to self; no regeneration-over-time, vulnerability window, or Qi recovery.
 - `Shield Art - Qi Barrier Projection`: self ward, one hit, up to 6 absorption, 2 ticks; no ally coverage/redirection.
 - `Saber Art - Qi Sever Strike`: enemy Qi-technique silence for 3 ticks; no HP damage or suppression of ordinary physical actions.
 - `Dagger Art - Shadow Pierce`: direct enemy strike, source bonus 7 and armor pierce 4; no extended reach, shadow injury, or meridian damage.
+- `Abyss Blade - Qi Devour Slash`: enemy strike, source bonus 10 and Sword Art mastery; on actual HP damage, transfers up to 5 Qi from target to player. The source promises transfer but gives no amount, so 5 Qi/hit is an explicit local balance choice. Transfer is bounded by target current Qi and the player's `maxQi` headroom after source costs; miss and realm-protected zero-damage paths transfer nothing.
 
-Source prerequisites, Qi cost, and cooldown still come from the source registry. The new ability suite in `tests/ability-catalog-v1.test.js` passes **21/21**. Coverage moved from 32 to 36 newly mapped abilities; 579 of 632 source abilities still have no bounded effect mapping.
+Source prerequisites, Qi cost, and cooldown still come from the source registry. `tests/ability-catalog-v1.test.js` now passes **23/23**; the ability/RPG integration set passes **40/40**. Coverage is 37 newly mapped abilities; 578 of 632 source abilities still have no bounded effect mapping.
 
 ## Verification evidence and known worktree blockers
 
 - Current dirty-worktree `npm test`: **1,866/1,869 pass**. G103Q-01 and G103Q-04 fail in the dirty worktree; G10-01 fails because `.codegraph/codegraph.db` is 63,963,136 bytes, over the release packager's 15,000,000-byte limit (`FILE_TOO_LARGE: .codegraph/codegraph.db`).
 - In a temporary clean `git archive HEAD`, the 5 G103Q and 2 G10 tests pass **7/7**. Clean-archive `npm run typecheck` also passes.
 - To verify the feature independently of user-dirty files, created a temporary detached worktree at HEAD and overlaid only the two ability source/test files; full `npm test` passes **1,866/1,866**, duration `2,156,745.002781` ms. The temporary worktree was removed.
-- Current dirty-worktree typecheck errors point to the untracked `src/source-systems/character-profile.js` and pre-existing modified `src/source-systems/extended-character-creation.js`; do not repair or stage them as part of this integration without explicit scope.
+- Current dirty-worktree typecheck errors point to the untracked `src/source-systems/character-profile.js` and pre-existing modified `src/source-systems/extended-character-creation.js`; do not repair or stage them as part of this integration without explicit scope. For the current Qi-transfer patch, a clean `git archive HEAD` with only the two changed ability files overlaid and a symlink to the repo `node_modules` passes `npm run typecheck`, including boundary checks. A bare archive without dependencies failed with `sh: 1: tsc: not found`.
+- For the current patch, `node --test tests/ability-catalog-v1.test.js tests/rpg-core-integration.test.js tests/ability-catalog-integration.test.js` passes **40/40** in `110236.270307` ms. The full suite has not been rerun for this batch; the previous clean isolated full-suite result applies to the prior four-mapping batch only.
+- A temporary test expecting armor alone to cause 0 same-realm damage was invalid: same-realm `powerRawDamage` floors at 1; only realm gap ≤−2 produces zero. No gameplay defect; the invalid assertion was removed.
 - The implementation-coverage audit also has a known baseline assertion mismatch: `Creator agent vocabulary must exclude permission changes` while the actual vocabulary includes `CREATOR_NPC_PROFILE` and `CREATOR_NPC_VITALS`.
 - Full-test output is at `/tmp/pi-bash-89580baa9d635c06.log`. The current full run took about 36.5 minutes; avoid repeating it unless needed for a clean isolated release gate.
 
@@ -46,7 +49,8 @@ The worktree has other pre-existing user-dirty modifications and untracked files
 
 ## Immediate handoff status
 
-- Initial four-ability slice was committed as `025dddc` (`feat: add four bounded ability components`) and pushed successfully to `origin/multihog-jianghu`. It contains only this handoff plus `src/source-systems/ability-catalog.js` and `tests/ability-catalog-v1.test.js`.
-- Verification task #64 completed: focused ability tests pass 21/21 and the clean isolated full suite passes 1,866/1,866. The shared dirty worktree still has three baseline-only failures; blocker-isolation task #65 is complete.
-- User's standing request: continue the complete Sealed Heaven-to-engine implementation, refactor the engine only when a demonstrated contract gap requires it, update this handoff each iteration, and push scoped changes.
-- Next immediate step: proceed to the next parity-matrix slice using existing deterministic engine seams, while keeping the known current-worktree failures and untouched user changes explicit.
+- Initial four-ability code slice was committed as `025dddc` (`feat: add four bounded ability components`) and pushed to `origin/multihog-jianghu`; that commit contains only the ability source and test. Handoff-only update was committed separately as `a250ef2` (`docs: record ability slice delivery`) and pushed.
+- Fifth ability slice code commit `ff425f3` (`feat: add capped Abyss Blade Qi transfer`) is pushed to `origin/multihog-jianghu`; it contains exactly `src/source-systems/ability-catalog.js` and `tests/ability-catalog-v1.test.js`. AC1-22/23 and the 40-test integration set pass; clean-archive typecheck passes. The full suite has not been rerun for this batch.
+- This handoff update is committed separately and pushed after the code commit; inspect the latest two commits with `git log --oneline -2`. Never stage unrelated dirty paths.
+- The full Sealed Heaven parity map remains in progress under task #67: 17 legacy, 37 bounded new components, and 578/632 source effects unsupported. Existing deterministic quest, travel, cultivation, narrative, and replay seams remain authoritative; do not replace the engine or execute source scripts.
+- User's standing request: continue the complete Sealed Heaven-to-engine implementation, refactor the engine only when a demonstrated contract gap requires it, update this handoff each iteration, and push scoped changes. Current worktree has unrelated dirty user files; preserve them.
