@@ -91,7 +91,9 @@ const mapped={
  // shortcut: fracture and Qi-defense breaking lack explicit combat rules; upgrade when those mechanics exist.
  'Axe Art - Bone Crusher':effect('strike',{target:'enemy',bonus:4,damageType:'qi',masterySkill:'Axe Art',scope:'One local target: Qi-focused axe impact',limits:['No fracture status, body-refinement-specific bonus, or Qi-defense bypass']}),
  // shortcut: projectile deflection and reach need explicit projectile events; this strike stays local.
- 'Saber Art - Wind Edge Draw':effect('strike',{target:'enemy',bonus:2,damageType:'qi',masterySkill:'Saber Art',scope:'One local target: quick wind-pressure saber draw',limits:['No projectile deflection or attacks beyond the local combat area']})
+ 'Saber Art - Wind Edge Draw':effect('strike',{target:'enemy',bonus:2,damageType:'qi',masterySkill:'Saber Art',scope:'One local target: quick wind-pressure saber draw',limits:['No projectile deflection or attacks beyond the local combat area']}),
+ // shortcut: the source's decisive framing has no kill rule; normal hit and realm checks remain authoritative.
+ 'Saber Art - Crescent Moon Severance':effect('strike',{target:'enemy',bonus:18,damageType:'physical',masterySkill:'Saber Art',scope:'One local target: decisive rising crescent saber cut',limits:['No guaranteed kill; normal hit and realm protections remain']})
 };
 for(const [name,e] of Object.entries(mapped)){
  const source=REGISTRY.abilities[name];
