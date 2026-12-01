@@ -89,7 +89,9 @@ const mapped={
  // shortcut: the inscription's spell payload is unspecified; extend when the source defines its effect.
  'Qi Inscription Strike':effect('strike',{target:'enemy',bonus:2,damageType:'qi',masterySkill:'Talisman Craft',scope:'One local target: contact-activated Qi inscription strike',limits:['No inscription placement, persistent mark, or separate spell payload']}),
  // shortcut: fracture and Qi-defense breaking lack explicit combat rules; upgrade when those mechanics exist.
- 'Axe Art - Bone Crusher':effect('strike',{target:'enemy',bonus:4,damageType:'qi',masterySkill:'Axe Art',scope:'One local target: Qi-focused axe impact',limits:['No fracture status, body-refinement-specific bonus, or Qi-defense bypass']})
+ 'Axe Art - Bone Crusher':effect('strike',{target:'enemy',bonus:4,damageType:'qi',masterySkill:'Axe Art',scope:'One local target: Qi-focused axe impact',limits:['No fracture status, body-refinement-specific bonus, or Qi-defense bypass']}),
+ // shortcut: projectile deflection and reach need explicit projectile events; this strike stays local.
+ 'Saber Art - Wind Edge Draw':effect('strike',{target:'enemy',bonus:2,damageType:'qi',masterySkill:'Saber Art',scope:'One local target: quick wind-pressure saber draw',limits:['No projectile deflection or attacks beyond the local combat area']})
 };
 for(const [name,e] of Object.entries(mapped)){
  const source=REGISTRY.abilities[name];
