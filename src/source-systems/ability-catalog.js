@@ -82,7 +82,8 @@ const mapped={
  'Dagger Art - Shadow Pierce':effect('strike',{target:'enemy',bonus:7,armorPierce:4,masterySkill:'Dagger Art',scope:'One local target: direct strike ignores up to 4 armor',limits:['No extended reach, shadow injury, or meridian damage']}),
  'Abyss Blade - Qi Devour Slash':effect('strike',{target:'enemy',bonus:10,qiTransferPerHit:ABYSS_BLADE_QI_TRANSFER_PER_HIT,masterySkill:'Sword Art',scope:'One local target: a damaging strike transfers up to 5 Qi to the wielder',limits:['5 Qi per landed strike is local balance; source specifies no amount','Transfer is limited by target Qi and wielder max Qi','Misses and strikes dealing zero HP damage transfer no Qi']}),
  'Harvest Strike':effect('strike',{target:'enemy',bonus:7,qiTransferPerHit:HARVEST_STRIKE_QI_TRANSFER_PER_HIT,masterySkill:'Spirit Farming',scope:'One local target: a damaging harvest strike transfers up to 3 Qi to the wielder',limits:['3 Qi per landed strike is local balance; source specifies no amount','Transfer is limited by target Qi and wielder max Qi','Misses and strikes dealing zero HP damage transfer no Qi','No crop growth, harvest yield, or terrain effects']}),
- 'Meteor Hammer Crash':effect('strike',{target:'enemy',bonus:10,masterySkill:'Chain Fighting',scope:'One local target: direct overhead physical impact',limits:['No Qi-barrier bypass, ground shockwave, area damage, knockback, or extended chain reach']})
+ 'Meteor Hammer Crash':effect('strike',{target:'enemy',bonus:10,masterySkill:'Chain Fighting',scope:'One local target: direct overhead physical impact',limits:['No Qi-barrier bypass, ground shockwave, area damage, knockback, or extended chain reach']}),
+ 'Axe Art - Titan Split':effect('strike',{target:'enemy',bonus:4,masterySkill:'Axe Art',scope:'One local target: overhead axe strike',limits:['Does not split formation barriers or Qi constructs; no terrain effects']})
 };
 for(const [name,e] of Object.entries(mapped)){
  const source=REGISTRY.abilities[name];
