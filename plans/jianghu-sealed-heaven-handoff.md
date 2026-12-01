@@ -15,7 +15,7 @@ The original full-assimilation plan at `plans/jianghu-multihog-full-assimilation
 
 ## Current implementation
 
-`src/source-systems/ability-catalog.js` adds six bounded, registry-backed mappings:
+`src/source-systems/ability-catalog.js` adds seven bounded, registry-backed mappings:
 
 - `Regeneration Technique`: restore up to 16 HP to self; no regeneration-over-time, vulnerability window, or Qi recovery.
 - `Shield Art - Qi Barrier Projection`: self ward, one hit, up to 6 absorption, 2 ticks; no ally coverage/redirection.
@@ -23,8 +23,9 @@ The original full-assimilation plan at `plans/jianghu-multihog-full-assimilation
 - `Dagger Art - Shadow Pierce`: direct enemy strike, source bonus 7 and armor pierce 4; no extended reach, shadow injury, or meridian damage.
 - `Abyss Blade - Qi Devour Slash`: enemy strike, source bonus 10 and Sword Art mastery; on actual HP damage, transfers up to 5 Qi from target to player. The source promises transfer but gives no amount, so 5 Qi/hit is an explicit local balance choice. Transfer is bounded by target current Qi and the player's `maxQi` headroom after source costs; miss and realm-protected zero-damage paths transfer nothing.
 - `Harvest Strike`: enemy strike, source bonus 7 and Spirit Farming mastery; the source requires Spirit Farming 12, Qi Circulation 10, and costs 20 Qi. On actual HP damage, transfers up to 3 Qi from target to player. The source omits the transfer amount, so 3 Qi/hit is a local balance choice; no crop growth, yield, or terrain effects are modeled.
+- `Meteor Hammer Crash`: single-target physical strike, source bonus 10 and Chain Fighting mastery; source requirements include Chain Fighting 14, body 12, Qi cost 35, and cooldown 5. This bounded mapping omits Qi-barrier bypass, shockwave, area damage, knockback, and extended chain reach.
 
-Source prerequisites, Qi cost, and cooldown still come from the source registry. `tests/ability-catalog-v1.test.js` passes **24/24**; the ability/RPG integration set passes **41/41**. Coverage is 38 newly mapped abilities; 577 of 632 source abilities still have no bounded effect mapping.
+Source prerequisites, Qi cost, and cooldown still come from the source registry. `tests/ability-catalog-v1.test.js` passes **25/25**; the ability/RPG integration set passes **42/42**. Coverage is 39 newly mapped abilities; 576 of 632 source abilities still have no bounded effect mapping.
 
 ## Verification evidence and known worktree blockers
 
@@ -32,10 +33,10 @@ Source prerequisites, Qi cost, and cooldown still come from the source registry.
 - In an earlier temporary clean `git archive HEAD`, the 5 G103Q and 2 G10 tests passed **7/7**. Clean-archive `npm run typecheck` passed for that earlier state.
 - For an earlier ability batch, a temporary detached worktree at HEAD with only the two ability source/test files overlaid passed full `npm test` **1,866/1,866**, duration `2,156,745.002781` ms. The temporary worktree was removed; this full-suite evidence predates Abyss Blade and Harvest Strike.
 - Current dirty-worktree typecheck errors point to the untracked `src/source-systems/character-profile.js` and pre-existing modified `src/source-systems/extended-character-creation.js`; do not repair or stage them as part of this integration without explicit scope. For the Harvest Strike patch, clean-archive `tsc --noEmit -p tsconfig.json` and `tsc -p tsconfig.boundaries.json` both completed before the contract runner. The full `npm run typecheck` wrapper exceeded 900 seconds in `scripts/check_type_contracts.mjs` (54 sequential `spawnSync('tsc')` calls); its prefix reached the frontier-seal checks, and the remaining ten fixture checks were run separately and all passed. Report the wrapper as timed out, not as a single-command pass. A bare archive without dependencies failed with `sh: 1: tsc: not found`.
-- For the Harvest Strike patch, `node --test tests/ability-catalog-v1.test.js tests/rpg-core-integration.test.js tests/ability-catalog-integration.test.js` passes **41/41** in `41476.784388` ms. The full suite has not been rerun for this batch; prior clean isolated full-suite evidence does not cover the latest ability slices.
+- For the Harvest Strike patch, `node --test tests/ability-catalog-v1.test.js tests/rpg-core-integration.test.js tests/ability-catalog-integration.test.js` passed **41/41** in `41476.784388` ms. For Meteor Hammer Crash, the focused ability suite passes **25/25** and the same ability/RPG integration set passes **42/42** in `24680.91142` ms. A clean-archive `npm test` reached test 945 and was killed at 900 seconds; it produced no final TAP summary, so the full suite is not verified for this batch.
 - A temporary test expecting armor alone to cause 0 same-realm damage was invalid: same-realm `powerRawDamage` floors at 1; only realm gap ≤−2 produces zero. No gameplay defect; the invalid assertion was removed.
 - The implementation-coverage audit also has a known baseline assertion mismatch: `Creator agent vocabulary must exclude permission changes` while the actual vocabulary includes `CREATOR_NPC_PROFILE` and `CREATOR_NPC_VITALS`.
-- Full-test output is at `/tmp/pi-bash-89580baa9d635c06.log`. The current full run took about 36.5 minutes; avoid repeating it unless needed for a clean isolated release gate.
+- Earlier full-test output is at `/tmp/pi-bash-89580baa9d635c06.log`; that prior completed run took about 36.5 minutes. Avoid repeating the full suite unless needed for a clean isolated release gate.
 
 The worktree has other pre-existing user-dirty modifications and untracked files. Preserve them. Never use `git reset`, clean, or broad `git add`; inspect diffs and stage only explicit files owned by this task.
 
@@ -52,6 +53,7 @@ The worktree has other pre-existing user-dirty modifications and untracked files
 
 - Initial four-ability code slice was committed as `025dddc` (`feat: add four bounded ability components`) and pushed to `origin/multihog-jianghu`; that commit contains only the ability source and test. Handoff-only update was committed separately as `a250ef2` (`docs: record ability slice delivery`) and pushed.
 - Fifth ability slice code commit `ff425f3` (`feat: add capped Abyss Blade Qi transfer`) was pushed to `origin/multihog-jianghu`; handoff commit `fe61a2b` followed it.
-- Sixth ability slice code commit `2f0d3a2` (`feat: add capped Harvest Strike Qi transfer`) is pushed to `origin/multihog-jianghu`; it contains exactly `src/source-systems/ability-catalog.js` and `tests/ability-catalog-v1.test.js`. AC1-24 passes within the 24-test ability suite; the 41-test integration set passes. Full suite not rerun. This handoff update is the scoped docs follow-up; inspect the latest two commits with `git log --oneline -2` afterward.
-- The full Sealed Heaven parity map remains in progress under task #67: 17 legacy, 38 bounded new components, and 577/632 source effects unsupported. Existing deterministic quest, travel, cultivation, narrative, and replay seams remain authoritative; do not replace the engine or execute source scripts.
+- Sixth ability slice code commit `2f0d3a2` (`feat: add capped Harvest Strike Qi transfer`) and handoff commit `c905e3f` are pushed to `origin/multihog-jianghu`.
+- Seventh ability slice code commit `29edca9` (`feat: add bounded Meteor Hammer Crash mapping`) is pushed to `origin/multihog-jianghu`; it contains exactly `src/source-systems/ability-catalog.js` and `tests/ability-catalog-v1.test.js`. AC1-25 and the 42-test integration set pass. The clean-archive full-suite attempt timed out after 900 seconds at test 945; do not report a full-suite pass.
+- The full Sealed Heaven parity map remains in progress under task #67: 17 legacy, 39 bounded new components, and 576/632 source effects unsupported. Existing deterministic quest, travel, cultivation, narrative, and replay seams remain authoritative; do not replace the engine or execute source scripts.
 - User's standing request: continue the complete Sealed Heaven-to-engine implementation, refactor the engine only when a demonstrated contract gap requires it, update this handoff each iteration, and push scoped changes. Current worktree has unrelated dirty user files; preserve them.
