@@ -15,7 +15,7 @@ The original full-assimilation plan at `plans/jianghu-multihog-full-assimilation
 
 ## Current implementation
 
-`src/source-systems/ability-catalog.js` adds eleven bounded, registry-backed mappings:
+`src/source-systems/ability-catalog.js` adds twelve bounded, registry-backed mappings:
 
 - `Regeneration Technique`: restore up to 16 HP to self; no regeneration-over-time, vulnerability window, or Qi recovery.
 - `Shield Art - Qi Barrier Projection`: self ward, one hit, up to 6 absorption, 2 ticks; no ally coverage/redirection.
@@ -28,8 +28,9 @@ The original full-assimilation plan at `plans/jianghu-multihog-full-assimilation
 - `Saber Art - Storm Rider Slash`: single-target physical strike, source bonus 3 and Saber Art mastery; source requires Saber Art 4 and Horsemanship 1, with cooldown 2 and no Qi cost. The bounded mapping does not model charge-distance movement or momentum scaling.
 - `Qi Inscription Strike`: single-target Qi-damage strike, source bonus 2 and Talisman Craft mastery; source requires Talisman Craft 4, cooldown 6, and no Qi cost. Models the contact-activated inscription as one direct local hit. The source leaves the secondary spell payload unspecified, so no inscription placement, persistent mark, or separate spell effect is modeled.
 - `Axe Art - Bone Crusher`: single-target Qi-damage axe strike, source bonus 4 and Axe Art mastery; source requires Axe Art 5, costs 3 Qi, and has cooldown 3. The mapping exposes the Qi-focused hit only; no fracture status, body-refinement-specific bonus, or Qi-defense bypass is modeled.
+- `Saber Art - Wind Edge Draw`: single-target Qi-damage saber draw, source bonus 2 and Saber Art mastery; source requires Saber Art 3 and cooldown 1, with no Qi cost. The mapping models one local Qi hit; projectile deflection and attacks beyond the local combat area are omitted.
 
-Source prerequisites, Qi cost, and cooldown still come from the source registry. `tests/ability-catalog-v1.test.js` passes **29/29**; the ability/RPG integration set passes **17/17**. Coverage is 43 newly mapped abilities; 572 of 632 source abilities still have no bounded effect mapping. `Basic Iron Fist` remains in the 17-name legacy combat set and must not be double-counted as a new component.
+Source prerequisites, Qi cost, and cooldown still come from the source registry. For the latest Wind Edge slice, `tests/ability-catalog-v1.test.js` passes **30/30** and the combined ability/RPG integration set passes **47/47**. Coverage is 44 newly mapped abilities; 571 of 632 source abilities still have no bounded effect mapping. `Basic Iron Fist` remains in the 17-name legacy combat set and must not be double-counted as a new component.
 
 ## Verification evidence and known worktree blockers
 
@@ -41,6 +42,7 @@ Source prerequisites, Qi cost, and cooldown still come from the source registry.
 - For Saber Art - Storm Rider Slash, the focused ability suite passes **27/27** and the same integration set passes **44/44** in `23246.697261` ms. The full suite and typecheck were not rerun for this JS-only slice; the clean full-suite and typecheck wrapper remain timeout blockers.
 - For Qi Inscription Strike, the focused ability suite passes **28/28** in `1522.822378` ms and the ability/RPG integration tests pass **17/17** in `23021.096392` ms. Full suite not rerun because the prior clean-archive attempt timed out after 900 seconds at test 945; no TypeScript changed. AC1-28 verifies Qi damage, no Qi expenditure, and the explicit omission of an unspecified spell payload.
 - For Axe Art - Bone Crusher, the combined focused ability/RPG integration command passed **46/46** in `24799.131809` ms (29 catalog tests plus 17 RPG/ability integration tests). No full suite or typecheck rerun for this JS-only slice; the prior clean-archive full-suite attempt timed out at test 945 after 900 seconds.
+- For Saber Art - Wind Edge Draw, AC1-30 passes and the combined ability/RPG integration set passed **47/47** in `25110.140691` ms. The full suite and typecheck were not rerun for this JS-only mapping.
 - A temporary test expecting armor alone to cause 0 same-realm damage was invalid: same-realm `powerRawDamage` floors at 1; only realm gap ≤−2 produces zero. No gameplay defect; the invalid assertion was removed.
 - The implementation-coverage audit also has a known baseline assertion mismatch: `Creator agent vocabulary must exclude permission changes` while the actual vocabulary includes `CREATOR_NPC_PROFILE` and `CREATOR_NPC_VITALS`.
 - Earlier full-test output is at `/tmp/pi-bash-89580baa9d635c06.log`; that prior completed run took about 36.5 minutes. Avoid repeating the full suite unless needed for a clean isolated release gate.
@@ -66,5 +68,6 @@ The worktree has other pre-existing user-dirty modifications and untracked files
 - Ninth ability slice code commit `b1418db` (`feat: add bounded Storm Rider Slash mapping`) was pushed to `origin/multihog-jianghu`; AC1-27 and the 44-test integration set pass. This handoff revision records the Storm Rider slice; full-suite and typecheck were not rerun.
 - Tenth ability slice code commit `7c421b0` (`feat: add bounded Qi Inscription Strike`) was pushed to `origin/multihog-jianghu`; AC1-28 and the ability/RPG integration set pass. This handoff revision records the Qi Inscription slice; full-suite and typecheck were not rerun.
 - Eleventh ability slice code commit `6c9f5af` (`feat: add bounded Axe Art Bone Crusher`) was pushed to `origin/multihog-jianghu`; AC1-29 and the combined focused/integration set pass 46/46. This handoff revision records the Bone Crusher mapping; full-suite and typecheck were not rerun.
-- The full Sealed Heaven parity map remains in progress under task #67: 17 legacy, 43 bounded new components, and 572/632 source effects unsupported. Existing deterministic quest, travel, cultivation, narrative, and replay seams remain authoritative; do not replace the engine or execute source scripts.
+- Twelfth ability slice code commit `0849a4f` (`feat: add bounded Wind Edge Draw mapping`) was pushed to `origin/multihog-jianghu`; AC1-30 and the combined focused/integration set pass 47/47. This handoff update records the mapping; full-suite and typecheck were not rerun for this JS slice.
+- The full Sealed Heaven parity map remains in progress under task #67: 17 legacy, 44 bounded new components, and 571/632 source effects unsupported. Existing deterministic quest, travel, cultivation, narrative, and replay seams remain authoritative; do not replace the engine or execute source scripts.
 - User's standing request: continue the complete Sealed Heaven-to-engine implementation, refactor the engine only when a demonstrated contract gap requires it, update this handoff each iteration, and push scoped changes. Current worktree has unrelated dirty user files; preserve them.
