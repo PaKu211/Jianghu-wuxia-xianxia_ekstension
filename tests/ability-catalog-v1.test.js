@@ -40,7 +40,7 @@ test('AC1-01 all 632 requirements and 311 item bonus records match independent r
   const compiled=ABILITY_CATALOG[name];assert.equal(compiled.bonus,a.bonus,name);assert.equal(compiled.cooldown,a.cooldown,name);assert.deepEqual(compiled.requirements,a.requirements,name);assert.ok(Object.isFrozen(compiled));assert.ok(Object.isFrozen(compiled.requirements));
  }
  let bonuses=0;for(const [name,x] of Object.entries(source.itemTypes)){assert.deepEqual(ITEM_CATALOG[name].bonuses,x.bonuses,name);bonuses+=x.bonuses.length;assert.ok(Object.isFrozen(ITEM_CATALOG[name].bonuses));}
- assert.equal(bonuses,307);assert.deepEqual(LEGACY_ABILITY_NAMES,CURRENT_COMBAT_ABILITIES);assert.equal(LEGACY_ABILITY_NAMES.length,17);assert.equal(NEW_ABILITY_NAMES.length,36);
+ assert.equal(bonuses,307);assert.deepEqual(LEGACY_ABILITY_NAMES,CURRENT_COMBAT_ABILITIES);assert.equal(LEGACY_ABILITY_NAMES.length,17);assert.equal(NEW_ABILITY_NAMES.length,37);
 });
 
 test('AC1-02 catalog compilation stays lazy on kernel import and never interprets arbitrary names',()=>{
@@ -65,7 +65,7 @@ test('AC1-03 every catalog ability has independent resource totals and exact coo
 });
 
 test('AC1-04 coverage separates catalog, prerequisite, concrete component, and full narrative semantics',()=>{
- const c=implementationCoverage();assert.deepEqual(c.counts,{abilities:632,items:311,legacyAbilityComponents:17,newAbilityComponents:36,unsupportedAbilityEffects:579,itemBonusEntries:307,legacyConsumables:3});
+ const c=implementationCoverage();assert.deepEqual(c.counts,{abilities:632,items:311,legacyAbilityComponents:17,newAbilityComponents:37,unsupportedAbilityEffects:578,itemBonusEntries:307,legacyConsumables:3});
  assert.equal(c.abilities.filter(a=>a.fullSourceEffect).length,0);assert.equal(c.items.filter(a=>a.fullSourceEffect).length,0);
  assert.equal(c.abilities.find(a=>a.name==='Architecture - Fortress Doctrine').effectRoute,'unsupported');
  assert.equal(ITEM_CATALOG['Beast Healing Pill'].legacyConsumable,false);assert.equal(ITEM_CATALOG['Meditation Cushion'].legacyConsumable,false);
@@ -81,11 +81,12 @@ test('AC1-05 explicit opt-in is one-time and grants no resources, skills, or inv
  deny(s,command('ABILITY_EXECUTE',{name:'Bruise-Fading Breath'}),'ABILITY_EFFECTS_NOT_ENABLED');
 });
 
-test('AC1-06 each of 36 curated names has an executable state component and pays source costs',async()=>{
+test('AC1-06 each of 37 curated names has an executable state component and pays source costs',async()=>{
  for(const name of NEW_ABILITY_NAMES){
   const s=await enabled(),p=payload(name),r=act(s,'ABILITY_EXECUTE',p),a=source.abilities[name],e=ABILITY_EFFECTS[name];
   const qiCost=a.requirements.filter(q=>q.type==='resource'&&q.variable==='Qi').reduce((n,q)=>n+q.amount,0);
-  assert.equal(r.state.actors.pc_001.qi,s.actors.pc_001.qi-qiCost,name);
+  const qiTransfer=Math.min(e.qiTransferPerHit,s.actors.npc_001.qi,Math.max(0,s.actors.pc_001.maxQi-(s.actors.pc_001.qi-qiCost)));
+  assert.equal(r.state.actors.pc_001.qi,s.actors.pc_001.qi-qiCost+qiTransfer,name);
   assert.equal(r.state.logicalTick,s.logicalTick+1,name);assert.equal(r.state.sourceSystems.lastUsed[name],r.state.logicalTick,name);
   assert.equal(r.state.abilityEffects.uses,1,name);assert.deepEqual(r.state.sourceSystems.inventory,s.sourceSystems.inventory,name);
   if(e.kind==='restore'){const id=e.target==='self'?'pc_001':'npc_001';assert.ok(r.state.actors[id].hp>s.actors[id].hp||r.state.actors[id].meridianIntegrity>s.actors[id].meridianIntegrity,name);}
@@ -163,7 +164,7 @@ test('AC1-14 forged ledger state is rejected; death removes every temporary comp
 
 test('AC1-15 UI options and coverage views remain pure and disclose omitted semantics',async()=>{
  const s=await enabled(),before=canonical(s),opts=abilityEffectOptions(s),view=abilityEffectsView(s);
- assert.equal(opts.length,36);assert.equal(view.enabled,true);assert.equal(view.uses,0);assert.ok(opts.every(x=>x.scope&&x.limits.length));assert.equal(canonical(s),before);
+ assert.equal(opts.length,37);assert.equal(view.enabled,true);assert.equal(view.uses,0);assert.ok(opts.every(x=>x.scope&&x.limits.length));assert.equal(canonical(s),before);
  const learned=clone(s);learned.sourceSystems.learnedAbilities=['Bruise-Fading Breath'];assert.deepEqual(abilityEffectOptions(learned).map(x=>x.name),['Bruise-Fading Breath']);
 });
 
@@ -220,4 +221,37 @@ test('AC1-21 Shadow Pierce is a local single-target strike with bounded armor pi
  const pierced=act(armored,'ABILITY_EXECUTE',{name:'Dagger Art - Shadow Pierce',targetId:'npc_001'},20);
  assert.ok(hit.state.actors.npc_001.hp<plain.actors.npc_001.hp);
  assert.equal(plain.actors.npc_001.hp-hit.state.actors.npc_001.hp,armored.actors.npc_001.hp-pierced.state.actors.npc_001.hp);
+});
+
+test('AC1-22 Abyss Blade transfers up to five Qi on a successful damaging hit',async()=>{
+ const full=await enabled(),hit=act(full,'ABILITY_EXECUTE',{name:'Abyss Blade - Qi Devour Slash',targetId:'npc_001'},20);
+ assert.ok(hit.state.actors.npc_001.hp<full.actors.npc_001.hp);
+ assert.equal(hit.state.actors.pc_001.qi,975);
+ assert.equal(hit.state.actors.npc_001.qi,995);
+ assert.match(hit.summary,/transferred 5 Qi/);
+
+ const low=await enabled();low.actors.npc_001.qi=3;
+ const capped=act(low,'ABILITY_EXECUTE',{name:'Abyss Blade - Qi Devour Slash',targetId:'npc_001'},20);
+ assert.equal(capped.state.actors.pc_001.qi,973);
+ assert.equal(capped.state.actors.npc_001.qi,0);
+ assert.match(capped.summary,/transferred 3 Qi/);
+ assert.ok(capped.state.actors.pc_001.qi<=capped.state.actors.pc_001.maxQi);
+});
+
+test('AC1-23 Abyss Blade does not transfer Qi on a miss or realm-blocked hit',async()=>{
+ const miss=await enabled();miss.actors.npc_001.defenseRating=100000;
+ const missed=act(miss,'ABILITY_EXECUTE',{name:'Abyss Blade - Qi Devour Slash',targetId:'npc_001'},1);
+ assert.match(missed.summary,/missed/);
+ assert.equal(missed.state.actors.pc_001.qi,970);
+ assert.equal(missed.state.actors.npc_001.qi,1000);
+
+ const blocked=await enabled();blocked.actors.pc_001.attackRating=10000;
+ blocked.actors.npc_001.defenseRating=0;blocked.actors.npc_001.realmId='Core Formation';
+ const hp=blocked.actors.npc_001.hp;
+ const resisted=act(blocked,'ABILITY_EXECUTE',{name:'Abyss Blade - Qi Devour Slash',targetId:'npc_001'},20);
+ assert.match(resisted.summary,/upward defeat blocked/);
+ assert.equal(resisted.state.actors.npc_001.hp,hp);
+ assert.equal(resisted.state.actors.pc_001.qi,970);
+ assert.equal(resisted.state.actors.npc_001.qi,1000);
+
 });

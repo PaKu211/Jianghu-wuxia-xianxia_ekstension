@@ -26,7 +26,7 @@ const ACTIVE_SLOTS=Object.freeze(['ward','resistance','bind','silence','weaken']
 // against the original resolver; an accidental divergence fails acceptance.
 export const LEGACY_ABILITY_NAMES=Object.freeze(['Qi Ward','Qi Burst','Qi Reinforcement','Qi Healing Circulation','Ice Prison Bind','Qi Infusion Strike','Qi Circulation - Emergency Meridian Reset','Flame Palm Strike','Flame Blade - Azure Lotus','Ice Blade - Frozen Star Slash','Basic Iron Fist','Stone Palm Strike','Mountain-Crushing Palm','Sword Qi Slash','Sword Art - Crescent Moon Slash','Plum Blossom First Form Morning Dew','Plum Blossom Second Form Wind Through Branches']);
 /** @typedef {'restore'|'ward'|'resistance'|'bind'|'silence'|'strike'} EffectKind */
-/** @typedef {{kind:EffectKind,target:'self'|'enemy'|'living',duration:number,amount:number,meridian:number,hits:number,halve:boolean,rooted:boolean,qiPerTick:number,bonus:number,armorPierce:number,hit:number,defense:number,damageType:string,masterySkill:string,blocksRecovery:boolean,scope:string,limits:readonly string[]}} AbilityEffect */
+/** @typedef {{kind:EffectKind,target:'self'|'enemy'|'living',duration:number,amount:number,meridian:number,hits:number,halve:boolean,rooted:boolean,qiPerTick:number,qiTransferPerHit:number,bonus:number,armorPierce:number,hit:number,defense:number,damageType:string,masterySkill:string,blocksRecovery:boolean,scope:string,limits:readonly string[]}} AbilityEffect */
 /** @typedef {{name:string,targetId:string,castTick:number,expiresAt:number,hitsRemaining:number}} ActiveAbilityEffect */
 /** @typedef {{format:string,policy:string,sourceHash:string,enabledRevision:number,enabledTick:number,uses:number,lastCast:{name:string,targetId:string,tick:number,revision:number}|null,active:Record<string,ActiveAbilityEffect>}} AbilityEffectsLedger */
 /** @typedef {import('./ability-profile.js').ProfileState & import('./gameplay-contracts.js').CombatPowerState & import('./rpg-contracts.js').RpgState & {abilityEffects?:AbilityEffectsLedger,worldStudio?:{combat?:import('../creator/studio-combat.js').StudioCombat}}} AbilityState */
@@ -36,7 +36,9 @@ export const LEGACY_ABILITY_NAMES=Object.freeze(['Qi Ward','Qi Burst','Qi Reinfo
 /** @param {string} code @returns {never} */
 function fail(code){throw Error(code);}
 /** @param {EffectKind} kind @param {Partial<Omit<AbilityEffect,'kind'>>} options @returns {AbilityEffect} */
-function effect(kind,options){return Object.freeze({kind,target:'self',duration:0,amount:0,meridian:0,hits:0,halve:false,rooted:false,qiPerTick:0,bonus:0,armorPierce:0,hit:0,defense:0,damageType:'physical',masterySkill:'Qi Circulation',blocksRecovery:false,scope:'Explicit bounded component',...options,limits:Object.freeze([...(options.limits??[])])});}
+function effect(kind,options){return Object.freeze({kind,target:'self',duration:0,amount:0,meridian:0,hits:0,halve:false,rooted:false,qiPerTick:0,qiTransferPerHit:0,bonus:0,armorPierce:0,hit:0,defense:0,damageType:'physical',masterySkill:'Qi Circulation',blocksRecovery:false,scope:'Explicit bounded component',...options,limits:Object.freeze([...(options.limits??[])])});}
+/** Local balance is explicit when source prose does not specify a numeric effect. */
+const ABYSS_BLADE_QI_TRANSFER_PER_HIT=5;
 /** Every number that is not a source prerequisite, cooldown, or strike bonus is
  * local balance for this immutable v1 policy. Scope omissions are user-visible.
  * @type {Record<string,AbilityEffect>} */
@@ -76,7 +78,8 @@ const mapped={
  'Regeneration Technique':effect('restore',{amount:16,scope:'Self: immediately restores up to 16 HP',limits:['No regeneration over time, vulnerability window, or Qi recovery']}),
  'Shield Art - Qi Barrier Projection':effect('ward',{duration:2,amount:6,hits:1,scope:'Self: one incoming hit absorbs up to 6 damage',limits:['No ally coverage, damage distribution, or redirection']}),
  'Saber Art - Qi Sever Strike':effect('silence',{target:'enemy',duration:3,masterySkill:'Saber Art',scope:'One local target: Qi technique use sealed for 3 ticks',limits:['No HP damage or suppression of ordinary physical actions and non-Qi powers']}),
- 'Dagger Art - Shadow Pierce':effect('strike',{target:'enemy',bonus:7,armorPierce:4,masterySkill:'Dagger Art',scope:'One local target: direct strike ignores up to 4 armor',limits:['No extended reach, shadow injury, or meridian damage']})
+ 'Dagger Art - Shadow Pierce':effect('strike',{target:'enemy',bonus:7,armorPierce:4,masterySkill:'Dagger Art',scope:'One local target: direct strike ignores up to 4 armor',limits:['No extended reach, shadow injury, or meridian damage']}),
+ 'Abyss Blade - Qi Devour Slash':effect('strike',{target:'enemy',bonus:10,qiTransferPerHit:ABYSS_BLADE_QI_TRANSFER_PER_HIT,masterySkill:'Sword Art',scope:'One local target: a damaging strike transfers up to 5 Qi to the wielder',limits:['5 Qi per landed strike is local balance; source specifies no amount','Transfer is limited by target Qi and wielder max Qi','Misses and strikes dealing zero HP damage transfer no Qi']})
 };
 for(const [name,e] of Object.entries(mapped)){
  const source=REGISTRY.abilities[name];
@@ -227,8 +230,10 @@ export function applyAbilityEffect(draft,command,gate,dice=null,rules=undefined)
  const raw=powerRawDamage(skill.baseDamage+Math.floor(mastery/10)+e.bonus+rpgDamage-armor,power);
  const defended=absorbAbilityDefense(draft,checked.targetId,raw,checked.tick,e.damageType);
  const dealt=powerHpDamage(defended.damage,target,power);target.hp-=dealt;target.alive=target.hp>0;
+ const qiTransfer=dealt>0?Math.min(e.qiTransferPerHit,target.qi,Math.max(0,actor.maxQi-actor.qi)):0;
+ if(qiTransfer>0)draft.actors={...draft.actors,pc_001:{...actor,qi:actor.qi+qiTransfer},[checked.targetId]:{...target,qi:target.qi-qiTransfer}};
  if(target.alive&&dealt>0&&power.gap>=0&&e.duration)install(checked.name==='Fist Art - Meridian Seal Strike'?'silence':'weaken');
- return `${checked.name}: ${dealt} ${e.damageType} HP damage to ${target.displayName}; ${e.scope}${power.gap<0?'; upward defeat blocked':''}`;
+ return `${checked.name}: ${dealt} ${e.damageType} HP damage to ${target.displayName}${qiTransfer?`; transferred ${qiTransfer} Qi from ${target.displayName}`:''}; ${e.scope}${power.gap<0?'; upward defeat blocked':''}`;
 }
 /** @param {ActiveAbilityEffect|undefined} row @param {number} tick */
 const activeAt=(row,tick)=>!!row&&tick<=row.expiresAt;
