@@ -37,8 +37,9 @@ export const LEGACY_ABILITY_NAMES=Object.freeze(['Qi Ward','Qi Burst','Qi Reinfo
 function fail(code){throw Error(code);}
 /** @param {EffectKind} kind @param {Partial<Omit<AbilityEffect,'kind'>>} options @returns {AbilityEffect} */
 function effect(kind,options){return Object.freeze({kind,target:'self',duration:0,amount:0,meridian:0,hits:0,halve:false,rooted:false,qiPerTick:0,qiTransferPerHit:0,bonus:0,armorPierce:0,hit:0,defense:0,damageType:'physical',masterySkill:'Qi Circulation',blocksRecovery:false,scope:'Explicit bounded component',...options,limits:Object.freeze([...(options.limits??[])])});}
-/** Local balance is explicit when source prose does not specify a numeric effect. */
+/** Local transfer amounts are explicit when source prose does not specify one. */
 const ABYSS_BLADE_QI_TRANSFER_PER_HIT=5;
+const HARVEST_STRIKE_QI_TRANSFER_PER_HIT=3;
 /** Every number that is not a source prerequisite, cooldown, or strike bonus is
  * local balance for this immutable v1 policy. Scope omissions are user-visible.
  * @type {Record<string,AbilityEffect>} */
@@ -79,7 +80,8 @@ const mapped={
  'Shield Art - Qi Barrier Projection':effect('ward',{duration:2,amount:6,hits:1,scope:'Self: one incoming hit absorbs up to 6 damage',limits:['No ally coverage, damage distribution, or redirection']}),
  'Saber Art - Qi Sever Strike':effect('silence',{target:'enemy',duration:3,masterySkill:'Saber Art',scope:'One local target: Qi technique use sealed for 3 ticks',limits:['No HP damage or suppression of ordinary physical actions and non-Qi powers']}),
  'Dagger Art - Shadow Pierce':effect('strike',{target:'enemy',bonus:7,armorPierce:4,masterySkill:'Dagger Art',scope:'One local target: direct strike ignores up to 4 armor',limits:['No extended reach, shadow injury, or meridian damage']}),
- 'Abyss Blade - Qi Devour Slash':effect('strike',{target:'enemy',bonus:10,qiTransferPerHit:ABYSS_BLADE_QI_TRANSFER_PER_HIT,masterySkill:'Sword Art',scope:'One local target: a damaging strike transfers up to 5 Qi to the wielder',limits:['5 Qi per landed strike is local balance; source specifies no amount','Transfer is limited by target Qi and wielder max Qi','Misses and strikes dealing zero HP damage transfer no Qi']})
+ 'Abyss Blade - Qi Devour Slash':effect('strike',{target:'enemy',bonus:10,qiTransferPerHit:ABYSS_BLADE_QI_TRANSFER_PER_HIT,masterySkill:'Sword Art',scope:'One local target: a damaging strike transfers up to 5 Qi to the wielder',limits:['5 Qi per landed strike is local balance; source specifies no amount','Transfer is limited by target Qi and wielder max Qi','Misses and strikes dealing zero HP damage transfer no Qi']}),
+ 'Harvest Strike':effect('strike',{target:'enemy',bonus:7,qiTransferPerHit:HARVEST_STRIKE_QI_TRANSFER_PER_HIT,masterySkill:'Spirit Farming',scope:'One local target: a damaging harvest strike transfers up to 3 Qi to the wielder',limits:['3 Qi per landed strike is local balance; source specifies no amount','Transfer is limited by target Qi and wielder max Qi','Misses and strikes dealing zero HP damage transfer no Qi','No crop growth, harvest yield, or terrain effects']})
 };
 for(const [name,e] of Object.entries(mapped)){
  const source=REGISTRY.abilities[name];
