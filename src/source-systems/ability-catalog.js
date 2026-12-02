@@ -117,7 +117,9 @@ const mapped={
  // shortcut: local armor penetration is modeled; Qi barriers and internal injury are not.
  'Sword Art - Penetrating Spiral':effect('strike',{target:'enemy',bonus:9,armorPierce:4,damageType:'physical',masterySkill:'Sword Art',scope:'One local target: spiraling sword drill pierces up to 4 armor',limits:['Armor pierce 4 is local balance; no guaranteed hit or full defense bypass','No Qi-barrier bypass or internal injury']}),
  // shortcut: reuse source bonus 5 as local one-hit absorption; redirect and counter are unavailable.
- 'Sword Art - Reverse Edge Parry':effect('ward',{target:'self',duration:2,amount:5,hits:1,scope:'Self only: one incoming hit absorbs up to 5 damage',limits:['No force redirection, counterstrike, or near-invulnerability']})
+ 'Sword Art - Reverse Edge Parry':effect('ward',{target:'self',duration:2,amount:5,hits:1,scope:'Self only: one incoming hit absorbs up to 5 damage',limits:['No force redirection, counterstrike, or near-invulnerability']}),
+ // shortcut: source specifies no duration or absorption amount; use a local 4-tick window and bonus-18 one-hit cap.
+ 'Shield Art - Immovable Gate Stance':effect('ward',{target:'self',duration:4,amount:18,hits:1,rooted:true,scope:'Self only: rooted shield stance absorbs up to 18 damage from one hit',limits:['No ally protection, charge-breaking, or technique deflection','No selective damage filtering or attack redirection']})
 };
 for(const [name,e] of Object.entries(mapped)){
  const source=REGISTRY.abilities[name];
