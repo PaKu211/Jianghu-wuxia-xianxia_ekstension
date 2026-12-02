@@ -103,7 +103,9 @@ const mapped={
  // shortcut: six armor points model a limited shield split; stance and injury rules aren't represented.
  'Axe Art - Mountain-Splitting Arc':effect('strike',{target:'enemy',bonus:18,armorPierce:6,damageType:'physical',masterySkill:'Axe Art',scope:'One local target: committed overhead axe arc',limits:['Armor pierce 6 is local balance; no guaranteed hit, stance collapse, bone injury, or total shield destruction']}),
  // shortcut: the dome is self-only and single-hit; no ally protection or defensive retaliation.
- 'Qi Shield Dome':effect('ward',{target:'self',duration:4,amount:4,hits:1,scope:'Self only: one hit absorbs up to 4 damage',limits:['No nearby allies, focus lock, or attack restriction','No adaptive defense, reflection, or retaliation']})
+ 'Qi Shield Dome':effect('ward',{target:'self',duration:4,amount:4,hits:1,scope:'Self only: one hit absorbs up to 4 damage',limits:['No nearby allies, focus lock, or attack restriction','No adaptive defense, reflection, or retaliation']}),
+ // shortcut: local cap3/duration2; dimensional force routing is not modeled.
+ 'Void Walking - Void Shield':effect('ward',{target:'self',duration:2,amount:3,hits:1,scope:'Self only: one incoming hit absorbs up to 3 damage',limits:['Local absorption only; no dimensional force routing, displacement, or reflection']})
 };
 for(const [name,e] of Object.entries(mapped)){
  const source=REGISTRY.abilities[name];
