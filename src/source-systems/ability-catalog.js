@@ -111,7 +111,9 @@ const mapped={
  // shortcut: fixed self protection only; retaliation and rage/wound adaptation are not modeled.
  'Demonic Qi Armor':effect('ward',{target:'self',duration:7,amount:10,hits:3,scope:'Self only: three fixed 10-point layers, one per hit',limits:['No corruptive Qi retaliation, rage/wound scaling, or adaptive absorption']}),
  // shortcut: reflection and Qi freezing are not modeled; this shield only absorbs one hit.
- 'Ice Mirror Shield':effect('ward',{target:'self',duration:7,amount:10,hits:1,scope:'Self only: one incoming hit absorbs up to 10 damage',limits:['No reflection, Qi freezing, or damage-type-specific filtering']})
+ 'Ice Mirror Shield':effect('ward',{target:'self',duration:7,amount:10,hits:1,scope:'Self only: one incoming hit absorbs up to 10 damage',limits:['No reflection, Qi freezing, or damage-type-specific filtering']}),
+ // shortcut: only a brief self ward is represented; anchoring and Qi recovery are not modeled.
+ 'Shield Art - Fortress Stance':effect('ward',{target:'self',duration:1,amount:3,hits:1,scope:'Self only: one incoming hit absorbs up to 3 damage',limits:['No rooting or immobility','No Qi recovery']})
 };
 for(const [name,e] of Object.entries(mapped)){
  const source=REGISTRY.abilities[name];

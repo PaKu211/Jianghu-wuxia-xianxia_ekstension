@@ -40,7 +40,7 @@ test('AC1-01 all 632 requirements and 311 item bonus records match independent r
   const compiled=ABILITY_CATALOG[name];assert.equal(compiled.bonus,a.bonus,name);assert.equal(compiled.cooldown,a.cooldown,name);assert.deepEqual(compiled.requirements,a.requirements,name);assert.ok(Object.isFrozen(compiled));assert.ok(Object.isFrozen(compiled.requirements));
  }
  let bonuses=0;for(const [name,x] of Object.entries(source.itemTypes)){assert.deepEqual(ITEM_CATALOG[name].bonuses,x.bonuses,name);bonuses+=x.bonuses.length;assert.ok(Object.isFrozen(ITEM_CATALOG[name].bonuses));}
- assert.equal(bonuses,307);assert.deepEqual(LEGACY_ABILITY_NAMES,CURRENT_COMBAT_ABILITIES);assert.equal(LEGACY_ABILITY_NAMES.length,17);assert.equal(NEW_ABILITY_NAMES.length,54);
+ assert.equal(bonuses,307);assert.deepEqual(LEGACY_ABILITY_NAMES,CURRENT_COMBAT_ABILITIES);assert.equal(LEGACY_ABILITY_NAMES.length,17);assert.equal(NEW_ABILITY_NAMES.length,55);
 });
 
 test('AC1-02 catalog compilation stays lazy on kernel import and never interprets arbitrary names',()=>{
@@ -65,7 +65,7 @@ test('AC1-03 every catalog ability has independent resource totals and exact coo
 });
 
 test('AC1-04 coverage separates catalog, prerequisite, concrete component, and full narrative semantics',()=>{
- const c=implementationCoverage();assert.deepEqual(c.counts,{abilities:632,items:311,legacyAbilityComponents:17,newAbilityComponents:54,unsupportedAbilityEffects:561,itemBonusEntries:307,legacyConsumables:3});
+ const c=implementationCoverage();assert.deepEqual(c.counts,{abilities:632,items:311,legacyAbilityComponents:17,newAbilityComponents:55,unsupportedAbilityEffects:560,itemBonusEntries:307,legacyConsumables:3});
  assert.equal(c.abilities.filter(a=>a.fullSourceEffect).length,0);assert.equal(c.items.filter(a=>a.fullSourceEffect).length,0);
  assert.equal(c.abilities.find(a=>a.name==='Architecture - Fortress Doctrine').effectRoute,'unsupported');
  assert.equal(ITEM_CATALOG['Beast Healing Pill'].legacyConsumable,false);assert.equal(ITEM_CATALOG['Meditation Cushion'].legacyConsumable,false);
@@ -81,7 +81,7 @@ test('AC1-05 explicit opt-in is one-time and grants no resources, skills, or inv
  deny(s,command('ABILITY_EXECUTE',{name:'Bruise-Fading Breath'}),'ABILITY_EFFECTS_NOT_ENABLED');
 });
 
-test('AC1-06 each of 54 curated names has an executable state component and pays source costs',async()=>{
+test('AC1-06 each of 55 curated names has an executable state component and pays source costs',async()=>{
  for(const name of NEW_ABILITY_NAMES){
   const s=await enabled(),p=payload(name),r=act(s,'ABILITY_EXECUTE',p),a=source.abilities[name],e=ABILITY_EFFECTS[name];
   const qiCost=a.requirements.filter(q=>q.type==='resource'&&q.variable==='Qi').reduce((n,q)=>n+q.amount,0);
@@ -164,7 +164,7 @@ test('AC1-14 forged ledger state is rejected; death removes every temporary comp
 
 test('AC1-15 UI options and coverage views remain pure and disclose omitted semantics',async()=>{
  const s=await enabled(),before=canonical(s),opts=abilityEffectOptions(s),view=abilityEffectsView(s);
- assert.equal(opts.length,54);assert.equal(view.enabled,true);assert.equal(view.uses,0);assert.ok(opts.every(x=>x.scope&&x.limits.length));assert.equal(canonical(s),before);
+ assert.equal(opts.length,55);assert.equal(view.enabled,true);assert.equal(view.uses,0);assert.ok(opts.every(x=>x.scope&&x.limits.length));assert.equal(canonical(s),before);
  const learned=clone(s);learned.sourceSystems.learnedAbilities=['Bruise-Fading Breath'];assert.deepEqual(abilityEffectOptions(learned).map(x=>x.name),['Bruise-Fading Breath']);
 });
 
@@ -555,4 +555,21 @@ test('AC1-40 Ice Mirror Shield is a capped self ward without reflection or Qi fr
  const qiImpact=clone(qiCast.state),qi=absorbAbilityDefense(qiImpact,'pc_001',12,qiImpact.logicalTick+1,'qi');
  assert.equal(qi.damage,2);assert.equal(qi.absorbed,10);
  assert.equal(qiImpact.abilityEffects.active.ward,undefined);assertAbilityEffects(qiImpact);
+});
+
+test('AC1-41 Shield Art - Fortress Stance is a brief self ward without rooting or Qi recovery',async()=>{
+ const name='Shield Art - Fortress Stance',sourceAbility=source.abilities[name],effect=ABILITY_EFFECTS[name];
+ assert.ok(effect,name);assert.equal(effect.kind,'ward');assert.equal(effect.target,'self');
+ assert.equal(sourceAbility.bonus,3);assert.equal(sourceAbility.cooldown,1);
+ assert.deepEqual(sourceAbility.requirements,[{type:'skill',amount:2,variable:'Shield Art'}]);
+ assert.equal(effect.amount,3);assert.equal(effect.duration,1);assert.equal(effect.hits,1);
+ assert.equal(effect.scope,'Self only: one incoming hit absorbs up to 3 damage');
+ assert.ok(effect.limits.includes('No rooting or immobility'));assert.ok(effect.limits.includes('No Qi recovery'));
+ const s=await enabled(),cast=act(s,'ABILITY_EXECUTE',{name},20);
+ assert.equal(cast.gate.costs.Qi??0,0);assert.equal(cast.state.actors.pc_001.qi,s.actors.pc_001.qi);
+ const ward=cast.state.abilityEffects.active.ward;
+ assert.equal(ward.name,name);assert.equal(ward.targetId,'pc_001');assert.equal(ward.hitsRemaining,1);
+ const impact=clone(cast.state),hit=absorbAbilityDefense(impact,'pc_001',8,impact.logicalTick,'physical');
+ assert.equal(hit.damage,5);assert.equal(hit.absorbed,3);
+ assert.equal(impact.abilityEffects.active.ward,undefined);assertAbilityEffects(impact);
 });
