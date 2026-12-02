@@ -48,6 +48,8 @@ const mapped={
  'Marrow-Deep Recovery Pulse':effect('restore',{amount:24,scope:'Self: restores up to 24 HP',limits:['Hairline-fracture recovery is represented by HP; no limb reconstruction']}),
  'Undying Marrow Recovery':effect('restore',{amount:60,scope:'Self: restores up to 60 HP',limits:['Cannot revive; hunger and anatomy are not simulated']}),
  'Divine Qi - Healing Radiance':effect('restore',{target:'living',amount:18,meridian:10,scope:'One living local patient: HP and meridian recovery',limits:['No revival, body-part reconstruction, or permanent maximum increase']}),
+ // shortcut: source gives no recovery values; use bounded local caps and omit body reconstruction/revival.
+ 'Phoenix Renewal':effect('restore',{target:'self',amount:24,meridian:15,scope:'Self: restores up to 24 HP and 15 meridian',limits:['Local caps: 24 HP and 15 meridian','No revival, body reconstruction, permanent maximum increase, or body alteration']}),
  'Wind Barrier':effect('ward',{duration:4,amount:21,hits:1,scope:'Self: one incoming hit absorbs up to 21 damage',limits:['No projectile redirection or knockback']}),
  'Blade Qi Armor':effect('ward',{duration:7,amount:10,hits:3,scope:'Self: three plates, each absorbs up to 10 from one hit',limits:['No retaliatory sword damage']}),
  'Formation Armor':effect('ward',{duration:6,amount:9,hits:3,scope:'Self: three protective marks, 9 absorption per hit',limits:['No permanent tattoo or crafting system']}),
