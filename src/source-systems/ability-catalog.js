@@ -131,7 +131,9 @@ const mapped={
  // shortcut: adapt surface-placed, Qi-selective protection to one short-lived self ward.
  'Rune of Warding':effect('ward',{target:'self',duration:2,amount:5,hits:1,masterySkill:'Rune Carving',scope:'Self only: one incoming hit absorbs up to 5 damage for 2 ticks',limits:['The ward is not a surface-anchored rune and protects no other actor or object','No Qi-only damage filter; physical hits can consume the ward','Multiple rune layers do not stack']}),
  // shortcut: preserve one-target movement restraint; lashes and projections don't resolve.
- 'Whip Art - Serpent Coil Bind':effect('bind',{target:'enemy',duration:3,masterySkill:'Whip Art',scope:'One local target: movement restrained by a coiling whip',limits:['No lash damage or independently striking projections','No multi-target cage or damage for resisted movement']})
+ 'Whip Art - Serpent Coil Bind':effect('bind',{target:'enemy',duration:3,masterySkill:'Whip Art',scope:'One local target: movement restrained by a coiling whip',limits:['No lash damage or independently striking projections','No multi-target cage or damage for resisted movement']}),
+ // shortcut: silence blocks new Qi techniques; there is no in-progress cast state to interrupt.
+ 'Wind Severing Blade':effect('silence',{target:'enemy',duration:1,blocksRecovery:false,masterySkill:'Sword Art',scope:'One local target: Qi-costing techniques sealed for one tick',limits:['No damage or source bonus 7 is modeled','Cannot interrupt an action already resolving','No charged-technique timing or special targeting']})
 };
 for(const [name,e] of Object.entries(mapped)){
  const source=REGISTRY.abilities[name];

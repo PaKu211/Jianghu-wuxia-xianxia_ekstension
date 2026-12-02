@@ -40,7 +40,7 @@ test('AC1-01 all 632 requirements and 311 item bonus records match independent r
   const compiled=ABILITY_CATALOG[name];assert.equal(compiled.bonus,a.bonus,name);assert.equal(compiled.cooldown,a.cooldown,name);assert.deepEqual(compiled.requirements,a.requirements,name);assert.ok(Object.isFrozen(compiled));assert.ok(Object.isFrozen(compiled.requirements));
  }
  let bonuses=0;for(const [name,x] of Object.entries(source.itemTypes)){assert.deepEqual(ITEM_CATALOG[name].bonuses,x.bonuses,name);bonuses+=x.bonuses.length;assert.ok(Object.isFrozen(ITEM_CATALOG[name].bonuses));}
- assert.equal(bonuses,307);assert.deepEqual(LEGACY_ABILITY_NAMES,CURRENT_COMBAT_ABILITIES);assert.equal(LEGACY_ABILITY_NAMES.length,17);assert.equal(NEW_ABILITY_NAMES.length,64);
+ assert.equal(bonuses,307);assert.deepEqual(LEGACY_ABILITY_NAMES,CURRENT_COMBAT_ABILITIES);assert.equal(LEGACY_ABILITY_NAMES.length,17);assert.equal(NEW_ABILITY_NAMES.length,65);
 });
 
 test('AC1-02 catalog compilation stays lazy on kernel import and never interprets arbitrary names',()=>{
@@ -65,7 +65,7 @@ test('AC1-03 every catalog ability has independent resource totals and exact coo
 });
 
 test('AC1-04 coverage separates catalog, prerequisite, concrete component, and full narrative semantics',()=>{
- const c=implementationCoverage();assert.deepEqual(c.counts,{abilities:632,items:311,legacyAbilityComponents:17,newAbilityComponents:64,unsupportedAbilityEffects:551,itemBonusEntries:307,legacyConsumables:3});
+ const c=implementationCoverage();assert.deepEqual(c.counts,{abilities:632,items:311,legacyAbilityComponents:17,newAbilityComponents:65,unsupportedAbilityEffects:550,itemBonusEntries:307,legacyConsumables:3});
  assert.equal(c.abilities.filter(a=>a.fullSourceEffect).length,0);assert.equal(c.items.filter(a=>a.fullSourceEffect).length,0);
  assert.equal(c.abilities.find(a=>a.name==='Architecture - Fortress Doctrine').effectRoute,'unsupported');
  assert.equal(ITEM_CATALOG['Beast Healing Pill'].legacyConsumable,false);assert.equal(ITEM_CATALOG['Meditation Cushion'].legacyConsumable,false);
@@ -81,7 +81,7 @@ test('AC1-05 explicit opt-in is one-time and grants no resources, skills, or inv
  deny(s,command('ABILITY_EXECUTE',{name:'Bruise-Fading Breath'}),'ABILITY_EFFECTS_NOT_ENABLED');
 });
 
-test('AC1-06 each of 64 curated names has an executable state component and pays source costs',async()=>{
+test('AC1-06 each of 65 curated names has an executable state component and pays source costs',async()=>{
  for(const name of NEW_ABILITY_NAMES){
   const s=await enabled(),p=payload(name),r=act(s,'ABILITY_EXECUTE',p),a=source.abilities[name],e=ABILITY_EFFECTS[name];
   const qiCost=a.requirements.filter(q=>q.type==='resource'&&q.variable==='Qi').reduce((n,q)=>n+q.amount,0);
@@ -164,7 +164,7 @@ test('AC1-14 forged ledger state is rejected; death removes every temporary comp
 
 test('AC1-15 UI options and coverage views remain pure and disclose omitted semantics',async()=>{
  const s=await enabled(),before=canonical(s),opts=abilityEffectOptions(s),view=abilityEffectsView(s);
- assert.equal(opts.length,64);assert.equal(view.enabled,true);assert.equal(view.uses,0);assert.ok(opts.every(x=>x.scope&&x.limits.length));assert.equal(canonical(s),before);
+ assert.equal(opts.length,65);assert.equal(view.enabled,true);assert.equal(view.uses,0);assert.ok(opts.every(x=>x.scope&&x.limits.length));assert.equal(canonical(s),before);
  const learned=clone(s);learned.sourceSystems.learnedAbilities=['Bruise-Fading Breath'];assert.deepEqual(abilityEffectOptions(learned).map(x=>x.name),['Bruise-Fading Breath']);
 });
 
@@ -765,4 +765,29 @@ test('AC1-50 Whip Art - Serpent Coil Bind restrains one target without invented 
  assert.equal(abilityMovementBlocked(cast.state,'npc_001'),true);
  const expired=clone(cast.state);expired.logicalTick=active.expiresAt;advanceAbilityEffects(cast.state,expired);
  assert.equal(abilityMovementBlocked(expired,'npc_001'),false);assertAbilityEffects(expired);
+ });
+
+test('AC1-51 Wind Severing Blade briefly seals Qi use without claiming cast interruption',async()=>{
+ const name='Wind Severing Blade',sourceAbility=source.abilities[name],effect=ABILITY_EFFECTS[name];
+ assert.equal(sourceAbility.bonus,7);assert.equal(sourceAbility.cooldown,3);
+ assert.deepEqual(sourceAbility.requirements,[{type:'skill',amount:10,variable:'Sword Art'},{type:'attribute',amount:8,variable:'agility'},{type:'resource',amount:20,variable:'Qi'}]);
+ assert.ok(effect,name);assert.equal(effect.kind,'silence');assert.equal(effect.target,'enemy');
+ assert.equal(effect.duration,1);assert.equal(effect.blocksRecovery,false);assert.equal(effect.masterySkill,'Sword Art');
+ assert.equal(effect.scope,'One local target: Qi-costing techniques sealed for one tick');
+ assert.ok(effect.limits.includes('No damage or source bonus 7 is modeled'));
+ assert.ok(effect.limits.includes('Cannot interrupt an action already resolving'));
+ assert.ok(effect.limits.includes('No charged-technique timing or special targeting'));
+ const s=await enabled(),payload={name,targetId:'npc_001'},noSkill=clone(s);
+ noSkill.sourceSystems.selectedSkills=noSkill.sourceSystems.selectedSkills.filter(skill=>skill!=='Sword Art');
+ deny(noSkill,command('ABILITY_EXECUTE',payload),'ABILITY_REQUIREMENT_UNMET');
+ const lowAgility=clone(s);lowAgility.sourceSystems.attributeAllocation.agility=7;
+ deny(lowAgility,command('ABILITY_EXECUTE',payload),'ABILITY_REQUIREMENT_UNMET');
+ const poor=clone(s);poor.actors.pc_001.qi=19;deny(poor,command('ABILITY_EXECUTE',payload),'ABILITY_REQUIREMENT_UNMET');
+ const cast=act(s,'ABILITY_EXECUTE',payload),active=abilityEffectsView(cast.state).active.find(row=>row.name===name);
+ assert.equal(cast.gate.costs.Qi,20);assert.equal(cast.state.actors.pc_001.qi,s.actors.pc_001.qi-20);
+ assert.equal(cast.state.actors.npc_001.hp,s.actors.npc_001.hp);assert.equal(active.kind,'silence');
+ assert.equal(active.expiresAt,cast.state.logicalTick+1);assert.equal(abilityQiBlocked(cast.state,'npc_001'),true);
+ assert.equal(abilityQiBlocked(cast.state,'npc_001',true),false);
+ const expired=clone(cast.state);expired.logicalTick=active.expiresAt;advanceAbilityEffects(cast.state,expired);
+ assert.equal(abilityQiBlocked(expired,'npc_001'),false);assertAbilityEffects(expired);
  });
