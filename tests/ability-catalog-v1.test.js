@@ -40,7 +40,7 @@ test('AC1-01 all 632 requirements and 311 item bonus records match independent r
   const compiled=ABILITY_CATALOG[name];assert.equal(compiled.bonus,a.bonus,name);assert.equal(compiled.cooldown,a.cooldown,name);assert.deepEqual(compiled.requirements,a.requirements,name);assert.ok(Object.isFrozen(compiled));assert.ok(Object.isFrozen(compiled.requirements));
  }
  let bonuses=0;for(const [name,x] of Object.entries(source.itemTypes)){assert.deepEqual(ITEM_CATALOG[name].bonuses,x.bonuses,name);bonuses+=x.bonuses.length;assert.ok(Object.isFrozen(ITEM_CATALOG[name].bonuses));}
- assert.equal(bonuses,307);assert.deepEqual(LEGACY_ABILITY_NAMES,CURRENT_COMBAT_ABILITIES);assert.equal(LEGACY_ABILITY_NAMES.length,17);assert.equal(NEW_ABILITY_NAMES.length,60);
+ assert.equal(bonuses,307);assert.deepEqual(LEGACY_ABILITY_NAMES,CURRENT_COMBAT_ABILITIES);assert.equal(LEGACY_ABILITY_NAMES.length,17);assert.equal(NEW_ABILITY_NAMES.length,61);
 });
 
 test('AC1-02 catalog compilation stays lazy on kernel import and never interprets arbitrary names',()=>{
@@ -65,7 +65,7 @@ test('AC1-03 every catalog ability has independent resource totals and exact coo
 });
 
 test('AC1-04 coverage separates catalog, prerequisite, concrete component, and full narrative semantics',()=>{
- const c=implementationCoverage();assert.deepEqual(c.counts,{abilities:632,items:311,legacyAbilityComponents:17,newAbilityComponents:60,unsupportedAbilityEffects:555,itemBonusEntries:307,legacyConsumables:3});
+ const c=implementationCoverage();assert.deepEqual(c.counts,{abilities:632,items:311,legacyAbilityComponents:17,newAbilityComponents:61,unsupportedAbilityEffects:554,itemBonusEntries:307,legacyConsumables:3});
  assert.equal(c.abilities.filter(a=>a.fullSourceEffect).length,0);assert.equal(c.items.filter(a=>a.fullSourceEffect).length,0);
  assert.equal(c.abilities.find(a=>a.name==='Architecture - Fortress Doctrine').effectRoute,'unsupported');
  assert.equal(ITEM_CATALOG['Beast Healing Pill'].legacyConsumable,false);assert.equal(ITEM_CATALOG['Meditation Cushion'].legacyConsumable,false);
@@ -81,7 +81,7 @@ test('AC1-05 explicit opt-in is one-time and grants no resources, skills, or inv
  deny(s,command('ABILITY_EXECUTE',{name:'Bruise-Fading Breath'}),'ABILITY_EFFECTS_NOT_ENABLED');
 });
 
-test('AC1-06 each of 60 curated names has an executable state component and pays source costs',async()=>{
+test('AC1-06 each of 61 curated names has an executable state component and pays source costs',async()=>{
  for(const name of NEW_ABILITY_NAMES){
   const s=await enabled(),p=payload(name),r=act(s,'ABILITY_EXECUTE',p),a=source.abilities[name],e=ABILITY_EFFECTS[name];
   const qiCost=a.requirements.filter(q=>q.type==='resource'&&q.variable==='Qi').reduce((n,q)=>n+q.amount,0);
@@ -164,7 +164,7 @@ test('AC1-14 forged ledger state is rejected; death removes every temporary comp
 
 test('AC1-15 UI options and coverage views remain pure and disclose omitted semantics',async()=>{
  const s=await enabled(),before=canonical(s),opts=abilityEffectOptions(s),view=abilityEffectsView(s);
- assert.equal(opts.length,60);assert.equal(view.enabled,true);assert.equal(view.uses,0);assert.ok(opts.every(x=>x.scope&&x.limits.length));assert.equal(canonical(s),before);
+ assert.equal(opts.length,61);assert.equal(view.enabled,true);assert.equal(view.uses,0);assert.ok(opts.every(x=>x.scope&&x.limits.length));assert.equal(canonical(s),before);
  const learned=clone(s);learned.sourceSystems.learnedAbilities=['Bruise-Fading Breath'];assert.deepEqual(abilityEffectOptions(learned).map(x=>x.name),['Bruise-Fading Breath']);
 });
 
@@ -675,3 +675,26 @@ test('AC1-46 Fist Art - Sage\'s Sealing Palm blocks Qi techniques without claimi
  const expired=clone(cast.state);expired.logicalTick=active.expiresAt;advanceAbilityEffects(cast.state,expired);
  assert.equal(expired.abilityEffects.active.silence,undefined);assert.equal(abilityQiBlocked(expired,'npc_001'),false);assertAbilityEffects(expired);
 });
+
+test('AC1-47 Sword Art - Flowing Water Cut models a bounded defense-eroding strike',async()=>{
+ const name='Sword Art - Flowing Water Cut',sourceAbility=source.abilities[name],effect=ABILITY_EFFECTS[name];
+ assert.equal(sourceAbility.bonus,8);assert.equal(sourceAbility.cooldown,4);
+ assert.deepEqual(sourceAbility.requirements,[{type:'skill',amount:10,variable:'Sword Art'},{type:'resource',amount:25,variable:'Qi'}]);
+ assert.ok(effect,name);assert.equal(effect.kind,'strike');assert.equal(effect.target,'enemy');
+ assert.equal(effect.bonus,8);assert.equal(effect.damageType,'physical');assert.equal(effect.armorPierce,4);
+ assert.equal(effect.masterySkill,'Sword Art');
+ assert.equal(effect.scope,'One local target: a flowing sword cut that partially erodes armor');
+ assert.ok(effect.limits.includes('Armor pierce 4 is local balance, not an authored value'));
+ assert.ok(effect.limits.includes('No sustained sawing, defense degradation, or adaptive damage'));
+ const s=await enabled(),payload={name,targetId:'npc_001'},noSkill=clone(s);
+ noSkill.sourceSystems.selectedSkills=noSkill.sourceSystems.selectedSkills.filter(skill=>skill!=='Sword Art');
+ deny(noSkill,command('ABILITY_EXECUTE',payload),'ABILITY_REQUIREMENT_UNMET');
+ const poor=clone(s);poor.actors.pc_001.qi=24;deny(poor,command('ABILITY_EXECUTE',payload),'ABILITY_REQUIREMENT_UNMET');
+ const hit=act(s,'ABILITY_EXECUTE',payload,20);
+ assert.equal(hit.gate.costs.Qi,25);assert.equal(hit.state.actors.pc_001.qi,s.actors.pc_001.qi-25);
+ assert.equal(hit.state.logicalTick,s.logicalTick+1);assert.equal(hit.state.sourceSystems.lastUsed[name],hit.state.logicalTick);
+ assert.ok(hit.state.actors.npc_001.hp<s.actors.npc_001.hp);assert.match(hit.summary,/physical HP damage/);
+ const unarmored=clone(s);unarmored.actors.npc_001.armorRating=0;const plain=act(unarmored,'ABILITY_EXECUTE',payload,20);
+ const armored=clone(s);armored.actors.npc_001.armorRating=4;const pierced=act(armored,'ABILITY_EXECUTE',payload,20);
+ assert.equal(unarmored.actors.npc_001.hp-plain.state.actors.npc_001.hp,armored.actors.npc_001.hp-pierced.state.actors.npc_001.hp);
+ });
