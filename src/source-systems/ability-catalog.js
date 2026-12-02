@@ -109,7 +109,9 @@ const mapped={
  // shortcut: represent absorption only; the source's returning blast/knockback has no resolver.
  'Shield Art - Impact Return':effect('ward',{target:'self',duration:2,amount:2,hits:1,scope:'Self only: one incoming hit absorbs up to 2 damage',limits:['Absorbs one hit only; no counterblast or knockback']}),
  // shortcut: fixed self protection only; retaliation and rage/wound adaptation are not modeled.
- 'Demonic Qi Armor':effect('ward',{target:'self',duration:7,amount:10,hits:3,scope:'Self only: three fixed 10-point layers, one per hit',limits:['No corruptive Qi retaliation, rage/wound scaling, or adaptive absorption']})
+ 'Demonic Qi Armor':effect('ward',{target:'self',duration:7,amount:10,hits:3,scope:'Self only: three fixed 10-point layers, one per hit',limits:['No corruptive Qi retaliation, rage/wound scaling, or adaptive absorption']}),
+ // shortcut: reflection and Qi freezing are not modeled; this shield only absorbs one hit.
+ 'Ice Mirror Shield':effect('ward',{target:'self',duration:7,amount:10,hits:1,scope:'Self only: one incoming hit absorbs up to 10 damage',limits:['No reflection, Qi freezing, or damage-type-specific filtering']})
 };
 for(const [name,e] of Object.entries(mapped)){
  const source=REGISTRY.abilities[name];
