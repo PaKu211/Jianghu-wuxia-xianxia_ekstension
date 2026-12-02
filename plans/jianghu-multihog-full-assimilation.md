@@ -190,11 +190,12 @@ This addendum supersedes only the workspace and execution-state snapshot above. 
 
 ### Implemented status and evidence
 
-- Ability catalog coverage: 63 bounded mappings +17 legacy /552 unsupported out of 632 source abilities. These are explicit bounded adaptations, not full source parity.
-- Latest committed deliveries: Sage's Sealing Palm `3b48b03`; Flowing Water Cut `d7456b8`; Sweeping River `42b3fc8`.
+- Ability catalog coverage: 64 bounded mappings +17 legacy /551 unsupported out of 632 source abilities. These are explicit bounded adaptations, not full source parity.
+- Latest committed deliveries: Flowing Water Cut `d7456b8`; Sweeping River `42b3fc8`; Rune of Warding `82226a6`.
 - Flowing Water Cut source/test commit `d7456b8` and handoff/roadmap commit `641a2da` have been pushed to `origin/multihog-jianghu`. AC1-47 passed 47/47 and the focused RPG/catalog integration set passed 17/17. Full suite, TypeScript, native host, and live-provider gates remain unverified for this slice.
 - Staff Art - Sweeping River source/test commit `42b3fc8` and handoff/roadmap commit `9decbfa` have been pushed to `origin/multihog-jianghu`. AC1-48 passed 48/48 and RPG/catalog integration passed 17/17. The mapping deliberately omits knockdown, forced movement, area sweep, and sustained pressure.
 - Rune of Warding source/test commit `82226a6` and handoff/roadmap commit `f4814da` have been pushed to `origin/multihog-jianghu`. AC1-49 passed 49/49 and RPG/catalog integration passed 17/17. The self-ward adaptation explicitly omits source-surface placement and Qi-only filtering.
+- Whip Art - Serpent Coil Bind source/test commit `120ddfd` is local; handoff update and remote push are pending. AC1-50 passed 50/50 and RPG/catalog integration passed 17/17. Only one-target movement restraint is modeled.
 - Immovable Gate AC1-44 focused suite passed 44/44; RPG/catalog integration passed 17/17. The full suite and typecheck were not rerun for that slice. Historical full-suite verification timed out at test945/900s; the typecheck wrapper timed out at 900s across 54 serial `tsc` fixtures.
 - Candidate screening found no additional defensive source ability whose core behavior maps honestly to the existing bounded runtime. Continue data-only screening and add new mappings only when the central behavior is supported; explicitly record omitted mechanics and local balance choices.
 - The current Flowing Water Cut mapping is a bounded offensive slice; it does not change the prior defensive-candidate screening result or claim sustained defense erosion.
