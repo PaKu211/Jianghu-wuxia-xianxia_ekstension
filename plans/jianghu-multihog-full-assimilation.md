@@ -192,7 +192,7 @@ This addendum supersedes only the workspace and execution-state snapshot above. 
 
 - Ability catalog coverage: 61 bounded mappings +17 legacy /554 unsupported out of 632 source abilities. These are explicit bounded adaptations, not full source parity.
 - Latest committed deliveries: Immovable Gate Stance `5058eee` / `e340d16`; Crescent Moon Slash `1684010` / `8eda669`; Sage's Sealing Palm `3b48b03`.
-- Flowing Water Cut source/test commit `d7456b8` is local; this dated handoff update records its evidence, and remote push is pending. AC1-47 passed 47/47 and the focused RPG/catalog integration set passed 17/17. Full suite, TypeScript, native host, and live-provider gates remain unverified for this slice.
+- Flowing Water Cut source/test commit `d7456b8` and handoff/roadmap commit `641a2da` have been pushed to `origin/multihog-jianghu`. AC1-47 passed 47/47 and the focused RPG/catalog integration set passed 17/17. Full suite, TypeScript, native host, and live-provider gates remain unverified for this slice.
 - Immovable Gate AC1-44 focused suite passed 44/44; RPG/catalog integration passed 17/17. The full suite and typecheck were not rerun for that slice. Historical full-suite verification timed out at test945/900s; the typecheck wrapper timed out at 900s across 54 serial `tsc` fixtures.
 - Candidate screening found no additional defensive source ability whose core behavior maps honestly to the existing bounded runtime. Continue data-only screening and add new mappings only when the central behavior is supported; explicitly record omitted mechanics and local balance choices.
 - The current Flowing Water Cut mapping is a bounded offensive slice; it does not change the prior defensive-candidate screening result or claim sustained defense erosion.
