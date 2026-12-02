@@ -631,3 +631,21 @@ test('AC1-44 Shield Art - Immovable Gate Stance roots and absorbs one hit for se
  const second=absorbAbilityDefense(impact,'pc_001',24,impact.logicalTick+1,'physical');
  assert.equal(second.damage,24);assert.equal(second.absorbed,0);assert.equal(second.reduced,0);
 });
+
+test('AC1-45 Saber Art - Crescent Moon Slash is a local Qi strike without projectile reach',async()=>{
+ const name='Saber Art - Crescent Moon Slash',sourceAbility=source.abilities[name],effect=ABILITY_EFFECTS[name];
+ assert.ok(effect,name);assert.equal(effect.kind,'strike');assert.equal(effect.target,'enemy');
+ assert.equal(sourceAbility.bonus,3);assert.equal(sourceAbility.cooldown,2);
+ assert.deepEqual(sourceAbility.requirements,[{type:'skill',amount:4,variable:'Saber Art'},{type:'resource',amount:2,variable:'Qi'}]);
+ assert.equal(effect.bonus,3);assert.equal(effect.damageType,'qi');assert.equal(effect.armorPierce,0);
+ assert.equal(effect.masterySkill,'Saber Art');assert.equal(effect.scope,'One local target: saber crescent translated into a Qi strike');
+ assert.ok(effect.limits.includes('No projectile travel or ranged reach beyond the local combat area'));
+ assert.ok(effect.limits.includes('No distance scaling or remote target selection'));
+ const s=await enabled(),noSkill=clone(s);noSkill.sourceSystems.selectedSkills=noSkill.sourceSystems.selectedSkills.filter(skill=>skill!=='Saber Art');
+ deny(noSkill,command('ABILITY_EXECUTE',{name,targetId:'npc_001'}),'ABILITY_REQUIREMENT_UNMET');
+ const poor=clone(s);poor.actors.pc_001.qi=1;deny(poor,command('ABILITY_EXECUTE',{name,targetId:'npc_001'}),'ABILITY_REQUIREMENT_UNMET');
+ const hit=act(s,'ABILITY_EXECUTE',{name,targetId:'npc_001'},20);
+ assert.equal(hit.gate.costs.Qi,2);assert.equal(hit.state.actors.pc_001.qi,s.actors.pc_001.qi-2);
+ assert.equal(hit.state.logicalTick,s.logicalTick+1);assert.equal(hit.state.sourceSystems.lastUsed[name],hit.state.logicalTick);
+ assert.ok(hit.state.actors.npc_001.hp<s.actors.npc_001.hp);assert.match(hit.summary,/qi HP damage/);
+});
