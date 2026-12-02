@@ -125,7 +125,9 @@ const mapped={
  // shortcut: silence models meridian sealing; palm damage and comprehension-scaled duration are unavailable.
  'Fist Art - Sage\'s Sealing Palm':effect('silence',{target:'enemy',duration:2,blocksRecovery:false,masterySkill:'Fist Technique',scope:'One local target: meridian seal blocks Qi-costing techniques; Qi-free physical actions remain available',limits:['No palm damage or source bonus 13 is modeled','No comprehension-scaled duration is modeled','No passive NPC Qi-recovery suppression is modeled']}),
  // shortcut: model the defense-eroding cut as partial armor pierce; erosion does not persist.
- 'Sword Art - Flowing Water Cut':effect('strike',{target:'enemy',bonus:8,armorPierce:4,damageType:'physical',masterySkill:'Sword Art',scope:'One local target: a flowing sword cut that partially erodes armor',limits:['Armor pierce 4 is local balance, not an authored value','No sustained sawing, defense degradation, or adaptive damage']})
+ 'Sword Art - Flowing Water Cut':effect('strike',{target:'enemy',bonus:8,armorPierce:4,damageType:'physical',masterySkill:'Sword Art',scope:'One local target: a flowing sword cut that partially erodes armor',limits:['Armor pierce 4 is local balance, not an authored value','No sustained sawing, defense degradation, or adaptive damage']}),
+ // shortcut: adapt the sweep to one direct hit; knockdown and its area are unsupported.
+ 'Staff Art - Sweeping River':effect('strike',{target:'enemy',bonus:6,damageType:'physical',masterySkill:'Staff Art',scope:'One local target: a flowing staff sweep as a physical strike',limits:['No knockdown or forced movement','No multi-target sweep or area damage','No sustained pressure between strikes']})
 };
 for(const [name,e] of Object.entries(mapped)){
  const source=REGISTRY.abilities[name];
