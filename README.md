@@ -1,3 +1,10 @@
+## Fresh-session navigation
+
+- **Agent entrypoint:** [AGENTS.md](AGENTS.md) — repository guardrails and canonical document links.
+- **Current implementation status and next slice:** [Sealed Heaven handoff](plans/jianghu-sealed-heaven-handoff.md).
+- **Broader merger roadmap:** [full-assimilation plan](plans/jianghu-multihog-full-assimilation.md#current-status-addendum). Its dated addendum is current; the original phases remain historical.
+- This README is the release history, not the live status ledger.
+
 # 0.60.11-alpha.1 — Mount Hua local meditation disturbance
 
 Optional cross-system consumer of settled emergency-response exposure. Seal expert access and specific chronology remain blocked. See `docs/MOUNT_HUA_CULTIVATION_0611.md`. Native host and provider gates remain separate.

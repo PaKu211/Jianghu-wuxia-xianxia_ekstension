@@ -11,7 +11,7 @@ Make the user-supplied Sealed Heaven world playable through the existing Jianghu
 
 The supplied archive catalog is byte-identical to the target `worldpack/New World.json` (SHA-256 `c5990bafbc0f76fedc5594219d5c7dbe612f011f4d07cecb6d9e16b45b6e0072`), so a new importer is not needed. The existing White Jade first-lesson path is already playable; build on it rather than duplicating it. Source JS / inline trigger scripts are untrusted data and must never be evaluated or executed.
 
-The original full-assimilation plan at `plans/jianghu-multihog-full-assimilation.md` is user-dirty and describes the superseded empty-sibling-workspace approach. **Do not overwrite it.** This handoff records the active in-place branch plan.
+Fresh-session navigation: start at the repository-root [`AGENTS.md`](../AGENTS.md). This handoff is the canonical live implementation, verification, blocker, and next-slice record. The broader [full-assimilation roadmap](jianghu-multihog-full-assimilation.md#current-status-addendum) retains its original phases; its dated addendum supersedes only the stale workspace/progress snapshot.
 
 ## Current implementation
 

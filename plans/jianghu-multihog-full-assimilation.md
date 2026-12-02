@@ -1,0 +1,203 @@
+# Jianghu × Multihog — Full Assimilation Plan
+
+**Status:** Draft — planning only; no source code copied or merged
+**Revision:** 1
+**Target workspace:** `/home/smiley/projek/Jianghu-Multihog` (created empty; source repos untouched)
+**Plan location:** Jianghu `plans/jianghu-multihog-full-assimilation.md`
+**Candidate runtime/base:** Jianghu Engine, subject to the gates below
+
+## Goal
+
+Build one integrated RPG extension in a new workspace that assimilates the user-visible capability set of SillyTavern-MultihogDnDFramework into Jianghu while retaining Jianghu's event/replay kernel as the sole authority for campaign mechanics, and preserving campaign history, Creator Tools, player agency, host compatibility, and legally approved source provenance.
+
+“Full assimilation” means implemented player-observable parity for every capability judged legally and technically compatible. A deferred compatible capability blocks completion; a genuinely incompatible capability needs an owner-approved equivalent or explicit omission. The inventory must be complete, but an exception list alone is not full assimilation. This does **not** mean blindly concatenating two source trees or keeping two independent campaign-state engines.
+
+## Scope
+
+**In scope**
+- Multihog tracker/state memo, RNG, Lorebook Agent, World Progression, Map Evolution, modular game systems/wizards, campaign cartridges/import-export, character/card workflows, UI/mobile/visualization and provider integrations, inventoried and integrated as appropriate.
+- A fresh combined workspace, with the original Jianghu and Multihog repositories retained as untouched source/history.
+- Migration, host integration, test coverage, licensing/provenance and rollback gates.
+
+**Out of scope for this plan**
+- Implementing or moving source code now.
+- Rewriting either original repository's history, overwriting the current dirty worktree, or modifying a live campaign.
+- Treating narrative, a model-generated memo, a SillyTavern tracker snapshot, or an imported file as canonical gameplay state without explicit, validated Jianghu commands.
+
+## Discovered context
+
+### Repositories and local state
+- Jianghu: `/home/smiley/projek/Jianghu-wuxia-xianxia_ekstension`, `main`, HEAD `a58f64f5fce29a498496a0199b0aeedfb5108d49`, remote `https://github.com/PaKu211/Jianghu-wuxia-xianxia_ekstension.git`; version `0.60.13-alpha.1`. Its worktree already has user changes in `src/core/command-contracts.js`, `src/core/kernel.js`, `src/index.js`, `src/source-systems/character-creation.js`, `src/source-systems/extended-character-creation.js`, `src/ui/character-creation.js`, `src/world/context.js` and tests; new `src/source-systems/character-profile.js`; untracked `.codegraph/`. Preserve all of this; do not reset or stage it as part of this project.
+- Multihog: `/home/smiley/projek/SillyTavern-MultihogDnDFramework`, `main`, HEAD `6008f35934209cdb4bb3d8a0d56119a2870ae21c`, remote `https://github.com/MultihogAurelius/SillyTavern-MultihogDnDFramework`; its `.codegraph/` is also untracked. Preserve it.
+- New target directory `/home/smiley/projek/Jianghu-Multihog` currently exists and is empty. No repo initialization, cloning, copying, or source changes have been made there.
+
+### Architecture and constraints
+- Jianghu dispatches validated commands through `CampaignRepository.dispatch` (`src/core/repository.js:274-312`); forks validate ancestor history (`:314-330`) and replay/audit is part of the repository boundary (`:337-392`). Kernel validation/application/replay is in `src/core/kernel.js:174-240, 332, 594-625`. GM proposals are staged against state and revalidated before dispatch (`src/ai/gm-orchestrator.js:19-41, 47-64`). Creator operations have separate gates and persisted provenance (`src/creator/creator-tools.js:67-75`; `src/ui/creator-tools.js:184+`). Host persistence is isolated through `src/host/adapters.js:66-84, 97-119, 131-216`; prompt publication has a dedicated slot API (`src/host/prompt.js:1-18`).
+- Multihog is a SillyTavern extension (`manifest.json:1-19`, version `2026.11.2`) with generation/chat lifecycle hooks. It has state-memo extraction, per-chat snapshots and branching, RNG, LLM/router, Lorebook Agent, World Progression, Map Evolution and extensive UI. Main paths include `narrative-hooks.js:1-12`, `src/state/defaults.js:415+ and 1549-1571`, `src/state/chat-persistence.js:469-617`, `src/features/chat/branch-campaign.js:24-28, 95-150`, `llm-client.js:834-945, 1049-1205`, `router.js`, `map-updater.js:431`, and `map-evolution.js:761, 919, 957`.
+- Directly enabling narrative extraction as a state writer conflicts with Jianghu's explicit-authority rule. LLM calls that write lorebook/world data, parallel state snapshots, chat branches, scheduler watermarks and RNG must be mapped to explicit ownership, review, command, replay and recovery contracts.
+- Multihog root `LICENSE` is GPL version 3; its `README.md:140-144` says GPL-3.0-or-later and copyright `(c) 2026 MultihogAurelius`; `manifest.json:5-6` gives a different author label. Jianghu has no tracked root `LICENSE`/`COPYING`/`NOTICE` and `package.json` is `private: true` with no `license` field. This is a provenance/license **gate**, not a legal conclusion: no code may be copied or distributed until the rights, intended distribution license and obligations are reviewed by the owner/legal adviser.
+- Jianghu supports Node >=20; CI uses Node 22, installs TypeScript 5.8.3, then runs `npm run verify` (`.github/workflows/tests.yml:1-13`). `npm run verify` includes typecheck, broad regression/stress/index audits. Full `npm test` timed out locally after 985 tests and `tsc` is absent; focused 67 tests passed. Multihog declares `npm test`=`vitest run` and Vitest `^3.2.4`, no build script or runtime dependency, and no host-version range; its tests have not run (`vitest` unavailable). GitHub CLI exists but is unauthenticated, so this plan assumes local branches/PR-ready commits, not automated GitHub operations.
+
+## Non-negotiable integration rules
+
+1. Jianghu's journal/replay state is the only canonical campaign-mechanics authority. No second writable “memo truth.”
+2. Narrative extraction and LLM-generated world/lore changes are proposals. Any mechanical effect requires player approval, fresh-state validation, and a Jianghu command/event; replay never re-calls a model or repeats unjournaled external writes.
+3. Map/chat/branch imports must bind explicitly to campaign, branch, chat and schema version. Ambiguous ownership fails closed; active history is never silently overwritten.
+4. Preserve Jianghu Creator Tools and distinguish creative edits from earned in-world actions. Keep existing campaign formats and branches readable.
+5. The original repositories and current dirty/untracked files remain untouched. No license/provenance assumption is treated as approval.
+
+## Acceptance criteria
+
+- **AC-001 — Capability completeness:** Every capability advertised by Multihog's README and present in source is listed in a parity matrix with source, Jianghu target, status, licensing provenance, verification and explicit implemented/duplicate/deferred/incompatible outcome. Nothing disappears silently.
+- **AC-007 — Full assimilation completion:** No legally/technically compatible capability remains deferred at final acceptance. A duplicate counts only when an equivalent Jianghu capability is demonstrated; an incompatible item requires an owner-approved replacement or explicit omission and does not count as parity by itself.
+- **AC-002 — State integrity:** For every imported feature that changes mechanics, only an approved, validated Jianghu command changes canonical state. Replaying and forking reproduce the same result without model calls or duplicated side effects; rejected/stale proposals leave state unchanged.
+- **AC-003 — Migration safety:** Import/export has a dry-run/preview, schema and source identity, verified backup and tested restore. It creates a new campaign or an explicitly chosen branch; it never overwrites a live campaign implicitly and never leaks state between chats/branches.
+- **AC-004 — Feature parity and host support:** Each accepted matrix item has focused unit/integration/UI evidence; the integrated extension passes Jianghu's verification and relevant Multihog regression tests in a clean workspace. SillyTavern and TauriTavern host acceptance is demonstrated separately where supported; no host acceptance is inferred from mocks.
+- **AC-005 — Legal/provenance gate:** A written owner-approved distribution/licensing decision and source-attribution inventory exist before code import, redistribution, packaging or release. No legal conclusion is inferred from `private: true`.
+- **AC-006 — Rollback:** Each PR can be reverted without altering original repositories or losing accepted campaign data; migration has a demonstrated restore path.
+
+## Execution plan
+
+`P0` is a no-code go/no-go gate. `P1`–`P12` are the initial PR-sized roadmap; `P13` is a release gate, not a feature PR. Dependencies: `P0 → P1 → P2`; `P2 → P3, P5, P6, P8, P9, P10, P11, P12`; `P3 → P4`; `P6 → P7, P11, P12`. Lorebook, world and map lanes may run in parallel after P2 only with isolated files/worktrees. The P1 parity matrix owns the backlog: remaining mobile, visualization, provider, or additional content-format capabilities become their own narrow PRs and block P13 until completed; they must not be bundled into a broad catch-all PR.
+
+### P0 — Provenance, workspace and source-baseline gate (no PR)
+**Context brief:** The original repositories are separate `main` checkouts; Jianghu has user-owned dirty changes. Multihog declares GPL-3.0-or-later while Jianghu has no declared root license. The new sibling `/home/smiley/projek/Jianghu-Multihog` is empty.
+
+**Selected baseline:** Initialize the target from the recorded clean Jianghu commit `a58f64f5fce29a498496a0199b0aeedfb5108d49`; do **not** copy the current dirty Jianghu worktree into the target implicitly. Keep every existing source edit and untracked file intact in the original checkout. If a current user change is wanted in the target, capture it separately and transfer it only as an explicitly reviewed patch after the target baseline; exclude `.codegraph/` from any transfer.
+
+**Tasks:** Record both source SHAs, full status, tracked diffs and untracked paths without staging/resetting; owner/legal review rights, attribution, intended distribution and license compatibility before any Multihog code transfer; choose a history-preserving import layout/strategy; confirm supported hosts and versions.
+
+**Verification:** `git status --short`, `git rev-parse HEAD`, and a non-mutating diff/untracked inventory in both originals; verify the target has the selected clean baseline; owner-approved license/provenance decision and host matrix.
+
+**Exit:** Written go/no-go on code import, baseline and distribution obligations. **Rollback:** discard only the new target; never reset either original.
+
+### P1 — Capability parity matrix (PR 1)
+**Context brief:** Multihog includes substantially more than a tracker; feature labels do not prove semantic equivalence.
+
+**Scope:** Inventory every README/source capability—state memo/tracker, extraction, RNG, lorebook/agents, world/map simulation, game-system wizard, cartridges/import-export, chat/branching, character/card flows, provider switching, visualization/mobile and UI. For each row record exact source, observable behavior, Jianghu equivalent/gap, data owner, license provenance, host, user consent, dependencies, acceptance test and PR-sized implementation slice.
+
+**Acceptance:** No feature is omitted from the matrix; duplicates require a demonstrated Jianghu equivalent; deferred compatible work is tracked as a blocker, not completion. **Rollback:** docs-only revert.
+
+### P2 — Jianghu command/proposal and host adapter contract (PR 2)
+**Context brief:** Jianghu already has guarded dispatch, proposal revalidation, replay, branch and host boundaries; Multihog calls models and external lore/world APIs directly.
+
+**Scope:** Specify one shared feature-to-Jianghu adapter: command schemas, permissions, revision/hash freshness, idempotency, evidence/source references, projection-only metadata, host I/O receipts and replay rules. Model calls stay outside deterministic replay; any state change follows explicit approval → fresh validation → `CampaignRepository.dispatch`.
+
+**Acceptance:** Contract tests prove valid/invalid/stale proposals, no mutation before approval, replay/fork stability and fenced host-write failures. **Rollback:** remove adapter without changing existing command semantics.
+
+### P3 — Read-only tracker/context projection (PR 3)
+**Context brief:** Establish visible tracker value without creating a second writable memo.
+
+**Scope:** Render one bounded tracker/context surface from committed Jianghu state (one character and current location/status); no narrative extraction, import, or external writes in this PR. Integrate a minimal keyboard-accessible control/read view through the existing host/prompt boundary.
+
+**Acceptance:** Repeated projection is deterministic and non-mutating; prompt/token budgets and accessibility checks pass. **Rollback:** disable the projection; existing prompt remains unchanged.
+
+### P4 — Narrative extraction as a reviewable proposal (PR 4; depends on P3)
+**Context brief:** Multihog's extractor infers memo/resource changes from narrative, which cannot become canonical automatically.
+
+**Scope:** Support one explicitly selected fact/proposal type only; show source text/evidence and a diff against the current projection. Approval revalidates against current revision and dispatches a Jianghu command; reject, stale state, malformed output or ambiguity changes nothing.
+
+**Acceptance:** Tests cover approve/reject/stale/malformed/forged evidence and replay; extraction never writes memo, inventory or other state directly. **Rollback:** turn off proposal generation.
+
+### P5 — Deterministic RNG/roll queue slice (PR 5)
+**Context brief:** Multihog supplies RNG and tool-based rolls; outcomes must be recorded rather than re-generated in replay.
+
+**Scope:** Integrate one selected roll/check type through Jianghu's seed/command/revision model. Add additional roll families only as separate slices from P1.
+
+**Acceptance:** Same command and seed give same outcome; accepted roll is journaled once; replay never draws again; rejected roll has no state effect. **Rollback:** disable the adapter and retain Jianghu rolls.
+
+### P6 — Shared versioned campaign bundle/import contract (PR 6)
+**Context brief:** Migration and cartridges need one owner for schema, validation and recovery.
+
+**Scope:** Define and implement the sole versioned bundle reader/writer and preview/dry-run for one bounded Multihog chat snapshot into a **new Jianghu campaign only**. Validate size/schema/source identity, deduplicate, produce verified backup/restore. This PR owns the shared serialization/import contract; later cartridge and character/card formats must extend/use it, not add parallel importers.
+
+**Acceptance:** Round-trip, malformed/oversized/duplicate, interrupted import and restore tests; synthetic fixtures only; no active campaign writes. **Rollback:** disable the importer and restore the pre-import backup.
+
+### P7 — Chat and branch identity binding (PR 7; depends on P6)
+**Context brief:** Multihog partitions state by chat and branches transcript plus extension state; Jianghu owns campaign/branch ancestry.
+
+**Scope:** Map one host chat/branch lifecycle to the P6 bundle and Jianghu campaign/branch IDs. This is identity/lifecycle glue only—no second import/export implementation and no new state schema.
+
+**Acceptance:** Chat switch, branch, rename/delete and restart tests prove correct binding, no cross-chat leakage and no silent source-branch mutation. **Rollback:** disable the host event binding; P6 format remains unchanged.
+
+### P8 — Lorebook Agent proposal slice (PR 8; depends on P2)
+**Context brief:** Multihog's Lorebook Agent may write host lore directly.
+
+**Scope:** Generate one bounded lore-entry proposal; player reviews a diff; accepted external write uses the host adapter with an idempotency receipt and backup. It does not directly grant mechanical state.
+
+**Acceptance:** Cancel/reject is side-effect free; accepted writes are auditable/idempotent; replay does not call the model or repeat writes. **Rollback:** disable writer and restore verified lore snapshot.
+
+### P9 — World Progression proposal slice (PR 9; depends on P2)
+**Context brief:** World Progression is a distinct behavior from lore editing and map evolution.
+
+**Scope:** Generate one bounded, single-location report/proposal using current committed evidence; no autonomous quest resolution, faction mutation or cross-location schedule in this PR.
+
+**Acceptance:** Report cites its source state; player rejection leaves state/lore untouched; approved state effects pass P2 and replay tests. **Rollback:** disable report generation.
+
+### P10 — Map Evolution proposal slice (PR 10; depends on P2)
+**Context brief:** Map evolution has its own per-site queues, threads and timers; it must not be bundled with P9.
+
+**Scope:** Evolve one selected site from committed, branch-local evidence into a preview; write no map/lore changes until explicit approval through the shared adapter.
+
+**Acceptance:** One-site fixtures prove idempotence, branch isolation, rejection safety and replay without model calls. **Rollback:** disable evolution and restore the site's verified snapshot.
+
+### P11 — Declarative game-system wizard slice (PR 11; depends on P2 and P6)
+**Context brief:** Multihog supports customizable systems and cartridges; generated executable code is not an acceptable data format.
+
+**Scope:** Wizard for one selected custom system schema plus one sample cartridge using P6's bundle contract. No arbitrary code execution, no second importer, and no multi-system catalog in this PR.
+
+**Acceptance:** Schema/version/size failures, round-trip, provenance and permission cases pass; existing Jianghu Creator Tools semantics remain intact. **Rollback:** disable the new schema reader and keep prior formats readable.
+
+### P12 — Character/card import through Creator Tools (PR 12; depends on P2 and P6)
+**Context brief:** Character/card import is separate from custom rule authoring and may contain untrusted text/state.
+
+**Scope:** Support one inventoried card format as a preview/draft in Creator Tools. Only the player's explicit confirmation can create/rename a character through guarded Jianghu commands; do not import into an active campaign silently.
+
+**Acceptance:** Malformed/untrusted fields are rejected or escaped; no state changes before confirmation; origin/provenance is retained; replay and rollback pass. **Rollback:** disable this reader without affecting Jianghu character creation.
+
+### P13 — Final parity, host acceptance and release gate (not a feature PR)
+**Context brief:** Initial slices do not prove full assimilation; remaining compatible matrix rows may require additional narrow PRs.
+
+**Tasks:** Complete all compatible matrix rows, including any remaining provider connectors, mobile/visualization surfaces and UI affordances, using separate one-capability PRs rather than broad bundles. Verify both SillyTavern and TauriTavern natively where supported; document any owner-approved replacement for a genuinely incompatible item; prepare attribution and any required licensing materials.
+
+**Verification:** Clean checkout: Jianghu `npm ci`, then install its CI-only compiler with `npm install --no-save typescript@5.8.3`, then `npm run verify`; relevant `npm run verify:browser` and native host suites; Multihog `npm ci && npm test` or the preserved equivalent; import/restore and branch tests; license/provenance scan; independent release review. CI currently uses Node 22 and TypeScript 5.8.3.
+
+**Exit:** AC-001–AC-007 pass; no compatible capability remains deferred; approved licensing decision and supported-host evidence exist. **Rollback:** disable integrated feature flags or revert the combined release; preserve original repos and pre-release campaign exports.
+
+## Blocking decisions and assumptions
+
+- **Assumption for this draft:** Jianghu remains the runtime/base and canonical state authority; `/home/smiley/projek/Jianghu-Multihog` is the new combined workspace (created as a sibling to avoid nesting one Git repo inside another). Its starting snapshot is the clean Jianghu HEAD recorded in P0; current dirty changes remain only in the original repo unless separately selected and reviewed. If you intended another base, location or inclusion of those changes, revise P0 before importing history.
+- **Blocking before source transfer/release:** owner/legal decision on Multihog GPL-3.0-or-later provenance/obligations and the combined product's intended distribution license; Jianghu's current license status must be resolved.
+- **Blocking before implementation:** confirm supported host set (SillyTavern and TauriTavern are assumed from the prior project goal) and approve the capability parity matrix.
+- **Data safety:** no migration or write against a live campaign; use synthetic fixtures and an explicit backup/restore test.
+
+## Current execution state
+
+Planning research only. No source code copied, no repo history changed, no dependencies installed, and no tests run by the read-only reviewers. The new workspace folder is empty. Both original checkouts retain their existing worktree state. `gh auth status` reports not logged into a GitHub host; use local branches/PR-ready commits unless the owner configures it.
+
+## Current Status Addendum
+
+**Updated:** 2026-12-02
+
+This addendum supersedes only the workspace and execution-state snapshot above. Preserve the original roadmap phases, assumptions, and release gates as historical planning context.
+
+### Active integration target
+
+- Work is proceeding in this existing repository on branch `multihog-jianghu`; the original proposal to build in `/home/smiley/projek/Jianghu-Multihog` is no longer the active target. Do not copy or merge into that proposed sibling workspace.
+- Multihog remains the SillyTavern runtime. Selected Jianghu gameplay is being adapted into the existing Jianghu Engine; validated commands, event journal, repository, and deterministic replay remain the sole authority for gameplay state.
+- The current status and next bounded work item live in [`jianghu-sealed-heaven-handoff.md`](jianghu-sealed-heaven-handoff.md). Fresh-session guidance lives in [`../AGENTS.md`](../AGENTS.md); `README.md` links both.
+- The supplied world catalog matches `worldpack/New World.json` at SHA-256 `c5990bafbc0f76fedc5594219d5c7dbe612f011f4d07cecb6d9e16b45b6e0072`; no importer is needed. Parse world files as data and never execute source JavaScript or inline trigger scripts.
+
+### Implemented status and evidence
+
+- Ability catalog coverage: 58 bounded mappings +17 legacy /557 unsupported out of 632 source abilities. These are explicit bounded adaptations, not full source parity.
+- Latest code/handoff deliveries: Reverse Edge Parry `b6c6240` / `6377127`; Immovable Gate Stance `5058eee` / `e340d16`.
+- Immovable Gate AC1-44 focused suite passed 44/44; RPG/catalog integration passed 17/17. The full suite and typecheck were not rerun for that slice. Historical full-suite verification timed out at test945/900s; the typecheck wrapper timed out at 900s across 54 serial `tsc` fixtures.
+- Candidate screening found no additional defensive source ability whose core behavior maps honestly to the existing bounded runtime. Continue data-only screening and add new mappings only when the central behavior is supported; explicitly record omitted mechanics and local balance choices.
+
+### Continuing gates and worktree care
+
+- This feature-level progress does not resolve the original release gates for license/provenance or supported-host evidence. Keep those gates visible before any combined-product distribution or host-compatibility claim.
+- Check `git status --short --branch` at each fresh session. The checkout may contain unrelated user modifications; preserve them and stage only the exact files owned by the current slice.
+- After each bounded code slice, update the canonical handoff with code/test commit IDs, commands, results, limitations, and the next action; push code and handoff only after reviewing the staged diff.
+- The original `gh auth status` observation above is historical. Git remote push capability must be checked through the current configured remote; do not infer current Git push access from that old CLI observation.
