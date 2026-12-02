@@ -105,7 +105,9 @@ const mapped={
  // shortcut: the dome is self-only and single-hit; no ally protection or defensive retaliation.
  'Qi Shield Dome':effect('ward',{target:'self',duration:4,amount:4,hits:1,scope:'Self only: one hit absorbs up to 4 damage',limits:['No nearby allies, focus lock, or attack restriction','No adaptive defense, reflection, or retaliation']}),
  // shortcut: local cap3/duration2; dimensional force routing is not modeled.
- 'Void Walking - Void Shield':effect('ward',{target:'self',duration:2,amount:3,hits:1,scope:'Self only: one incoming hit absorbs up to 3 damage',limits:['Local absorption only; no dimensional force routing, displacement, or reflection']})
+ 'Void Walking - Void Shield':effect('ward',{target:'self',duration:2,amount:3,hits:1,scope:'Self only: one incoming hit absorbs up to 3 damage',limits:['Local absorption only; no dimensional force routing, displacement, or reflection']}),
+ // shortcut: represent absorption only; the source's returning blast/knockback has no resolver.
+ 'Shield Art - Impact Return':effect('ward',{target:'self',duration:2,amount:2,hits:1,scope:'Self only: one incoming hit absorbs up to 2 damage',limits:['Absorbs one hit only; no counterblast or knockback']})
 };
 for(const [name,e] of Object.entries(mapped)){
  const source=REGISTRY.abilities[name];
