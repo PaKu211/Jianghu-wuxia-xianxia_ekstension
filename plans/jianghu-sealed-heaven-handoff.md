@@ -15,7 +15,7 @@ The original full-assimilation plan at `plans/jianghu-multihog-full-assimilation
 
 ## Current implementation
 
-`src/source-systems/ability-catalog.js` adds twenty bounded, registry-backed mappings:
+`src/source-systems/ability-catalog.js` adds twenty-one bounded, registry-backed mappings:
 
 - `Regeneration Technique`: restore up to 16 HP to self; no regeneration-over-time, vulnerability window, or Qi recovery.
 - `Shield Art - Qi Barrier Projection`: self ward, one hit, up to 6 absorption, 2 ticks; no ally coverage/redirection.
@@ -37,8 +37,9 @@ The original full-assimilation plan at `plans/jianghu-multihog-full-assimilation
 - `Phoenix Renewal`: self-only bounded restore of up to 24 HP and 15 meridian; source bonus 10, requires Fire Qi Cultivation 16 and Medical Art 10, costs 45 Qi, and has cooldown 15. These are local caps; no revival, body reconstruction, permanent maximum increase, or body alteration is modeled.
 - `Void Walking - Void Shield`: self-only one-hit ward, up to 3 absorption for 2 ticks; source bonus 3, requires Void Walking 4, costs 3 Qi, and has cooldown 2. Cap/duration are local balance choices; the mapping omits dimensional force routing, displacement, and reflection.
 - `Shield Art - Impact Return`: self-only ward that absorbs up to 2 damage from one incoming hit for 2 ticks; source bonus 2, Shield Art 3, cooldown 2, no Qi cost. No counterblast or knockback is modeled.
+- `Demonic Qi Armor`: self-only ward with up to 10 absorption per hit for 3 hits over 7 ticks; source bonus 10, requires Shadow Qi Cultivation 14 and Qi Circulation 12, costs 35 Qi, and has cooldown 7. It does not retaliate, scale with rage/wounds, or adapt.
 
-Source prerequisites, Qi cost, and cooldown still come from the source registry. For Phoenix Renewal slice, AC1-36 and the combined ability/RPG/catalog set passed **53/53** in **23646.108748** ms. Coverage is 52 newly mapped abilities; 563 of 632 source abilities still have no bounded effect mapping. For Shield Art - Impact Return, AC1-38 passed the focused ability suite **38/38** in **2035.92434** ms and the RPG/catalog integration set **17/17** in **22904.781884** ms; the full suite and typecheck were not rerun for this JS-only slice. `Basic Iron Fist` remains in the 17-name legacy combat set and must not be double-counted as a new component.
+Source prerequisites, Qi cost, and cooldown still come from the source registry. For Phoenix Renewal slice, AC1-36 and the combined ability/RPG/catalog set passed **53/53** in **23646.108748** ms. Coverage is 52 newly mapped abilities; 563 of 632 source abilities still have no bounded effect mapping. For Shield Art - Impact Return, AC1-38 passed the focused ability suite **38/38** in **2035.92434** ms and the RPG/catalog integration set **17/17** in **22904.781884** ms; the full suite and typecheck were not rerun for this JS-only slice. For Demonic Qi Armor, AC1-39 passed the focused ability suite **39/39** and the RPG/catalog integration set **17/17**. Coverage is now 53 newly mapped abilities; 562 of 632 source abilities remain unsupported. `Basic Iron Fist` remains in the 17-name legacy combat set and must not be double-counted as a new component.
 
 ## Verification evidence and known worktree blockers
 
@@ -92,5 +93,6 @@ The worktree has other pre-existing user-dirty modifications and untracked files
 - Eighteenth ability slice code commit `f038cfe` (`feat: add bounded Phoenix Renewal restore`) was pushed to `origin/multihog-jianghu`; AC1-36 and the combined ability/RPG/catalog tests passed 53/53. Full suite and typecheck were not rerun.
 - Nineteenth ability slice code commit `60ae84c` (`feat: add bounded Void Shield ward`) was pushed to `origin/multihog-jianghu`; AC1-37 and the RPG/catalog integration set passed 37/37 and 17/17. Full suite and typecheck were not rerun.
 - Twentieth ability slice code commit `8ce2e0c` (`feat: add bounded Impact Return ward`) was pushed to `origin/multihog-jianghu`; AC1-38 passed 38/38 and the RPG/catalog integration set passed 17/17. This handoff revision records the mapping; full suite and typecheck were not rerun for this JS-only slice.
-- The full Sealed Heaven parity map remains in progress under task #67: 17 legacy, 52 bounded new components, and 563/632 source effects unsupported. Existing deterministic quest, travel, cultivation, narrative, and replay seams remain authoritative; do not replace the engine or execute source scripts.
+- Twenty-first ability slice code commit `2c29c02` (`feat: add bounded Demonic Qi Armor ward`) was pushed to `origin/multihog-jianghu`; AC1-39 passed 39/39 and the RPG/catalog integration set passed 17/17. This handoff update records the mapping; full suite and typecheck were not rerun for this JS-only slice.
+- The full Sealed Heaven parity map remains in progress under task #67: 17 legacy, 53 bounded new components, and 562/632 source effects unsupported. Existing deterministic quest, travel, cultivation, narrative, and replay seams remain authoritative; do not replace the engine or execute source scripts.
 - User's standing request: continue the complete Sealed Heaven-to-engine implementation, refactor the engine only when a demonstrated contract gap requires it, update this handoff each iteration, and push scoped changes. Current worktree has unrelated dirty user files; preserve them.
