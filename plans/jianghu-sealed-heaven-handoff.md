@@ -1,6 +1,6 @@
 # Jianghu × Sealed Heaven — Progress and Handoff
 
-**Updated:** 2026-12-01
+**Updated:** 2026-12-02
 **Workspace:** `/root/projek/Jianghu-wuxia-xianxia_ekstension`
 **Branch:** `multihog-jianghu` (local branch created from `main`)
 **Remote:** `origin` → `https://github.com/PaKu211/Jianghu-wuxia-xianxia_ekstension.git`; `multihog-jianghu` tracks `origin/multihog-jianghu`.
@@ -15,7 +15,7 @@ The original full-assimilation plan at `plans/jianghu-multihog-full-assimilation
 
 ## Current implementation
 
-`src/source-systems/ability-catalog.js` adds thirteen bounded, registry-backed mappings:
+`src/source-systems/ability-catalog.js` adds fourteen bounded, registry-backed mappings:
 
 - `Regeneration Technique`: restore up to 16 HP to self; no regeneration-over-time, vulnerability window, or Qi recovery.
 - `Shield Art - Qi Barrier Projection`: self ward, one hit, up to 6 absorption, 2 ticks; no ally coverage/redirection.
@@ -30,8 +30,9 @@ The original full-assimilation plan at `plans/jianghu-multihog-full-assimilation
 - `Axe Art - Bone Crusher`: single-target Qi-damage axe strike, source bonus 4 and Axe Art mastery; source requires Axe Art 5, costs 3 Qi, and has cooldown 3. The mapping exposes the Qi-focused hit only; no fracture status, body-refinement-specific bonus, or Qi-defense bypass is modeled.
 - `Saber Art - Wind Edge Draw`: single-target Qi-damage saber draw, source bonus 2 and Saber Art mastery; source requires Saber Art 3 and cooldown 1, with no Qi cost. The mapping models one local Qi hit; projectile deflection and attacks beyond the local combat area are omitted.
 - `Saber Art - Crescent Moon Severance`: single-target physical rising crescent cut, source bonus 18 and Saber Art mastery; source requires Saber Art 18, costs 30 Qi, and has cooldown 3. The source's decisive framing does not specify a kill rule, so the mapping preserves normal hit and realm protections and does not guarantee a kill.
+- `Saber Art - One Saber, One Life`: single-target physical committed drawn saber stroke, source bonus 34 and Saber Art mastery; source requires Saber Art 34, Agility 16, costs 70 Qi, and has cooldown 10. The mapping preserves normal hit and realm protections; no guaranteed kill or self-sacrifice is added.
 
-Source prerequisites, Qi cost, and cooldown still come from the source registry. For the latest Crescent Moon Severance slice, `tests/ability-catalog-v1.test.js` passes **31/31** and the combined ability/RPG integration set passes **48/48**. Coverage is 45 newly mapped abilities; 570 of 632 source abilities still have no bounded effect mapping. `Basic Iron Fist` remains in the 17-name legacy combat set and must not be double-counted as a new component.
+Source prerequisites, Qi cost, and cooldown still come from the source registry. For the latest One Saber, One Life slice, `tests/ability-catalog-v1.test.js` passes **32/32** and the combined ability/RPG integration set passes **49/49** in **24707.541712** ms. Coverage is 46 newly mapped abilities; 569 of 632 source abilities still have no bounded effect mapping. `Basic Iron Fist` remains in the 17-name legacy combat set and must not be double-counted as a new component.
 
 ## Verification evidence and known worktree blockers
 
@@ -48,6 +49,7 @@ Source prerequisites, Qi cost, and cooldown still come from the source registry.
 - The implementation-coverage audit also has a known baseline assertion mismatch: `Creator agent vocabulary must exclude permission changes` while the actual vocabulary includes `CREATOR_NPC_PROFILE` and `CREATOR_NPC_VITALS`.
 - Earlier full-test output is at `/tmp/pi-bash-89580baa9d635c06.log`; that prior completed run took about 36.5 minutes. Avoid repeating the full suite unless needed for a clean isolated release gate.
 - For Saber Art - Crescent Moon Severance, AC1-31 and the combined ability/RPG integration set passed **48/48** in **24479.015549** ms. The full suite and typecheck were not rerun for this JS-only slice.
+- For Saber Art - One Saber, One Life, AC1-32 and the combined ability/RPG integration set passed **49/49** in **24707.541712** ms. The full suite and typecheck were not rerun for this JS-only slice.
 
 The worktree has other pre-existing user-dirty modifications and untracked files. Preserve them. Never use `git reset`, clean, or broad `git add`; inspect diffs and stage only explicit files owned by this task. The `.git` directory is owned by `ebi` while the session runs as root; use per-command `git -C /root/projek/Jianghu-wuxia-xianxia_ekstension -c safe.directory=/root/projek/Jianghu-wuxia-xianxia_ekstension` rather than changing global config.
 
@@ -72,5 +74,6 @@ The worktree has other pre-existing user-dirty modifications and untracked files
 - Eleventh ability slice code commit `6c9f5af` (`feat: add bounded Axe Art Bone Crusher`) was pushed to `origin/multihog-jianghu`; AC1-29 and the combined focused/integration set pass 46/46. This handoff revision records the Bone Crusher mapping; full-suite and typecheck were not rerun.
 - Twelfth ability slice code commit `0849a4f` (`feat: add bounded Wind Edge Draw mapping`) was pushed to `origin/multihog-jianghu`; AC1-30 and the combined focused/integration set pass 47/47. This handoff update records the mapping; full-suite and typecheck were not rerun for this JS slice.
 - Thirteenth ability slice code commit `57fdc1a` (`feat: add bounded Crescent Moon Severance strike`) was pushed to `origin/multihog-jianghu`; AC1-31 and the combined focused/integration set passed 48/48. This handoff revision records the mapping; full-suite and typecheck were not rerun for this JS-only slice.
-- The full Sealed Heaven parity map remains in progress under task #67: 17 legacy, 45 bounded new components, and 570/632 source effects unsupported. Existing deterministic quest, travel, cultivation, narrative, and replay seams remain authoritative; do not replace the engine or execute source scripts.
+- Fourteenth ability slice code commit `6e8a897` (`feat: add bounded One Saber, One Life strike`) was pushed to `origin/multihog-jianghu`; AC1-32 and the combined ability/RPG integration set passed 49/49. This handoff revision records the mapping; full-suite and typecheck were not rerun for this JS-only slice.
+- The full Sealed Heaven parity map remains in progress under task #67: 17 legacy, 46 bounded new components, and 569/632 source effects unsupported. Existing deterministic quest, travel, cultivation, narrative, and replay seams remain authoritative; do not replace the engine or execute source scripts.
 - User's standing request: continue the complete Sealed Heaven-to-engine implementation, refactor the engine only when a demonstrated contract gap requires it, update this handoff each iteration, and push scoped changes. Current worktree has unrelated dirty user files; preserve them.
