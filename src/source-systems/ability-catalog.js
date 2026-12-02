@@ -135,7 +135,9 @@ const mapped={
  // shortcut: silence blocks new Qi techniques; there is no in-progress cast state to interrupt.
  'Wind Severing Blade':effect('silence',{target:'enemy',duration:1,blocksRecovery:false,masterySkill:'Sword Art',scope:'One local target: Qi-costing techniques sealed for one tick',limits:['No damage or source bonus 7 is modeled','Cannot interrupt an action already resolving','No charged-technique timing or special targeting']}),
  // shortcut: preserve movement restraint only; soul binding and realm-scaled torment are unsupported.
- 'Abyssal Chains of Torment':effect('bind',{target:'enemy',duration:3,scope:'One local target: movement restrained by abyssal chains',limits:['Three-tick duration is a local balance choice','No spiritual agony, HP damage, or realm-scaled suffering','No body-and-soul binding or Qi-based escape mechanic']})
+ 'Abyssal Chains of Torment':effect('bind',{target:'enemy',duration:3,scope:'One local target: movement restrained by abyssal chains',limits:['Three-tick duration is a local balance choice','No spiritual agony, HP damage, or realm-scaled suffering','No body-and-soul binding or Qi-based escape mechanic']}),
+ // shortcut: model only the single-target divine-Qi impact; sealed-power attention is narrative.
+ 'Divine Qi - Wrathful Edict':effect('strike',{target:'enemy',bonus:34,damageType:'qi',masterySkill:'Divine Qi Cultivation',scope:'One local target: a spoken divine-Qi edict strikes with force',limits:['No sealed-power attention or narrative retaliation is simulated','No area effect or automatic hit']})
 };
 for(const [name,e] of Object.entries(mapped)){
  const source=REGISTRY.abilities[name];
