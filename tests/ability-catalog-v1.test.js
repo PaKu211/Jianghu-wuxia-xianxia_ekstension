@@ -40,7 +40,7 @@ test('AC1-01 all 632 requirements and 311 item bonus records match independent r
   const compiled=ABILITY_CATALOG[name];assert.equal(compiled.bonus,a.bonus,name);assert.equal(compiled.cooldown,a.cooldown,name);assert.deepEqual(compiled.requirements,a.requirements,name);assert.ok(Object.isFrozen(compiled));assert.ok(Object.isFrozen(compiled.requirements));
  }
  let bonuses=0;for(const [name,x] of Object.entries(source.itemTypes)){assert.deepEqual(ITEM_CATALOG[name].bonuses,x.bonuses,name);bonuses+=x.bonuses.length;assert.ok(Object.isFrozen(ITEM_CATALOG[name].bonuses));}
- assert.equal(bonuses,307);assert.deepEqual(LEGACY_ABILITY_NAMES,CURRENT_COMBAT_ABILITIES);assert.equal(LEGACY_ABILITY_NAMES.length,17);assert.equal(NEW_ABILITY_NAMES.length,65);
+ assert.equal(bonuses,307);assert.deepEqual(LEGACY_ABILITY_NAMES,CURRENT_COMBAT_ABILITIES);assert.equal(LEGACY_ABILITY_NAMES.length,17);assert.equal(NEW_ABILITY_NAMES.length,66);
 });
 
 test('AC1-02 catalog compilation stays lazy on kernel import and never interprets arbitrary names',()=>{
@@ -65,7 +65,7 @@ test('AC1-03 every catalog ability has independent resource totals and exact coo
 });
 
 test('AC1-04 coverage separates catalog, prerequisite, concrete component, and full narrative semantics',()=>{
- const c=implementationCoverage();assert.deepEqual(c.counts,{abilities:632,items:311,legacyAbilityComponents:17,newAbilityComponents:65,unsupportedAbilityEffects:550,itemBonusEntries:307,legacyConsumables:3});
+ const c=implementationCoverage();assert.deepEqual(c.counts,{abilities:632,items:311,legacyAbilityComponents:17,newAbilityComponents:66,unsupportedAbilityEffects:549,itemBonusEntries:307,legacyConsumables:3});
  assert.equal(c.abilities.filter(a=>a.fullSourceEffect).length,0);assert.equal(c.items.filter(a=>a.fullSourceEffect).length,0);
  assert.equal(c.abilities.find(a=>a.name==='Architecture - Fortress Doctrine').effectRoute,'unsupported');
  assert.equal(ITEM_CATALOG['Beast Healing Pill'].legacyConsumable,false);assert.equal(ITEM_CATALOG['Meditation Cushion'].legacyConsumable,false);
@@ -81,7 +81,7 @@ test('AC1-05 explicit opt-in is one-time and grants no resources, skills, or inv
  deny(s,command('ABILITY_EXECUTE',{name:'Bruise-Fading Breath'}),'ABILITY_EFFECTS_NOT_ENABLED');
 });
 
-test('AC1-06 each of 65 curated names has an executable state component and pays source costs',async()=>{
+test('AC1-06 each of 66 curated names has an executable state component and pays source costs',async()=>{
  for(const name of NEW_ABILITY_NAMES){
   const s=await enabled(),p=payload(name),r=act(s,'ABILITY_EXECUTE',p),a=source.abilities[name],e=ABILITY_EFFECTS[name];
   const qiCost=a.requirements.filter(q=>q.type==='resource'&&q.variable==='Qi').reduce((n,q)=>n+q.amount,0);
@@ -164,7 +164,7 @@ test('AC1-14 forged ledger state is rejected; death removes every temporary comp
 
 test('AC1-15 UI options and coverage views remain pure and disclose omitted semantics',async()=>{
  const s=await enabled(),before=canonical(s),opts=abilityEffectOptions(s),view=abilityEffectsView(s);
- assert.equal(opts.length,65);assert.equal(view.enabled,true);assert.equal(view.uses,0);assert.ok(opts.every(x=>x.scope&&x.limits.length));assert.equal(canonical(s),before);
+ assert.equal(opts.length,66);assert.equal(view.enabled,true);assert.equal(view.uses,0);assert.ok(opts.every(x=>x.scope&&x.limits.length));assert.equal(canonical(s),before);
  const learned=clone(s);learned.sourceSystems.learnedAbilities=['Bruise-Fading Breath'];assert.deepEqual(abilityEffectOptions(learned).map(x=>x.name),['Bruise-Fading Breath']);
 });
 
@@ -790,4 +790,31 @@ test('AC1-51 Wind Severing Blade briefly seals Qi use without claiming cast inte
  assert.equal(abilityQiBlocked(cast.state,'npc_001',true),false);
  const expired=clone(cast.state);expired.logicalTick=active.expiresAt;advanceAbilityEffects(cast.state,expired);
  assert.equal(abilityQiBlocked(expired,'npc_001'),false);assertAbilityEffects(expired);
+ });
+
+test('AC1-52 Abyssal Chains of Torment restrains one target without realm-scaled torment',async()=>{
+ const name='Abyssal Chains of Torment',sourceAbility=source.abilities[name],effect=ABILITY_EFFECTS[name];
+ assert.equal(sourceAbility.bonus,11);assert.equal(sourceAbility.cooldown,10);
+ assert.deepEqual(sourceAbility.requirements,[{type:'skill',amount:16,variable:'Shadow Qi Cultivation'},{type:'skill',amount:12,variable:'Soul Cultivation'},{type:'resource',amount:40,variable:'Qi'}]);
+ assert.ok(effect,name);assert.equal(effect.kind,'bind');assert.equal(effect.target,'enemy');
+ assert.equal(effect.duration,3);assert.equal(effect.qiPerTick,0);
+ assert.equal(effect.scope,'One local target: movement restrained by abyssal chains');
+ assert.ok(effect.limits.includes('No spiritual agony, HP damage, or realm-scaled suffering'));
+ assert.ok(effect.limits.includes('No body-and-soul binding or Qi-based escape mechanic'));
+ const s=await enabled(),payload={name,targetId:'npc_001'},noShadow=clone(s);
+ noShadow.sourceSystems.selectedSkills=noShadow.sourceSystems.selectedSkills.filter(skill=>skill!=='Shadow Qi Cultivation');
+ deny(noShadow,command('ABILITY_EXECUTE',payload),'ABILITY_REQUIREMENT_UNMET');
+ const noSoul=clone(s);noSoul.sourceSystems.selectedSkills=noSoul.sourceSystems.selectedSkills.filter(skill=>skill!=='Soul Cultivation');
+ deny(noSoul,command('ABILITY_EXECUTE',payload),'ABILITY_REQUIREMENT_UNMET');
+ const poor=clone(s);poor.actors.pc_001.qi=39;deny(poor,command('ABILITY_EXECUTE',payload),'ABILITY_REQUIREMENT_UNMET');
+ const cast=act(s,'ABILITY_EXECUTE',payload),active=abilityEffectsView(cast.state).active.find(row=>row.name===name);
+ assert.equal(cast.gate.costs.Qi,40);assert.equal(cast.state.actors.pc_001.qi,s.actors.pc_001.qi-40);
+ assert.equal(cast.state.logicalTick,s.logicalTick+1);assert.equal(cast.state.sourceSystems.lastUsed[name],cast.state.logicalTick);
+ assert.equal(cast.state.actors.npc_001.hp,s.actors.npc_001.hp);assert.equal(active.kind,'bind');
+ assert.equal(active.targetId,'npc_001');assert.equal(active.expiresAt,cast.state.logicalTick+3);
+ assert.equal(abilityMovementBlocked(cast.state,'npc_001'),true);
+ const superior=await enabled();superior.actors.npc_001.realmId='Core Formation';
+ assert.equal(act(superior,'ABILITY_EXECUTE',payload).state.abilityEffects.active.bind,undefined);
+ const expired=clone(cast.state);expired.logicalTick=active.expiresAt;advanceAbilityEffects(cast.state,expired);
+ assert.equal(abilityMovementBlocked(expired,'npc_001'),false);assertAbilityEffects(expired);
  });

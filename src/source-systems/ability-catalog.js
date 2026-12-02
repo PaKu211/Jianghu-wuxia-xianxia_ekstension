@@ -133,7 +133,9 @@ const mapped={
  // shortcut: preserve one-target movement restraint; lashes and projections don't resolve.
  'Whip Art - Serpent Coil Bind':effect('bind',{target:'enemy',duration:3,masterySkill:'Whip Art',scope:'One local target: movement restrained by a coiling whip',limits:['No lash damage or independently striking projections','No multi-target cage or damage for resisted movement']}),
  // shortcut: silence blocks new Qi techniques; there is no in-progress cast state to interrupt.
- 'Wind Severing Blade':effect('silence',{target:'enemy',duration:1,blocksRecovery:false,masterySkill:'Sword Art',scope:'One local target: Qi-costing techniques sealed for one tick',limits:['No damage or source bonus 7 is modeled','Cannot interrupt an action already resolving','No charged-technique timing or special targeting']})
+ 'Wind Severing Blade':effect('silence',{target:'enemy',duration:1,blocksRecovery:false,masterySkill:'Sword Art',scope:'One local target: Qi-costing techniques sealed for one tick',limits:['No damage or source bonus 7 is modeled','Cannot interrupt an action already resolving','No charged-technique timing or special targeting']}),
+ // shortcut: preserve movement restraint only; soul binding and realm-scaled torment are unsupported.
+ 'Abyssal Chains of Torment':effect('bind',{target:'enemy',duration:3,scope:'One local target: movement restrained by abyssal chains',limits:['Three-tick duration is a local balance choice','No spiritual agony, HP damage, or realm-scaled suffering','No body-and-soul binding or Qi-based escape mechanic']})
 };
 for(const [name,e] of Object.entries(mapped)){
  const source=REGISTRY.abilities[name];
