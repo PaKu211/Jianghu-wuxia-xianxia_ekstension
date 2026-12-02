@@ -95,7 +95,9 @@ const mapped={
  // shortcut: the source's decisive framing has no kill rule; normal hit and realm checks remain authoritative.
  'Saber Art - Crescent Moon Severance':effect('strike',{target:'enemy',bonus:18,damageType:'physical',masterySkill:'Saber Art',scope:'One local target: decisive rising crescent saber cut',limits:['No guaranteed kill; normal hit and realm protections remain']}),
  // shortcut: “absolute commitment” defines no kill or sacrifice rule; shared combat safety remains authoritative.
- 'Saber Art - One Saber, One Life':effect('strike',{target:'enemy',bonus:34,damageType:'physical',masterySkill:'Saber Art',scope:'One local target: single committed drawn saber stroke',limits:['No guaranteed kill or self-sacrifice; normal hit and realm protections remain']})
+ 'Saber Art - One Saber, One Life':effect('strike',{target:'enemy',bonus:34,damageType:'physical',masterySkill:'Saber Art',scope:'One local target: single committed drawn saber stroke',limits:['No guaranteed kill or self-sacrifice; normal hit and realm protections remain']}),
+ // shortcut: the source gives no pierce amount; four armor points reuse the bounded Shadow Pierce scale.
+ 'Spear Art - Serpent Coil':effect('strike',{target:'enemy',bonus:9,armorPierce:4,damageType:'physical',masterySkill:'Spear Art',scope:'One local target: precise spear thrust through a guard gap',limits:['Armor pierce 4 is local balance; no guaranteed hit or full defense bypass']})
 };
 for(const [name,e] of Object.entries(mapped)){
  const source=REGISTRY.abilities[name];
