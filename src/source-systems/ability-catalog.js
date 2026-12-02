@@ -121,7 +121,9 @@ const mapped={
  // shortcut: source specifies no duration or absorption amount; use a local 4-tick window and bonus-18 one-hit cap.
  'Shield Art - Immovable Gate Stance':effect('ward',{target:'self',duration:4,amount:18,hits:1,rooted:true,scope:'Self only: rooted shield stance absorbs up to 18 damage from one hit',limits:['No ally protection, charge-breaking, or technique deflection','No selective damage filtering or attack redirection']}),
  // shortcut: represent the Qi crescent as one local strike; projectile travel and range are unsupported.
- 'Saber Art - Crescent Moon Slash':effect('strike',{target:'enemy',bonus:3,damageType:'qi',masterySkill:'Saber Art',scope:'One local target: saber crescent translated into a Qi strike',limits:['No projectile travel or ranged reach beyond the local combat area','No distance scaling or remote target selection']})
+ 'Saber Art - Crescent Moon Slash':effect('strike',{target:'enemy',bonus:3,damageType:'qi',masterySkill:'Saber Art',scope:'One local target: saber crescent translated into a Qi strike',limits:['No projectile travel or ranged reach beyond the local combat area','No distance scaling or remote target selection']}),
+ // shortcut: silence models meridian sealing; palm damage and comprehension-scaled duration are unavailable.
+ 'Fist Art - Sage\'s Sealing Palm':effect('silence',{target:'enemy',duration:2,blocksRecovery:false,masterySkill:'Fist Technique',scope:'One local target: meridian seal blocks Qi-costing techniques; Qi-free physical actions remain available',limits:['No palm damage or source bonus 13 is modeled','No comprehension-scaled duration is modeled','No passive NPC Qi-recovery suppression is modeled']})
 };
 for(const [name,e] of Object.entries(mapped)){
  const source=REGISTRY.abilities[name];
