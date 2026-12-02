@@ -129,7 +129,9 @@ const mapped={
  // shortcut: adapt the sweep to one direct hit; knockdown and its area are unsupported.
  'Staff Art - Sweeping River':effect('strike',{target:'enemy',bonus:6,damageType:'physical',masterySkill:'Staff Art',scope:'One local target: a flowing staff sweep as a physical strike',limits:['No knockdown or forced movement','No multi-target sweep or area damage','No sustained pressure between strikes']}),
  // shortcut: adapt surface-placed, Qi-selective protection to one short-lived self ward.
- 'Rune of Warding':effect('ward',{target:'self',duration:2,amount:5,hits:1,masterySkill:'Rune Carving',scope:'Self only: one incoming hit absorbs up to 5 damage for 2 ticks',limits:['The ward is not a surface-anchored rune and protects no other actor or object','No Qi-only damage filter; physical hits can consume the ward','Multiple rune layers do not stack']})
+ 'Rune of Warding':effect('ward',{target:'self',duration:2,amount:5,hits:1,masterySkill:'Rune Carving',scope:'Self only: one incoming hit absorbs up to 5 damage for 2 ticks',limits:['The ward is not a surface-anchored rune and protects no other actor or object','No Qi-only damage filter; physical hits can consume the ward','Multiple rune layers do not stack']}),
+ // shortcut: preserve one-target movement restraint; lashes and projections don't resolve.
+ 'Whip Art - Serpent Coil Bind':effect('bind',{target:'enemy',duration:3,masterySkill:'Whip Art',scope:'One local target: movement restrained by a coiling whip',limits:['No lash damage or independently striking projections','No multi-target cage or damage for resisted movement']})
 };
 for(const [name,e] of Object.entries(mapped)){
  const source=REGISTRY.abilities[name];
