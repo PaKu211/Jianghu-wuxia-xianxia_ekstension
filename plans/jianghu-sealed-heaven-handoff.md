@@ -15,7 +15,7 @@ The original full-assimilation plan at `plans/jianghu-multihog-full-assimilation
 
 ## Current implementation
 
-`src/source-systems/ability-catalog.js` adds seventeen bounded, registry-backed mappings:
+`src/source-systems/ability-catalog.js` adds eighteen bounded, registry-backed mappings:
 
 - `Regeneration Technique`: restore up to 16 HP to self; no regeneration-over-time, vulnerability window, or Qi recovery.
 - `Shield Art - Qi Barrier Projection`: self ward, one hit, up to 6 absorption, 2 ticks; no ally coverage/redirection.
@@ -34,8 +34,9 @@ The original full-assimilation plan at `plans/jianghu-multihog-full-assimilation
 - `Spear Art - Serpent Coil`: single-target physical spear thrust, source bonus 9 and Spear Art mastery; source requires Spear Art 12, Agility 10, costs 30 Qi, and has cooldown 5. `armorPierce:4` models finding a guard gap using existing bounded semantics; 4 is a local balance value aligned with Shadow Pierce. Hit remains normally rolled; no guaranteed hit or full defense bypass.
 - `Axe Art - Mountain-Splitting Arc`: single-target physical overhead axe arc, source bonus 18 and Axe Art mastery; source requires Axe Art 18, costs 30 Qi, and has cooldown 3. `armorPierce:6` is a local value modeling partial shield/armor penetration. Hit remains normally rolled; no stance collapse, bone injury, or total shield destruction.
 - `Qi Shield Dome`: self-only ward, one hit, up to 4 absorption, 4 ticks; source bonus 4, Qi Circulation 4, spirit 10, Qi cost 15, cooldown 3. Uses the existing `Wind Barrier` ward resolver. It does not protect nearby allies, lock focus/attacks, adapt, reflect, or retaliate.
+- `Phoenix Renewal`: self-only bounded restore of up to 24 HP and 15 meridian; source bonus 10, requires Fire Qi Cultivation 16 and Medical Art 10, costs 45 Qi, and has cooldown 15. These are local caps; no revival, body reconstruction, permanent maximum increase, or body alteration is modeled.
 
-Source prerequisites, Qi cost, and cooldown still come from the source registry. For the latest Axe Art - Mountain-Splitting Arc slice, `tests/ability-catalog-v1.test.js` passes **34/34** and the combined ability/RPG/catalog integration set passes **51/51** in **25632.219186** ms. Coverage is 48 newly mapped abilities; 567 of 632 source abilities still have no bounded effect mapping. `Basic Iron Fist` remains in the 17-name legacy combat set and must not be double-counted as a new component.
+Source prerequisites, Qi cost, and cooldown still come from the source registry. For the latest Phoenix Renewal slice, AC1-36 and the combined ability/RPG/catalog set passed **53/53** in **23646.108748** ms. Coverage is 50 newly mapped abilities; 565 of 632 source abilities still have no bounded effect mapping. `Basic Iron Fist` remains in the 17-name legacy combat set and must not be double-counted as a new component.
 
 ## Verification evidence and known worktree blockers
 
@@ -56,6 +57,7 @@ Source prerequisites, Qi cost, and cooldown still come from the source registry.
 - For Spear Art - Serpent Coil, AC1-33 and the combined ability/RPG/catalog integration set passed **50/50** in **25252.129703** ms. The full suite and typecheck were not rerun for this JS-only slice.
 - For Axe Art - Mountain-Splitting Arc, AC1-34 and the combined ability/RPG/catalog integration set passed **51/51** in **25632.219186** ms. The full suite and typecheck were not rerun for this JS-only slice.
 - For Qi Shield Dome, AC1-35 passed in a **35/35** ability suite (`2223.802748` ms) and the RPG/catalog integration set passed **17/17** (`22861.156644` ms). The full suite and typecheck were not rerun for this JS-only slice.
+- For Phoenix Renewal, AC1-36 and the combined ability/RPG/catalog tests passed **53/53** in **23646.108748** ms. The full suite and typecheck were not rerun for this JS-only slice.
 
 The worktree has other pre-existing user-dirty modifications and untracked files. Preserve them. Never use `git reset`, clean, or broad `git add`; inspect diffs and stage only explicit files owned by this task. The `.git` directory is owned by `ebi` while the session runs as root; use per-command `git -C /root/projek/Jianghu-wuxia-xianxia_ekstension -c safe.directory=/root/projek/Jianghu-wuxia-xianxia_ekstension` rather than changing global config.
 
@@ -84,5 +86,6 @@ The worktree has other pre-existing user-dirty modifications and untracked files
 - Fifteenth ability slice code commit `5906b42` (`feat: add bounded Serpent Coil armor thrust`) was pushed to `origin/multihog-jianghu`; AC1-33 and the combined ability/RPG/catalog integration set passed 50/50. Full suite and typecheck were not rerun.
 - Sixteenth ability slice code commit `20de39c` (`feat: add bounded Mountain-Splitting Arc`) was pushed to `origin/multihog-jianghu`; AC1-34 and the combined ability/RPG/catalog integration set passed 51/51. Full suite and typecheck were not rerun.
 - Seventeenth ability slice code commit `dc81606` (`feat: add bounded Qi Shield Dome ward`) was pushed to `origin/multihog-jianghu`; AC1-35 passed 35/35, with the RPG/catalog integration set at 17/17. Full suite and typecheck were not rerun for this JS-only slice.
-- The full Sealed Heaven parity map remains in progress under task #67: 17 legacy, 49 bounded new components, and 566/632 source effects unsupported. Existing deterministic quest, travel, cultivation, narrative, and replay seams remain authoritative; do not replace the engine or execute source scripts.
+- Eighteenth ability slice code commit `f038cfe` (`feat: add bounded Phoenix Renewal restore`) was pushed to `origin/multihog-jianghu`; AC1-36 and the combined ability/RPG/catalog tests passed 53/53. Full suite and typecheck were not rerun.
+- The full Sealed Heaven parity map remains in progress under task #67: 17 legacy, 50 bounded new components, and 565/632 source effects unsupported. Existing deterministic quest, travel, cultivation, narrative, and replay seams remain authoritative; do not replace the engine or execute source scripts.
 - User's standing request: continue the complete Sealed Heaven-to-engine implementation, refactor the engine only when a demonstrated contract gap requires it, update this handoff each iteration, and push scoped changes. Current worktree has unrelated dirty user files; preserve them.
