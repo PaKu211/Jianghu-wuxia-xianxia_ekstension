@@ -97,7 +97,9 @@ const mapped={
  // shortcut: “absolute commitment” defines no kill or sacrifice rule; shared combat safety remains authoritative.
  'Saber Art - One Saber, One Life':effect('strike',{target:'enemy',bonus:34,damageType:'physical',masterySkill:'Saber Art',scope:'One local target: single committed drawn saber stroke',limits:['No guaranteed kill or self-sacrifice; normal hit and realm protections remain']}),
  // shortcut: the source gives no pierce amount; four armor points reuse the bounded Shadow Pierce scale.
- 'Spear Art - Serpent Coil':effect('strike',{target:'enemy',bonus:9,armorPierce:4,damageType:'physical',masterySkill:'Spear Art',scope:'One local target: precise spear thrust through a guard gap',limits:['Armor pierce 4 is local balance; no guaranteed hit or full defense bypass']})
+ 'Spear Art - Serpent Coil':effect('strike',{target:'enemy',bonus:9,armorPierce:4,damageType:'physical',masterySkill:'Spear Art',scope:'One local target: precise spear thrust through a guard gap',limits:['Armor pierce 4 is local balance; no guaranteed hit or full defense bypass']}),
+ // shortcut: six armor points model a limited shield split; stance and injury rules aren't represented.
+ 'Axe Art - Mountain-Splitting Arc':effect('strike',{target:'enemy',bonus:18,armorPierce:6,damageType:'physical',masterySkill:'Axe Art',scope:'One local target: committed overhead axe arc',limits:['Armor pierce 6 is local balance; no guaranteed hit, stance collapse, bone injury, or total shield destruction']})
 };
 for(const [name,e] of Object.entries(mapped)){
  const source=REGISTRY.abilities[name];
