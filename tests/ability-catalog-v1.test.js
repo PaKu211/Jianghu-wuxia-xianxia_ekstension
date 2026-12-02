@@ -649,3 +649,29 @@ test('AC1-45 Saber Art - Crescent Moon Slash is a local Qi strike without projec
  assert.equal(hit.state.logicalTick,s.logicalTick+1);assert.equal(hit.state.sourceSystems.lastUsed[name],hit.state.logicalTick);
  assert.ok(hit.state.actors.npc_001.hp<s.actors.npc_001.hp);assert.match(hit.summary,/qi HP damage/);
 });
+
+test('AC1-46 Fist Art - Sage\'s Sealing Palm blocks Qi techniques without claiming recovery sealing',async()=>{
+ const name='Fist Art - Sage\'s Sealing Palm',sourceAbility=source.abilities[name],effect=ABILITY_EFFECTS[name];
+ assert.equal(sourceAbility.bonus,13);assert.equal(sourceAbility.cooldown,12);
+ assert.deepEqual(sourceAbility.requirements,[{type:'skill',amount:20,variable:'Fist Technique'},{type:'skill',amount:16,variable:'Qi Circulation'},{type:'resource',amount:50,variable:'Qi'}]);
+ assert.ok(effect,name);assert.equal(effect.kind,'silence');assert.equal(effect.target,'enemy');assert.equal(effect.duration,2);
+ assert.equal(effect.blocksRecovery,false);assert.equal(effect.bonus,0);assert.equal(effect.masterySkill,'Fist Technique');
+ assert.equal(effect.scope,'One local target: meridian seal blocks Qi-costing techniques; Qi-free physical actions remain available');
+ assert.ok(effect.limits.includes('No palm damage or source bonus 13 is modeled'));
+ assert.ok(effect.limits.includes('No comprehension-scaled duration is modeled'));
+ assert.ok(effect.limits.includes('No passive NPC Qi-recovery suppression is modeled'));
+ const s=await enabled(),payload={name,targetId:'npc_001'},noFist=clone(s);
+ noFist.sourceSystems.selectedSkills=noFist.sourceSystems.selectedSkills.filter(skill=>skill!=='Fist Technique');
+ deny(noFist,command('ABILITY_EXECUTE',payload),'ABILITY_REQUIREMENT_UNMET');
+ const noCirculation=clone(s);noCirculation.sourceSystems.selectedSkills=noCirculation.sourceSystems.selectedSkills.filter(skill=>skill!=='Qi Circulation');
+ deny(noCirculation,command('ABILITY_EXECUTE',payload),'ABILITY_REQUIREMENT_UNMET');
+ const poor=clone(s);poor.actors.pc_001.qi=49;deny(poor,command('ABILITY_EXECUTE',payload),'ABILITY_REQUIREMENT_UNMET');
+ const cast=act(s,'ABILITY_EXECUTE',payload,20),active=abilityEffectsView(cast.state).active.find(row=>row.name===name);
+ assert.equal(cast.gate.costs.Qi,50);assert.equal(cast.state.actors.pc_001.qi,s.actors.pc_001.qi-50);
+ assert.equal(cast.state.sourceSystems.lastUsed[name],cast.state.logicalTick);assert.equal(cast.state.actors.npc_001.hp,s.actors.npc_001.hp);
+ assert.equal(active.kind,'silence');assert.equal(active.targetId,'npc_001');assert.equal(active.expiresAt,cast.state.logicalTick+2);
+ assert.equal(abilityQiBlocked(cast.state,'npc_001'),true);assert.equal(abilityQiBlocked(cast.state,'pc_001'),false);
+ assert.equal(abilityQiBlocked(cast.state,'npc_001',true),false);
+ const expired=clone(cast.state);expired.logicalTick=active.expiresAt;advanceAbilityEffects(cast.state,expired);
+ assert.equal(expired.abilityEffects.active.silence,undefined);assert.equal(abilityQiBlocked(expired,'npc_001'),false);assertAbilityEffects(expired);
+});
