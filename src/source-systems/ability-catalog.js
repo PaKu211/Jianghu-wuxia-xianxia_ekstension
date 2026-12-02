@@ -93,7 +93,9 @@ const mapped={
  // shortcut: projectile deflection and reach need explicit projectile events; this strike stays local.
  'Saber Art - Wind Edge Draw':effect('strike',{target:'enemy',bonus:2,damageType:'qi',masterySkill:'Saber Art',scope:'One local target: quick wind-pressure saber draw',limits:['No projectile deflection or attacks beyond the local combat area']}),
  // shortcut: the source's decisive framing has no kill rule; normal hit and realm checks remain authoritative.
- 'Saber Art - Crescent Moon Severance':effect('strike',{target:'enemy',bonus:18,damageType:'physical',masterySkill:'Saber Art',scope:'One local target: decisive rising crescent saber cut',limits:['No guaranteed kill; normal hit and realm protections remain']})
+ 'Saber Art - Crescent Moon Severance':effect('strike',{target:'enemy',bonus:18,damageType:'physical',masterySkill:'Saber Art',scope:'One local target: decisive rising crescent saber cut',limits:['No guaranteed kill; normal hit and realm protections remain']}),
+ // shortcut: “absolute commitment” defines no kill or sacrifice rule; shared combat safety remains authoritative.
+ 'Saber Art - One Saber, One Life':effect('strike',{target:'enemy',bonus:34,damageType:'physical',masterySkill:'Saber Art',scope:'One local target: single committed drawn saber stroke',limits:['No guaranteed kill or self-sacrifice; normal hit and realm protections remain']})
 };
 for(const [name,e] of Object.entries(mapped)){
  const source=REGISTRY.abilities[name];
