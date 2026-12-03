@@ -149,7 +149,9 @@ const mapped={
   // shortcut: model one brief exchange of protection; force redirection isn't represented.
   'Wudang Flowing Silk Guard':effect('resistance',{target:'self',duration:1,amount:12,masterySkill:'Water Qi Cultivation',scope:'Self only: reduces each incoming hit by up to 12 for 1 tick',limits:['12 reduction cap is local and based on source bonus; 1-tick duration is local','No force redirection or attack-type filtering; all hit damage types are reduced']}),
   // shortcut: retain the barrier's absorption; reflection and heart-demon scaling are unsupported.
-  'Demonic Soul Shield':effect('ward',{target:'self',duration:2,amount:10,hits:1,masterySkill:'Soul Cultivation',scope:'Self only: one incoming hit absorbs up to 10 damage for 2 ticks',limits:['10 absorption and 2-tick duration are local choices based on source bonus and ward expiry','No spiritual-damage filter or reflection; any hit type can consume the ward','Heart-demon scaling and corruption side effects are not modeled']})
+  'Demonic Soul Shield':effect('ward',{target:'self',duration:2,amount:10,hits:1,masterySkill:'Soul Cultivation',scope:'Self only: one incoming hit absorbs up to 10 damage for 2 ticks',limits:['10 absorption and 2-tick duration are local choices based on source bonus and ward expiry','No spiritual-damage filter or reflection; any hit type can consume the ward','Heart-demon scaling and corruption side effects are not modeled']}),
+  // shortcut: preserve direct healing only; Qi transfer and demonic corruption lack supported state effects.
+  'Corrupted Healing Light':effect('restore',{target:'living',amount:8,scope:'One living local target: restores up to 8 HP',limits:['8 HP is a local cap derived from source bonus; source gives no healing amount','No Qi restoration or demonic corruption is modeled','No faction/ally distinction; any valid living local target is eligible']})
 };
 for(const [name,e] of Object.entries(mapped)){
  const source=REGISTRY.abilities[name];
