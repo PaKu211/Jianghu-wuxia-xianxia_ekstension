@@ -190,8 +190,8 @@ This addendum supersedes only the workspace and execution-state snapshot above. 
 
 ### Implemented status and evidence
 
-- Ability catalog coverage: 113 bounded mappings +17 legacy /502 unsupported out of 632 source abilities. These are explicit bounded adaptations, not full source parity.
-- Latest code delivery: Silence Bow - Muted Death Arrow code `619be9b`.
+- Ability catalog coverage: 116 bounded mappings +17 legacy /499 unsupported out of 632 source abilities. These are explicit bounded adaptations, not full source parity.
+- Latest code delivery: bounded Spear Art strikes code `dd7927e`.
 - Flowing Water Cut source/test commit `d7456b8` and handoff/roadmap commit `641a2da` have been pushed to `origin/multihog-jianghu`. AC1-47 passed 47/47 and the focused RPG/catalog integration set passed 17/17. Full suite, TypeScript, native host, and live-provider gates remain unverified for this slice.
 - Staff Art - Sweeping River source/test commit `42b3fc8` and handoff/roadmap commit `9decbfa` have been pushed to `origin/multihog-jianghu`. AC1-48 passed 48/48 and RPG/catalog integration passed 17/17. The mapping deliberately omits knockdown, forced movement, area sweep, and sustained pressure.
 - Rune of Warding source/test commit `82226a6` and handoff/roadmap commit `f4814da` have been pushed to `origin/multihog-jianghu`. AC1-49 passed 49/49 and RPG/catalog integration passed 17/17. The self-ward adaptation explicitly omits source-surface placement and Qi-only filtering.
@@ -595,7 +595,24 @@ This addendum supersedes only the workspace and execution-state snapshot above. 
 - Siege Volley remains unsupported: no siege engine, Qi-artillery ammunition, or structure target exists.
 - Silence Bow - Muted Death Arrow code commit `619be9b` maps one normal local Qi strike (source bonus 10, Bow Art mastery, 30 Qi, cooldown 5); silent flight/impact and area hush are omitted. AC1-100 was RED before implementation and passes; the focused catalog/repository/RPG command passed **117/117** (100 + 4 + 13). Coverage is 113 new / 502 unsupported; full suite and typecheck were not rerun for this JS-only slice.
 - Silver Marrow Cleansing Rite remains unsupported: no full-night mineral bath/body-tempering process, ingredient state, or week-long joint condition exists.
-- Sinew Locking Grip is the next sorted unmapped candidate to screen; movement/combat has no maintained grip or pry/throw contest state.
+- Sinew Locking Grip remains unsupported: there is no grapple/grip target or pry/throw contest state.
+- Smuggler's Instinct remains unsupported: there is no authoritative signal for being watched, followed, or ambushed.
+- Soil Revival remains unsupported: no soil Qi-density state or delayed terrain restoration/destabilization reducer exists.
+- Soul Contract - Binding Terms and Soul Contract - Penalty Extraction remain unsupported: no consent/contract/terms ledger or breach-triggered resource penalty exists.
+- Soul Cultivation - Memory Reading remains unsupported: no item/location-bound soul-memory evidence exists.
+- Soul Dao - Spirit Severing Strike remains unsupported: no nonlethal soul/body separation state exists.
+- Soul Devour and Soul Devouring Maw remain unsupported: no soul-energy consumption, weakened-soul gate, area resource transfer, or self-consumption fallback exists.
+- Soul Fragment Transfer remains unsupported: no puppet actor or soul-fragment strain state exists.
+- Soul Imbuement remains unsupported: inventory has no mutable item instance or reactive awareness behavior.
+- Soul Meld Synchronization remains unsupported: no tamer/beast bond consent, merged form, shared Qi, or joint exhaustion state exists.
+- Soul Qi - Second Mind Partition and Soul Qi - Soulfire Lantern remain unsupported: there is no autonomous concurrent task or authoritative spirit/possession/soul perception result.
+- Soul Qi - Spirit Flame Ignition remains unsupported: no spirit/possession actor class or selective damage channel exists.
+- Soul Sever, Soul Sovereign Domain, Soul Strike, and Soul Whisper remain unsupported: no consciousness injury, mind-plane domain, mental bypass damage, or suggestion state exists.
+- Soul Thread Puppetry remains unsupported: no puppet actor, independent turn, or soul/control transfer exists.
+- Spear Art - Dragon God Descends remains unsupported: it homes, pierces barriers, and cannot be dodged, while normal strike resolution retains hit/defense checks.
+- Spear Art - Earthen Ring Strike remains unsupported: no ground-spike radius, area hazard, or perimeter trigger exists.
+- Spear Art - Dragon Lunge, Spear Art - Earthsplitter Thrust, and Spear Art - Meteor Fall code commit `dd7927e` map bounded local Qi strikes. AC1-101–103 were RED before implementation; the focused catalog/repository/RPG command passed **120/120** (103 + 4 + 13). Coverage is 116 new / 499 unsupported. Lunge omits ten-meter travel/line coverage; Earthsplitter omits shockwave, geyser, and terrain fracture; Meteor Fall omits wall penetration, crater, and wide shockwave. Source bonuses, requirements, costs, cooldowns, and Spear Art mastery are retained. Full suite and typecheck were not rerun for this JS-only slice.
+- Spear Art - Phoenix Sweep is the next sorted unmapped candidate to screen.
 - Battlefield Dirge remains unsupported: it applies an area debuff to enemy morale/Qi capacity and increases the Qi cost of their techniques, but the effect schema has no morale, hostile Qi-capacity, or technique-cost multiplier state, and an ability cast selects one actor rather than all enemies in range. Qi silence prevents technique use entirely instead of increasing costs. RPG Willpower is player-owned, not a hostile morale channel, so generic silence or Willpower loss would change the source behavior.
 - Axe Art - Thundersplit remains unsupported: its source describes a ground-launched line discharge that stuns targets, while the ability resolver targets one local actor and typed status supports only burn/frost. Movement bind and Qi silence do not reproduce stun; a generic lightning HP strike would replace, not preserve, its core behavior.
 - Alchemy Sovereign Transformation remains unsupported: its temporary living-cauldron/domain converts poison to medicine, incoming attacks to Qi, and wounds to power. The ability ledger has no transformation/domain state, poison channel, attack-to-resource conversion, or ability-driven Qi-refinement loop; generic restore or strike effects would not preserve its core behavior.
