@@ -183,7 +183,9 @@ const mapped={
   // shortcut: retain the companion-healing portion; Qi transfer and bond checks have no target-state route.
   'Qi Transfer to Companion':effect('restore',{target:'living',amount:6,scope:'One living local target: restores up to 6 HP',limits:['6 HP is a local cap derived from source bonus; source gives no healing amount','No target Qi transfer or bonded-companion validation is modeled','Any living local target is eligible; no beast/faction distinction is enforced']}),
   // shortcut: represent one-way Vitality transfer to a local patient; bond reciprocity is unsupported.
-  'Beast Bond Shared Vitality':effect('restore',{target:'living',amount:12,scope:'One living local recipient: restores up to 12 HP; caster pays 30 Vitality',limits:['12 HP is a local cap derived from source bonus; source gives no healing amount','The 30 Vitality cost exceeds the local restore cap, preserving donor weakening','No bonded-companion validation or reciprocal beast-to-tamer transfer is modeled','Any living local target is eligible; no bond/faction distinction is enforced']})
+  'Beast Bond Shared Vitality':effect('restore',{target:'living',amount:12,scope:'One living local recipient: restores up to 12 HP; caster pays 30 Vitality',limits:['12 HP is a local cap derived from source bonus; source gives no healing amount','The 30 Vitality cost exceeds the local restore cap, preserving donor weakening','No bonded-companion validation or reciprocal beast-to-tamer transfer is modeled','Any living local target is eligible; no bond/faction distinction is enforced']}),
+  // shortcut: preserve one-target restraint and Qi drain; escape checks are unsupported.
+  'Chain Art - Binding Serpent Wrap':effect('bind',{target:'enemy',duration:3,qiPerTick:2,masterySkill:'Chain Fighting',scope:'One local target: movement restrained and 2 Qi drained per tick',limits:['2 Qi per tick and 3-tick duration are local bounded values; source specifies no amounts or duration','No constriction damage, strength-based escape, or Qi-severing escape is modeled']})
 };
 for(const [name,e] of Object.entries(mapped)){
  const source=REGISTRY.abilities[name];
