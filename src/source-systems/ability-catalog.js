@@ -155,7 +155,9 @@ const mapped={
   // shortcut: adapt hardened flesh to repeated damage reduction; its demonic cost is unsupported.
   'Demonic Body Hardening':effect('resistance',{target:'self',duration:3,amount:10,masterySkill:'Fist Technique',scope:'Self only: reduces each incoming hit by up to 10 for 3 ticks',limits:['10 reduction cap is local and based on source bonus; 3-tick duration is local','No damage-type filtering; all hit damage types are reduced','Demonic meridian corruption and increased purification difficulty are not modeled']}),
   // shortcut: retain immediate self-healing; ongoing repair and hardened-flesh bonuses aren't modeled.
-  'Phoenix Rebirth Flames':effect('restore',{target:'self',amount:14,scope:'Self: immediately restores up to 14 HP',limits:['14 HP is a local cap derived from source bonus; source gives no healing amount','No ongoing regeneration or stronger-flesh durability is modeled','Pain and Phoenix Heart narrative references do not add extra mechanics']})
+  'Phoenix Rebirth Flames':effect('restore',{target:'self',amount:14,scope:'Self: immediately restores up to 14 HP',limits:['14 HP is a local cap derived from source bonus; source gives no healing amount','No ongoing regeneration or stronger-flesh durability is modeled','Pain and Phoenix Heart narrative references do not add extra mechanics']}),
+  // shortcut: adapt wound regeneration to capped immediate healing; demonic taint has no state effect.
+  'Demonic Regeneration':effect('restore',{target:'self',amount:9,scope:'Self: immediately restores up to 9 HP',limits:['9 HP is a local cap derived from source bonus; source gives no healing amount','No continuing regeneration, tissue change, or demonic taint is modeled']})
 };
 for(const [name,e] of Object.entries(mapped)){
  const source=REGISTRY.abilities[name];
