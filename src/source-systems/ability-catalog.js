@@ -26,7 +26,7 @@ const ACTIVE_SLOTS=Object.freeze(['ward','resistance','bind','silence','weaken']
 // against the original resolver; an accidental divergence fails acceptance.
 export const LEGACY_ABILITY_NAMES=Object.freeze(['Qi Ward','Qi Burst','Qi Reinforcement','Qi Healing Circulation','Ice Prison Bind','Qi Infusion Strike','Qi Circulation - Emergency Meridian Reset','Flame Palm Strike','Flame Blade - Azure Lotus','Ice Blade - Frozen Star Slash','Basic Iron Fist','Stone Palm Strike','Mountain-Crushing Palm','Sword Qi Slash','Sword Art - Crescent Moon Slash','Plum Blossom First Form Morning Dew','Plum Blossom Second Form Wind Through Branches']);
 /** @typedef {'restore'|'ward'|'resistance'|'bind'|'silence'|'strike'} EffectKind */
-/** @typedef {{kind:EffectKind,target:'self'|'enemy'|'living',duration:number,amount:number,meridian:number,hits:number,halve:boolean,rooted:boolean,qiPerTick:number,qiTransferPerHit:number,bonus:number,armorPierce:number,hit:number,defense:number,damageType:string,masterySkill:string,blocksRecovery:boolean,scope:string,limits:readonly string[]}} AbilityEffect */
+/** @typedef {{kind:EffectKind,target:'self'|'enemy'|'living',duration:number,amount:number,meridian:number,hits:number,halve:boolean,rooted:boolean,qiPerTick:number,qiTransferPerHit:number,vitalityTransferPerHit?:number,bonus:number,armorPierce:number,hit:number,defense:number,damageType:string,masterySkill:string,blocksRecovery:boolean,scope:string,limits:readonly string[]}} AbilityEffect */
 /** @typedef {{name:string,targetId:string,castTick:number,expiresAt:number,hitsRemaining:number}} ActiveAbilityEffect */
 /** @typedef {{format:string,policy:string,sourceHash:string,enabledRevision:number,enabledTick:number,uses:number,lastCast:{name:string,targetId:string,tick:number,revision:number}|null,active:Record<string,ActiveAbilityEffect>}} AbilityEffectsLedger */
 /** @typedef {import('./ability-profile.js').ProfileState & import('./gameplay-contracts.js').CombatPowerState & import('./rpg-contracts.js').RpgState & {abilityEffects?:AbilityEffectsLedger,worldStudio?:{combat?:import('../creator/studio-combat.js').StudioCombat}}} AbilityState */
@@ -40,6 +40,7 @@ function effect(kind,options){return Object.freeze({kind,target:'self',duration:
 /** Local transfer amounts are explicit when source prose does not specify one. */
 const ABYSS_BLADE_QI_TRANSFER_PER_HIT=5;
 const HARVEST_STRIKE_QI_TRANSFER_PER_HIT=3;
+const CRIMSON_PETALS_VITALITY_TRANSFER_PER_HIT=8;
 /** Every number that is not a source prerequisite, cooldown, or strike bonus is
  * local balance for this immutable v1 policy. Scope omissions are user-visible.
  * @type {Record<string,AbilityEffect>} */
@@ -86,6 +87,7 @@ const mapped={
  'Dagger Art - Twin Fang Strike':effect('strike',{target:'enemy',bonus:9,damageType:'qi',masterySkill:'Dagger Art',scope:'One local target: Qi-infused dagger strike represented as one hit',limits:['Only one normally rolled strike is modeled; no simultaneous second dagger or opposing-current resonance','No internal tissue tearing or meridian-parallel susceptibility is modeled']}),
  'Abyss Blade - Qi Devour Slash':effect('strike',{target:'enemy',bonus:10,qiTransferPerHit:ABYSS_BLADE_QI_TRANSFER_PER_HIT,masterySkill:'Sword Art',scope:'One local target: a damaging strike transfers up to 5 Qi to the wielder',limits:['5 Qi per landed strike is local balance; source specifies no amount','Transfer is limited by target Qi and wielder max Qi','Misses and strikes dealing zero HP damage transfer no Qi']}),
  'Harvest Strike':effect('strike',{target:'enemy',bonus:7,qiTransferPerHit:HARVEST_STRIKE_QI_TRANSFER_PER_HIT,masterySkill:'Spirit Farming',scope:'One local target: a damaging harvest strike transfers up to 3 Qi to the wielder',limits:['3 Qi per landed strike is local balance; source specifies no amount','Transfer is limited by target Qi and wielder max Qi','Misses and strikes dealing zero HP damage transfer no Qi','No crop growth, harvest yield, or terrain effects']}),
+ 'Blood Art Crimson Petals':effect('strike',{target:'enemy',bonus:8,damageType:'physical',vitalityTransferPerHit:CRIMSON_PETALS_VITALITY_TRANSFER_PER_HIT,masterySkill:'Sword Art',scope:'One local target: one crystallized-blood blade strike transfers up to 8 Vitality to the caster',limits:['8 Vitality per landed damaging hit is local balance derived from source bonus','Transfer is bounded by actual HP damage and caster max HP headroom','No multi-petal volley, homing, or ranged targeting is modeled']}),
  'Meteor Hammer Crash':effect('strike',{target:'enemy',bonus:10,masterySkill:'Chain Fighting',scope:'One local target: direct overhead physical impact',limits:['No Qi-barrier bypass, ground shockwave, area damage, knockback, or extended chain reach']}),
  'Axe Art - Titan Split':effect('strike',{target:'enemy',bonus:4,masterySkill:'Axe Art',scope:'One local target: overhead axe strike',limits:['Does not split formation barriers or Qi constructs; no terrain effects']}),
  // shortcut: charge distance is not tracked; upgrade when distance becomes a journaled combat input.
@@ -346,10 +348,12 @@ export function applyAbilityEffect(draft,command,gate,dice=null,rules=undefined)
  const raw=powerRawDamage(skill.baseDamage+Math.floor(mastery/10)+e.bonus+rpgDamage-armor,power);
  const defended=absorbAbilityDefense(draft,checked.targetId,raw,checked.tick,e.damageType);
  const dealt=powerHpDamage(defended.damage,target,power);target.hp-=dealt;target.alive=target.hp>0;
+ const vitalityTransfer=dealt>0?Math.min(e.vitalityTransferPerHit??0,dealt,actor.maxHp-actor.hp):0;
+ if(vitalityTransfer>0)actor.hp+=vitalityTransfer;
  const qiTransfer=dealt>0?Math.min(e.qiTransferPerHit,target.qi,Math.max(0,actor.maxQi-actor.qi)):0;
  if(qiTransfer>0)draft.actors={...draft.actors,pc_001:{...actor,qi:actor.qi+qiTransfer},[checked.targetId]:{...target,qi:target.qi-qiTransfer}};
  if(target.alive&&dealt>0&&power.gap>=0&&e.duration)install(checked.name==='Fist Art - Meridian Seal Strike'?'silence':'weaken');
- return `${checked.name}: ${dealt} ${e.damageType} HP damage to ${target.displayName}${qiTransfer?`; transferred ${qiTransfer} Qi from ${target.displayName}`:''}; ${e.scope}${power.gap<0?'; upward defeat blocked':''}`;
+ return `${checked.name}: ${dealt} ${e.damageType} HP damage to ${target.displayName}${vitalityTransfer?`; transferred ${vitalityTransfer} Vitality from ${target.displayName}`:''}${qiTransfer?`; transferred ${qiTransfer} Qi from ${target.displayName}`:''}; ${e.scope}${power.gap<0?'; upward defeat blocked':''}`;
 }
 /** @param {ActiveAbilityEffect|undefined} row @param {number} tick */
 const activeAt=(row,tick)=>!!row&&tick<=row.expiresAt;

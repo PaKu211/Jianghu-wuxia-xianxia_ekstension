@@ -40,7 +40,7 @@ test('AC1-01 all 632 requirements and 311 item bonus records match independent r
   const compiled=ABILITY_CATALOG[name];assert.equal(compiled.bonus,a.bonus,name);assert.equal(compiled.cooldown,a.cooldown,name);assert.deepEqual(compiled.requirements,a.requirements,name);assert.ok(Object.isFrozen(compiled));assert.ok(Object.isFrozen(compiled.requirements));
  }
  let bonuses=0;for(const [name,x] of Object.entries(source.itemTypes)){assert.deepEqual(ITEM_CATALOG[name].bonuses,x.bonuses,name);bonuses+=x.bonuses.length;assert.ok(Object.isFrozen(ITEM_CATALOG[name].bonuses));}
- assert.equal(bonuses,307);assert.deepEqual(LEGACY_ABILITY_NAMES,CURRENT_COMBAT_ABILITIES);assert.equal(LEGACY_ABILITY_NAMES.length,17);assert.equal(NEW_ABILITY_NAMES.length,96);
+ assert.equal(bonuses,307);assert.deepEqual(LEGACY_ABILITY_NAMES,CURRENT_COMBAT_ABILITIES);assert.equal(LEGACY_ABILITY_NAMES.length,17);assert.equal(NEW_ABILITY_NAMES.length,97);
 });
 
 test('AC1-02 catalog compilation stays lazy on kernel import and never interprets arbitrary names',()=>{
@@ -65,7 +65,7 @@ test('AC1-03 every catalog ability has independent resource totals and exact coo
 });
 
 test('AC1-04 coverage separates catalog, prerequisite, concrete component, and full narrative semantics',()=>{
- const c=implementationCoverage();assert.deepEqual(c.counts,{abilities:632,items:311,legacyAbilityComponents:17,newAbilityComponents:96,unsupportedAbilityEffects:519,itemBonusEntries:307,legacyConsumables:3});
+ const c=implementationCoverage();assert.deepEqual(c.counts,{abilities:632,items:311,legacyAbilityComponents:17,newAbilityComponents:97,unsupportedAbilityEffects:518,itemBonusEntries:307,legacyConsumables:3});
  assert.equal(c.abilities.filter(a=>a.fullSourceEffect).length,0);assert.equal(c.items.filter(a=>a.fullSourceEffect).length,0);
  assert.equal(c.abilities.find(a=>a.name==='Architecture - Fortress Doctrine').effectRoute,'unsupported');
  assert.equal(ITEM_CATALOG['Beast Healing Pill'].legacyConsumable,false);assert.equal(ITEM_CATALOG['Meditation Cushion'].legacyConsumable,false);
@@ -81,7 +81,7 @@ test('AC1-05 explicit opt-in is one-time and grants no resources, skills, or inv
  deny(s,command('ABILITY_EXECUTE',{name:'Bruise-Fading Breath'}),'ABILITY_EFFECTS_NOT_ENABLED');
 });
 
-test('AC1-06 each of 96 curated names has an executable state component and pays source costs',async()=>{
+test('AC1-06 each of 97 curated names has an executable state component and pays source costs',async()=>{
  for(const name of NEW_ABILITY_NAMES){
   const s=await enabled(),p=payload(name),a=source.abilities[name],e=ABILITY_EFFECTS[name];
   if(a.requirements.some(q=>q.type==='resource'&&q.variable==='Willpower'))s.rpgProgression={willpower:100,earnedTraits:{}};
@@ -167,7 +167,7 @@ test('AC1-14 forged ledger state is rejected; death removes every temporary comp
 
 test('AC1-15 UI options and coverage views remain pure and disclose omitted semantics',async()=>{
  const s=await enabled(),before=canonical(s),opts=abilityEffectOptions(s),view=abilityEffectsView(s);
- assert.equal(opts.length,96);assert.equal(view.enabled,true);assert.equal(view.uses,0);assert.ok(opts.every(x=>x.scope&&x.limits.length));assert.equal(canonical(s),before);
+ assert.equal(opts.length,97);assert.equal(view.enabled,true);assert.equal(view.uses,0);assert.ok(opts.every(x=>x.scope&&x.limits.length));assert.equal(canonical(s),before);
  const learned=clone(s);learned.sourceSystems.learnedAbilities=['Bruise-Fading Breath'];assert.deepEqual(abilityEffectOptions(learned).map(x=>x.name),['Bruise-Fading Breath']);
 });
 
@@ -272,6 +272,40 @@ test('AC1-24 Harvest Strike transfers bounded Qi on a successful damaging hit',a
  assert.equal(capped.state.actors.npc_001.qi,0);
  assert.match(capped.summary,/transferred 2 Qi/);
  assert.ok(capped.state.actors.pc_001.qi<=capped.state.actors.pc_001.maxQi);
+});
+
+test('AC1-83 Blood Art Crimson Petals transfers bounded Vitality only on a damaging hit',async()=>{
+ const name='Blood Art Crimson Petals',sourceAbility=source.abilities[name],effect=ABILITY_EFFECTS[name];
+ assert.ok(effect,name);
+ assert.deepEqual(sourceAbility.requirements,[{type:'skill',amount:12,variable:'Sword Art'},{type:'resource',amount:30,variable:'Qi'},{type:'skill',amount:3,variable:'Blood Qi Cultivation'}]);
+ assert.equal(ABILITY_CATALOG[name].effectRoute,'ability-components-v1');
+ assert.equal(effect.kind,'strike');assert.equal(effect.target,'enemy');assert.equal(effect.bonus,sourceAbility.bonus);
+ assert.equal(effect.damageType,'physical');assert.equal(effect.masterySkill,'Sword Art');assert.equal(effect.vitalityTransferPerHit,8);
+ assert.match(effect.scope,/transfers up to 8 Vitality/);
+ assert.ok(effect.limits.includes('No multi-petal volley, homing, or ranged targeting is modeled'));
+
+ const s=await enabled();s.actors.pc_001.hp=40;
+ const hit=act(s,'ABILITY_EXECUTE',{name,targetId:'npc_001'},20);
+ assert.ok(hit.state.actors.npc_001.hp<s.actors.npc_001.hp);
+ assert.equal(hit.state.actors.pc_001.hp,48);
+ assert.equal(hit.state.actors.pc_001.qi,s.actors.pc_001.qi-30);
+ assert.match(hit.summary,/transferred 8 Vitality/);
+
+ const capped=await enabled();capped.actors.pc_001.hp=99;
+ const cappedHit=act(capped,'ABILITY_EXECUTE',{name,targetId:'npc_001'},20);
+ assert.equal(cappedHit.state.actors.pc_001.hp,100);
+ assert.match(cappedHit.summary,/transferred 1 Vitality/);
+
+ const limited=await enabled();limited.actors.pc_001.hp=40;limited.actors.npc_001.hp=5;
+ const limitedHit=act(limited,'ABILITY_EXECUTE',{name,targetId:'npc_001'},20);
+ assert.equal(limitedHit.state.actors.npc_001.hp,0);
+ assert.equal(limitedHit.state.actors.pc_001.hp,45);
+ assert.match(limitedHit.summary,/transferred 5 Vitality/);
+
+ const miss=await enabled();miss.actors.pc_001.hp=40;miss.actors.npc_001.defenseRating=1_000_000;
+ const missed=act(miss,'ABILITY_EXECUTE',{name,targetId:'npc_001'},1);
+ assert.equal(missed.state.actors.pc_001.hp,40);
+ assert.match(missed.summary,/missed/);
 });
 
 test('AC1-25 Meteor Hammer Crash is a local overhead strike with explicit omissions',async()=>{
