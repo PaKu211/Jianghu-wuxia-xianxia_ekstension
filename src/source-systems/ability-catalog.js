@@ -157,7 +157,9 @@ const mapped={
   // shortcut: retain immediate self-healing; ongoing repair and hardened-flesh bonuses aren't modeled.
   'Phoenix Rebirth Flames':effect('restore',{target:'self',amount:14,scope:'Self: immediately restores up to 14 HP',limits:['14 HP is a local cap derived from source bonus; source gives no healing amount','No ongoing regeneration or stronger-flesh durability is modeled','Pain and Phoenix Heart narrative references do not add extra mechanics']}),
   // shortcut: adapt wound regeneration to capped immediate healing; demonic taint has no state effect.
-  'Demonic Regeneration':effect('restore',{target:'self',amount:9,scope:'Self: immediately restores up to 9 HP',limits:['9 HP is a local cap derived from source bonus; source gives no healing amount','No continuing regeneration, tissue change, or demonic taint is modeled']})
+  'Demonic Regeneration':effect('restore',{target:'self',amount:9,scope:'Self: immediately restores up to 9 HP',limits:['9 HP is a local cap derived from source bonus; source gives no healing amount','No continuing regeneration, tissue change, or demonic taint is modeled']}),
+  // shortcut: preserve self-protection as brief resistance; redirection and spin interruption aren't modeled.
+  'Staff Art - Spinning Wind Defense':effect('resistance',{target:'self',duration:1,amount:7,masterySkill:'Staff Art',scope:'Self only: reduces each incoming hit by up to 7 for 1 tick',limits:['7 reduction cap is local and based on source bonus; 1-tick duration is local','No force redirection or projectile deflection; all hit damage types receive the same reduction','No rhythm-break or concentration interruption mechanic is modeled']})
 };
 for(const [name,e] of Object.entries(mapped)){
  const source=REGISTRY.abilities[name];

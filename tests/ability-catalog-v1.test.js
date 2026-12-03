@@ -40,7 +40,7 @@ test('AC1-01 all 632 requirements and 311 item bonus records match independent r
   const compiled=ABILITY_CATALOG[name];assert.equal(compiled.bonus,a.bonus,name);assert.equal(compiled.cooldown,a.cooldown,name);assert.deepEqual(compiled.requirements,a.requirements,name);assert.ok(Object.isFrozen(compiled));assert.ok(Object.isFrozen(compiled.requirements));
  }
  let bonuses=0;for(const [name,x] of Object.entries(source.itemTypes)){assert.deepEqual(ITEM_CATALOG[name].bonuses,x.bonuses,name);bonuses+=x.bonuses.length;assert.ok(Object.isFrozen(ITEM_CATALOG[name].bonuses));}
- assert.equal(bonuses,307);assert.deepEqual(LEGACY_ABILITY_NAMES,CURRENT_COMBAT_ABILITIES);assert.equal(LEGACY_ABILITY_NAMES.length,17);assert.equal(NEW_ABILITY_NAMES.length,77);
+ assert.equal(bonuses,307);assert.deepEqual(LEGACY_ABILITY_NAMES,CURRENT_COMBAT_ABILITIES);assert.equal(LEGACY_ABILITY_NAMES.length,17);assert.equal(NEW_ABILITY_NAMES.length,78);
 });
 
 test('AC1-02 catalog compilation stays lazy on kernel import and never interprets arbitrary names',()=>{
@@ -65,7 +65,7 @@ test('AC1-03 every catalog ability has independent resource totals and exact coo
 });
 
 test('AC1-04 coverage separates catalog, prerequisite, concrete component, and full narrative semantics',()=>{
- const c=implementationCoverage();assert.deepEqual(c.counts,{abilities:632,items:311,legacyAbilityComponents:17,newAbilityComponents:77,unsupportedAbilityEffects:538,itemBonusEntries:307,legacyConsumables:3});
+ const c=implementationCoverage();assert.deepEqual(c.counts,{abilities:632,items:311,legacyAbilityComponents:17,newAbilityComponents:78,unsupportedAbilityEffects:537,itemBonusEntries:307,legacyConsumables:3});
  assert.equal(c.abilities.filter(a=>a.fullSourceEffect).length,0);assert.equal(c.items.filter(a=>a.fullSourceEffect).length,0);
  assert.equal(c.abilities.find(a=>a.name==='Architecture - Fortress Doctrine').effectRoute,'unsupported');
  assert.equal(ITEM_CATALOG['Beast Healing Pill'].legacyConsumable,false);assert.equal(ITEM_CATALOG['Meditation Cushion'].legacyConsumable,false);
@@ -81,7 +81,7 @@ test('AC1-05 explicit opt-in is one-time and grants no resources, skills, or inv
  deny(s,command('ABILITY_EXECUTE',{name:'Bruise-Fading Breath'}),'ABILITY_EFFECTS_NOT_ENABLED');
 });
 
-test('AC1-06 each of 77 curated names has an executable state component and pays source costs',async()=>{
+test('AC1-06 each of 78 curated names has an executable state component and pays source costs',async()=>{
  for(const name of NEW_ABILITY_NAMES){
   const s=await enabled(),p=payload(name),a=source.abilities[name],e=ABILITY_EFFECTS[name];
   if(a.requirements.some(q=>q.type==='resource'&&q.variable==='Willpower'))s.rpgProgression={willpower:100,earnedTraits:{}};
@@ -167,7 +167,7 @@ test('AC1-14 forged ledger state is rejected; death removes every temporary comp
 
 test('AC1-15 UI options and coverage views remain pure and disclose omitted semantics',async()=>{
  const s=await enabled(),before=canonical(s),opts=abilityEffectOptions(s),view=abilityEffectsView(s);
- assert.equal(opts.length,77);assert.equal(view.enabled,true);assert.equal(view.uses,0);assert.ok(opts.every(x=>x.scope&&x.limits.length));assert.equal(canonical(s),before);
+ assert.equal(opts.length,78);assert.equal(view.enabled,true);assert.equal(view.uses,0);assert.ok(opts.every(x=>x.scope&&x.limits.length));assert.equal(canonical(s),before);
  const learned=clone(s);learned.sourceSystems.learnedAbilities=['Bruise-Fading Breath'];assert.deepEqual(abilityEffectOptions(learned).map(x=>x.name),['Bruise-Fading Breath']);
 });
 
@@ -1101,4 +1101,27 @@ test('AC1-63 Demonic Regeneration restores capped self HP without taint-state se
  assert.equal(act(capped,'ABILITY_EXECUTE',{name}).state.actors.pc_001.hp,capped.actors.pc_001.maxHp);
  const full=await enabled();full.actors.pc_001.hp=full.actors.pc_001.maxHp;
  deny(full,command('ABILITY_EXECUTE',{name}),'ABILITY_RESTORE_AT_CAP');
+ });
+
+test('AC1-64 Staff Art - Spinning Wind Defense mitigates one exchange without redirection semantics',async()=>{
+ const name='Staff Art - Spinning Wind Defense',sourceAbility=source.abilities[name],effect=ABILITY_EFFECTS[name];
+ assert.equal(sourceAbility.bonus,7);assert.equal(sourceAbility.cooldown,3);
+ assert.deepEqual(sourceAbility.requirements,[{type:'skill',amount:8,variable:'Staff Art'},{type:'resource',amount:20,variable:'Qi'}]);
+ assert.ok(effect,name);assert.equal(effect.kind,'resistance');assert.equal(effect.target,'self');
+ assert.equal(effect.duration,1);assert.equal(effect.amount,7);assert.equal(effect.masterySkill,'Staff Art');
+ assert.equal(effect.scope,'Self only: reduces each incoming hit by up to 7 for 1 tick');
+ assert.ok(effect.limits.includes('7 reduction cap is local and based on source bonus; 1-tick duration is local'));
+ assert.ok(effect.limits.includes('No force redirection or projectile deflection; all hit damage types receive the same reduction'));
+ assert.ok(effect.limits.includes('No rhythm-break or concentration interruption mechanic is modeled'));
+ const s=await enabled(),noStaff=clone(s);
+ noStaff.sourceSystems.selectedSkills=noStaff.sourceSystems.selectedSkills.filter(skill=>skill!=='Staff Art');
+ deny(noStaff,command('ABILITY_EXECUTE',{name}),'ABILITY_REQUIREMENT_UNMET');
+ const poor=clone(s);poor.actors.pc_001.qi=19;deny(poor,command('ABILITY_EXECUTE',{name}),'ABILITY_REQUIREMENT_UNMET');
+ const cast=act(s,'ABILITY_EXECUTE',{name}),active=abilityEffectsView(cast.state).active.find(row=>row.name===name);
+ assert.equal(cast.gate.costs.Qi,20);assert.equal(cast.state.actors.pc_001.qi,s.actors.pc_001.qi-20);
+ assert.equal(cast.state.logicalTick,s.logicalTick+1);assert.equal(cast.state.sourceSystems.lastUsed[name],cast.state.logicalTick);
+ assert.equal(active.kind,'resistance');assert.equal(active.targetId,'pc_001');assert.equal(active.expiresAt,cast.state.logicalTick+1);
+ const impact=clone(cast.state);
+ assert.deepEqual(absorbAbilityDefense(impact,'pc_001',12,cast.state.logicalTick+1,'physical'),{damage:5,absorbed:0,reduced:7});
+ assert.deepEqual(absorbAbilityDefense(impact,'pc_001',12,cast.state.logicalTick+2,'qi'),{damage:12,absorbed:0,reduced:0});
  });
