@@ -212,10 +212,12 @@ This addendum supersedes only the workspace and execution-state snapshot above. 
 - Phoenix Rebirth Flames code commit `330c7a7` and handoff/roadmap commit `62da861` have been pushed to `origin/multihog-jianghu`. It maps to immediate self HP restoration (local cap 14); ongoing tissue regeneration and stronger-flesh durability are unsupported. AC1-62 passed 62/62; RPG/catalog integration passed 17/17.
 - Demonic Regeneration code commit `946cb4f` and handoff/roadmap commit `131119a` have been pushed to `origin/multihog-jianghu`. It maps to immediate capped self HP restoration (local cap 9); ongoing tissue regrowth and demonic taint are unsupported. AC1-63 passed 63/63; RPG/catalog integration passed 17/17.
 - Formation Shield remains unsupported because Qi-only filtering and adaptive resistance based on previously blocked attacks are not represented by the current ward effect.
+- Frost and Flame Ward remains unsupported: its scope is environmental heat/cold protection and it explicitly excludes blades and poison, while the existing resistance reducer only mitigates hits with no damage-type filtering or environmental-hazard channel. Reusing it would overgrant combat protection.
 - Screening declined Shaolin Mountain Does Not Move (realm-based knockback immunity) and Shield Art - Wall of Resolve (stationary protection for allies behind the caster): neither core behavior is represented by the current bounded effect runtime.
 - Soul Ward Ritual remains unsupported: its central protection targets soul/identity intrusions rather than damage the current ward runtime can absorb.
 - Immovable Gate AC1-44 focused suite passed 44/44; RPG/catalog integration passed 17/17. The full suite and typecheck were not rerun for that slice. Historical full-suite verification timed out at test945/900s; the typecheck wrapper timed out at 900s across 54 serial `tsc` fixtures.
 - Candidate screening remains bounded: Soul Ward Ritual's protection from soul intrusions and Formation Shield's adaptive Qi-only barrier remain unsupported; Demonic Regeneration was selected because its central self-healing effect maps to existing capped HP restoration, while persistent taint and lasting tissue effects remain unsupported.
+- Frost and Flame Ward was screened and declined for now because its environmental hazard protection has no faithful runtime effect.
 - The current Flowing Water Cut mapping is a bounded offensive slice; it does not change the prior defensive-candidate screening result or claim sustained defense erosion.
 
 ### Continuing gates and worktree care
