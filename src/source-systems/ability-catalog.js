@@ -181,7 +181,9 @@ const mapped={
   // shortcut: retain single-hit absorption as a self ward; Qi filtering/refund and overload aren't modeled.
   'Qi Absorption Ward':effect('ward',{target:'self',duration:1,amount:7,hits:1,scope:'Self only: one incoming hit absorbs up to 7 damage for 1 tick',limits:['7 absorption and 1-tick duration are local choices based on source bonus and ward resolution','No Qi-only filter or Qi conversion is modeled; any hit can consume the ward','No meridian overload or strain is modeled']}),
   // shortcut: retain the companion-healing portion; Qi transfer and bond checks have no target-state route.
-  'Qi Transfer to Companion':effect('restore',{target:'living',amount:6,scope:'One living local target: restores up to 6 HP',limits:['6 HP is a local cap derived from source bonus; source gives no healing amount','No target Qi transfer or bonded-companion validation is modeled','Any living local target is eligible; no beast/faction distinction is enforced']})
+  'Qi Transfer to Companion':effect('restore',{target:'living',amount:6,scope:'One living local target: restores up to 6 HP',limits:['6 HP is a local cap derived from source bonus; source gives no healing amount','No target Qi transfer or bonded-companion validation is modeled','Any living local target is eligible; no beast/faction distinction is enforced']}),
+  // shortcut: represent one-way Vitality transfer to a local patient; bond reciprocity is unsupported.
+  'Beast Bond Shared Vitality':effect('restore',{target:'living',amount:12,scope:'One living local recipient: restores up to 12 HP; caster pays 30 Vitality',limits:['12 HP is a local cap derived from source bonus; source gives no healing amount','The 30 Vitality cost exceeds the local restore cap, preserving donor weakening','No bonded-companion validation or reciprocal beast-to-tamer transfer is modeled','Any living local target is eligible; no bond/faction distinction is enforced']})
 };
 for(const [name,e] of Object.entries(mapped)){
  const source=REGISTRY.abilities[name];
