@@ -329,7 +329,31 @@ This addendum supersedes only the workspace and execution-state snapshot above. 
 - Chain Art - Qi Link Saw code commit `31f6a60` maps one local Qi-projected chain strike with armor pierce 4 (local balance), source bonus 8, Chain Fighting mastery, 20 Qi, and cooldown 3. It omits Qi-barrier/structural destruction, adjustable reach, climbing, and anchor-swing movement. The combined focused catalog/repository/RPG command passed 103/103; coverage is 100 new / 515 unsupported. The full suite and typecheck were not run for this JS-only slice.
 - Chain Whip Lash remains unsupported: its three-meter multi-enemy sweep, weapon/limb wraps, and follow-up openings have no area/disarm/combo state.
 - Cloud Step remains unsupported: the source's air-walking and rooftop/cliff traversal require vertical movement, while `MOVE_AREA` only follows authored adjacency.
-- Commerce - Black Market Contact is the next sorted unmapped candidate to screen.
+- Commerce - Black Market Contact remains unsupported: no validated black-market contact/network, restricted-good, or contact-dependent pricing state exists.
+- Commerce - Market Analysis remains unsupported: ability execution has no market-intelligence result, and current stock/pricing data is not an ability-query output.
+- Commerce - Spirit Stone Brokerage remains unsupported: the runtime has no exchange-rate/broker operation; directly granting a currency profit would bypass a validated trade.
+- Corpse Construct - Bone Guardian remains unsupported: dead actors are not targetable corpse objects, and no independent actor/action or corpse-derived skill can be created.
+- Corpse Construct - Flesh Wall remains unsupported: there is no corpse inventory, persistent regenerating structure, or area-obstacle state.
+- Corpse Construct - Qi Bomb remains unsupported: no corpse target/entity, delayed detonation command, or area-corruption state exists.
+- Corpse Harvest remains unsupported: dead actors cannot be targeted as corpses, and no soul-energy or realm-scaled cultivation-yield record exists.
+- Corpse Qi Absorption remains unsupported: corpse harvesting, soul-energy conversion, and realm-scaled Qi grant are not modeled.
+- Corpse Puppet Rise remains unsupported: the engine has no corpse entities, independent companion turns, or per-puppet Qi maintenance.
+- Corpse Refining - Jade Preservation Rite remains unsupported: no corpse-body instance or decay/preservation clock is represented.
+- Corpse Refining - Warrior Vessel Command remains unsupported: no corpse, independent actor action, retained-skill record, or real-time puppet-command channel exists.
+- Corrupted Domain - Blight Field remains unsupported: no area domain, ambient-corruption field, construct destabilization, or cross-system effect-duration modifier exists.
+- Corrupted Domain - Hell's Maw remains unsupported: toxic demonic terrain, area corruption-over-time, and user technique amplification have no state route.
+- Corrupted Qi - Divine Absorption remains unsupported: no validated divine-Qi source/formation-crack context or identity-disorientation status exists.
+- Corrupted Qi Drain remains unsupported: the existing hit Qi transfer requires HP damage, while the source drains by contact and adds emotional taint, processing, personality-shift, and public-alignment consequences.
+- Corrupted Qi Injection remains unsupported: there is no corrupted-Qi condition, target technique buff, or meridian-backlash effect.
+- Corrupted Qi Surge remains unsupported: no corruption-location field, temporary Qi/attack buff, or meridian-burn state exists.
+- Corruption Purge remains unsupported: no corruption condition, willing-target input, or transferred caster burden exists.
+- Crimson Blade Inheritance remains unsupported: its bloodline-gated spectral multi-hit lasts three beats and permanently reduces max Vitality, but the strike route has no spectral persistence or irreversible capacity cost.
+- Culinary Art - Dish of Remembered Home remains unsupported: no history-specific meal, heart-demon, grievance, or social-composure state exists.
+- Culinary Art - Qi-Restoring Feast remains unsupported: no food item/party table or overnight group Qi-restoration effect exists.
+- Culinary Art Five Flavor Harmony remains unsupported: shared meal creation, group recovery, willing diners, and temporary hostility dissolution have no state route.
+- Culinary Qi Infusion remains unsupported: no prepared-food target/infusion choice or custom-consumable effect can be created by ability execution.
+- Curse Shatter remains unsupported: no owned curse ledger, remaining-potency timer, or curse-triggered damage route exists.
+- Curse Weaving - Heart Demon Reveal is the next sorted unmapped candidate to screen.
 - Battlefield Dirge remains unsupported: it applies an area debuff to enemy morale/Qi capacity and increases the Qi cost of their techniques, but the effect schema has no morale, hostile Qi-capacity, or technique-cost multiplier state, and an ability cast selects one actor rather than all enemies in range. Qi silence prevents technique use entirely instead of increasing costs. RPG Willpower is player-owned, not a hostile morale channel, so generic silence or Willpower loss would change the source behavior.
 - Axe Art - Thundersplit remains unsupported: its source describes a ground-launched line discharge that stuns targets, while the ability resolver targets one local actor and typed status supports only burn/frost. Movement bind and Qi silence do not reproduce stun; a generic lightning HP strike would replace, not preserve, its core behavior.
 - Alchemy Sovereign Transformation remains unsupported: its temporary living-cauldron/domain converts poison to medicine, incoming attacks to Qi, and wounds to power. The ability ledger has no transformation/domain state, poison channel, attack-to-resource conversion, or ability-driven Qi-refinement loop; generic restore or strike effects would not preserve its core behavior.
