@@ -251,6 +251,7 @@ This addendum supersedes only the workspace and execution-state snapshot above. 
 - Qi Mind Palace remains unsupported: it shelters its user from mental attacks, illusions, and mind-altering effects while preventing outside action; the runtime has no mental-effect channel or general action-block state. Movement bind and Qi silence do not represent this behavior, and a generic ward would absorb ordinary hits.
 - Qi Transfer to Companion code commit `3bcebda` has been pushed to `origin/multihog-jianghu`. It maps one living target's wound-healing portion to immediate HP restore (local cap 6); no target Qi transfer or bonded-companion validation is modeled. AC1-75 passed 75/75; RPG/catalog integration passed 17/17.
 - Qi Transfer to Companion was selected because closing wounds and restoring vitality fit the existing living-target restore. Qi transfer and bond-specific eligibility have no corresponding target/resource-state behavior.
+- Qi Absorption Field remains unsupported: it continuously restores the caster's Qi by absorbing ambient energy and incoming enemy techniques. Existing timed ability advancement only drains Qi for a bound target, while ordinary passive/rest recovery has no ability-driven rate modifier or environmental/technique absorption state.
 - The current Flowing Water Cut mapping is a bounded offensive slice; it does not change the prior defensive-candidate screening result or claim sustained defense erosion.
 
 ### Continuing gates and worktree care
