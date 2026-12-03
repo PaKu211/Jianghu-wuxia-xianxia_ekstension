@@ -238,7 +238,7 @@ This addendum supersedes only the workspace and execution-state snapshot above. 
 - Dao Guardian Avatar was selected because interception and shielding fit the existing ward; the runtime does not support a semi-autonomous guardian or its attacks.
 - Face Art Unmoved Mountain Gaze remains unsupported: it prevents social provocation/loss of face, while the available resistance component only reduces incoming combat hit damage and there is no social-check defense state.
 - Face Resonance Aura remains unsupported: it grants nearby allies Willpower recovery, while ability restoration supports only single-target HP/meridian and resource recovery does not provide an ability-driven Willpower/group aura effect. Targeting also lacks an ally/faction distinction.
-- Emergency Qi Pill Synthesis code commit `007be02` maps wound sealing to immediate self HP restore (local cap 7); pill creation and Qi restoration are omitted. AC1-71 passed 71/71; RPG/catalog integration passed 17/17. Handoff/roadmap commit and push status pending.
+- Emergency Qi Pill Synthesis code commit `007be02` and handoff/roadmap commit `244accb` have been pushed to `origin/multihog-jianghu`. It maps wound sealing to immediate self HP restore (local cap 7); pill creation and Qi restoration are omitted. AC1-71 passed 71/71; RPG/catalog integration passed 17/17.
 - Emergency Qi Pill Synthesis was selected because its direct wound-sealing component fits bounded self-restoration; its Qi-recovery and inventory effects do not.
 - The current Flowing Water Cut mapping is a bounded offensive slice; it does not change the prior defensive-candidate screening result or claim sustained defense erosion.
 
