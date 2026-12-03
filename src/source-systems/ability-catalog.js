@@ -141,7 +141,9 @@ const mapped={
  // shortcut: use source bonus 9 as a local immediate-recovery cap; blood-specific drawbacks are unsupported.
  'Blood Qi Regeneration':effect('restore',{target:'self',amount:9,scope:'Self: immediately restores up to 9 HP',limits:['9 HP is a local cap derived from source bonus; source gives no healing amount','No regeneration over time, tendon reconstruction, or blood-loss reversal','No vulnerability to blood-attuned attacks is simulated']}),
  // shortcut: restore meridian integrity only; deviation and inflammation need dedicated mechanics.
- 'Meridian Restoration Art':effect('restore',{target:'living',amount:0,meridian:11,scope:'One living local patient: restores up to 11 meridian',limits:['11 meridian is a local cap derived from source bonus','No HP restoration, reverse deviation, or treatment of ongoing inflammation']})
+ 'Meridian Restoration Art':effect('restore',{target:'living',amount:0,meridian:11,scope:'One living local patient: restores up to 11 meridian',limits:['11 meridian is a local cap derived from source bonus','No HP restoration, reverse deviation, or treatment of ongoing inflammation']}),
+ // shortcut: model the block as one brief self ward; the runtime has no attack-type filter.
+ 'Iron Forearm Block':effect('ward',{target:'self',duration:1,amount:9,hits:1,masterySkill:'Body Tempering',scope:'Self only: forearm block absorbs up to 9 damage from one hit for 1 tick',limits:['9 absorption and 1-tick duration are local choices derived from source bonus and next-hit resolution','No attack-type filter; a Qi hit can consume the ward','No limb injury or counterattack is modeled']})
 };
 for(const [name,e] of Object.entries(mapped)){
  const source=REGISTRY.abilities[name];
