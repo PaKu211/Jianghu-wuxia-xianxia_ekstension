@@ -242,7 +242,7 @@ This addendum supersedes only the workspace and execution-state snapshot above. 
 - Emergency Qi Pill Synthesis was selected because its direct wound-sealing component fits bounded self-restoration; its Qi-recovery and inventory effects do not.
 - Healing Harmony code commit `a0d22b2` and handoff/roadmap commit `dc1442f` have been pushed to `origin/multihog-jianghu`. It maps bounded single-patient HP/meridian restoration (local caps 7 each); ongoing healing, nearby group coverage, ally-only targeting, and heart-demon relief are omitted. AC1-72 passed 72/72; RPG/catalog integration passed 17/17.
 - Healing Harmony was selected because its direct Vitality and meridian recovery fits the living-target restore effect; its sustained aura, party targeting, and spiritual symptom relief do not.
-- Qi Pulse Heal code commit `4885abd` maps the ally wound-healing component to single-target HP restore (local cap 5); Qi restoration and ally-only selection are omitted. AC1-73 passed 73/73; RPG/catalog integration passed 17/17. Handoff/roadmap commit and push status pending.
+- Qi Pulse Heal code commit `4885abd` and handoff/roadmap commit `fb7cfc3` have been pushed to `origin/multihog-jianghu`. It maps the ally wound-healing component to single-target HP restore (local cap 5); Qi restoration and ally-only selection are omitted. AC1-73 passed 73/73; RPG/catalog integration passed 17/17.
 - Qi Pulse Heal was selected because direct HP healing fits living-target restore; the engine cannot reproduce target Qi transfer or distinguish allies from other living actors.
 - The current Flowing Water Cut mapping is a bounded offensive slice; it does not change the prior defensive-candidate screening result or claim sustained defense erosion.
 
