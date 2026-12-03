@@ -190,7 +190,7 @@ This addendum supersedes only the workspace and execution-state snapshot above. 
 
 ### Implemented status and evidence
 
-- Ability catalog coverage: 88 bounded mappings +17 legacy /527 unsupported out of 632 source abilities. These are explicit bounded adaptations, not full source parity.
+- Ability catalog coverage: 89 bounded mappings +17 legacy /526 unsupported out of 632 source abilities. These are explicit bounded adaptations, not full source parity.
 - Latest remote deliveries: Blood Qi Regeneration `86e611c`; Meridian Restoration Art `47b370b`; Iron Forearm Block `021899d`.
 - Flowing Water Cut source/test commit `d7456b8` and handoff/roadmap commit `641a2da` have been pushed to `origin/multihog-jianghu`. AC1-47 passed 47/47 and the focused RPG/catalog integration set passed 17/17. Full suite, TypeScript, native host, and live-provider gates remain unverified for this slice.
 - Staff Art - Sweeping River source/test commit `42b3fc8` and handoff/roadmap commit `9decbfa` have been pushed to `origin/multihog-jianghu`. AC1-48 passed 48/48 and RPG/catalog integration passed 17/17. The mapping deliberately omits knockdown, forced movement, area sweep, and sustained pressure.
@@ -249,6 +249,8 @@ This addendum supersedes only the workspace and execution-state snapshot above. 
 - Tribulation Shield remains unsupported: it protects selectively against tribulation lightning and divine-Qi attacks, while `absorbAbilityDefense` mitigates hits without filtering by `damageType`. A generic ward/resistance would overgrant defense.
 - Spirit Tide Enhancement remains unsupported: its effect is shared Qi recovery and resistance to spiritual attacks for nearby allies; current ability restore is single-target HP/meridian, has no ally/group selection, and hit resistance cannot filter spiritual damage.
 - Qi Mind Palace remains unsupported: it shelters its user from mental attacks, illusions, and mind-altering effects while preventing outside action; the runtime has no mental-effect channel or general action-block state. Movement bind and Qi silence do not represent this behavior, and a generic ward would absorb ordinary hits.
+- Qi Transfer to Companion code commit `3bcebda` has been pushed to `origin/multihog-jianghu`. It maps one living target's wound-healing portion to immediate HP restore (local cap 6); no target Qi transfer or bonded-companion validation is modeled. AC1-75 passed 75/75; RPG/catalog integration passed 17/17.
+- Qi Transfer to Companion was selected because closing wounds and restoring vitality fit the existing living-target restore. Qi transfer and bond-specific eligibility have no corresponding target/resource-state behavior.
 - The current Flowing Water Cut mapping is a bounded offensive slice; it does not change the prior defensive-candidate screening result or claim sustained defense erosion.
 
 ### Continuing gates and worktree care
