@@ -190,7 +190,7 @@ This addendum supersedes only the workspace and execution-state snapshot above. 
 
 ### Implemented status and evidence
 
-- Ability catalog coverage: 100 bounded mappings +17 legacy /515 unsupported out of 632 source abilities. These are explicit bounded adaptations, not full source parity.
+- Ability catalog coverage: 101 bounded mappings +17 legacy /514 unsupported out of 632 source abilities. These are explicit bounded adaptations, not full source parity.
 - Latest remote delivery: Chain Art - Qi Link Saw code `31f6a60`, with delivery record `ffa2f19` and subsequent screening notes `e689c4d`.
 - Flowing Water Cut source/test commit `d7456b8` and handoff/roadmap commit `641a2da` have been pushed to `origin/multihog-jianghu`. AC1-47 passed 47/47 and the focused RPG/catalog integration set passed 17/17. Full suite, TypeScript, native host, and live-provider gates remain unverified for this slice.
 - Staff Art - Sweeping River source/test commit `42b3fc8` and handoff/roadmap commit `9decbfa` have been pushed to `origin/multihog-jianghu`. AC1-48 passed 48/48 and RPG/catalog integration passed 17/17. The mapping deliberately omits knockdown, forced movement, area sweep, and sustained pressure.
@@ -353,7 +353,17 @@ This addendum supersedes only the workspace and execution-state snapshot above. 
 - Culinary Art Five Flavor Harmony remains unsupported: shared meal creation, group recovery, willing diners, and temporary hostility dissolution have no state route.
 - Culinary Qi Infusion remains unsupported: no prepared-food target/infusion choice or custom-consumable effect can be created by ability execution.
 - Curse Shatter remains unsupported: no owned curse ledger, remaining-potency timer, or curse-triggered damage route exists.
-- Curse Weaving - Heart Demon Reveal is the next sorted unmapped candidate to screen.
+- Curse Weaving - Heart Demon Reveal remains unsupported: no heart-demon state, mental-content query, or visible manifestation result exists.
+- Curse of Frailty remains unsupported: combat modifiers cannot lower target endurance or amplify damage received; no brittle-body curse state exists.
+- Curse of Isolation remains unsupported: no actor-link/bond registry or selective disconnection effect exists for allies, formations, and soul bonds.
+- Curse of Karmic Debt remains unsupported: no karma ledger or action-specific Qi-cost multiplier represents costs proportional to karmic weight.
+- Curse of Reversal remains unsupported: ability resolution cannot invert healing, buffs, or Qi flow through a meridian-state effect.
+- Curse of Weakness remains unsupported: fixed hit/defense modifiers do not model progressive attack weakening, rest-clearing, or retained inscription familiarity.
+- Dagger Art - Heart Demon's Kiss remains unsupported: no soul-target or unresolved heart-demon state can drive its conditional triple damage.
+- Dagger Art - Heartseeker Lunge code commit `9b66275` maps one local Qi-focused dagger strike with source bonus 15, Dagger Art mastery, Dagger Art 16/agility 12 requirements, 45 Qi, and cooldown 7. The five-meter dash, extended projection, and near-fatal outcome are omitted. The combined catalog/repository/RPG command passed 104/104; coverage is 101 new / 514 unsupported. The full suite and typecheck were not run for this JS-only slice.
+- Dagger Art - Phantom Edge remains unsupported: one strike cannot represent up to five independent/converging Qi afterimages or the defense uncertainty they create.
+- Dagger Art - Void Phase Strike remains unsupported: no phasing, obstruction/defense bypass, impossible-angle path, or post-strike vulnerability effect exists.
+- Dagu Heartbeat Suppression is the next sorted unmapped candidate to screen.
 - Battlefield Dirge remains unsupported: it applies an area debuff to enemy morale/Qi capacity and increases the Qi cost of their techniques, but the effect schema has no morale, hostile Qi-capacity, or technique-cost multiplier state, and an ability cast selects one actor rather than all enemies in range. Qi silence prevents technique use entirely instead of increasing costs. RPG Willpower is player-owned, not a hostile morale channel, so generic silence or Willpower loss would change the source behavior.
 - Axe Art - Thundersplit remains unsupported: its source describes a ground-launched line discharge that stuns targets, while the ability resolver targets one local actor and typed status supports only burn/frost. Movement bind and Qi silence do not reproduce stun; a generic lightning HP strike would replace, not preserve, its core behavior.
 - Alchemy Sovereign Transformation remains unsupported: its temporary living-cauldron/domain converts poison to medicine, incoming attacks to Qi, and wounds to power. The ability ledger has no transformation/domain state, poison channel, attack-to-resource conversion, or ability-driven Qi-refinement loop; generic restore or strike effects would not preserve its core behavior.
