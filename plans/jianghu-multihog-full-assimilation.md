@@ -190,8 +190,8 @@ This addendum supersedes only the workspace and execution-state snapshot above. 
 
 ### Implemented status and evidence
 
-- Ability catalog coverage: 99 bounded mappings +17 legacy /516 unsupported out of 632 source abilities. These are explicit bounded adaptations, not full source parity.
-- Latest remote delivery: Bow Art - Lightning Call Arrow code `32f0d87`, recorded in handoff/roadmap commit `e83e6f1`.
+- Ability catalog coverage: 100 bounded mappings +17 legacy /515 unsupported out of 632 source abilities. These are explicit bounded adaptations, not full source parity.
+- Latest remote delivery: Chain Art - Qi Link Saw code `31f6a60`, awaiting its handoff/roadmap push record.
 - Flowing Water Cut source/test commit `d7456b8` and handoff/roadmap commit `641a2da` have been pushed to `origin/multihog-jianghu`. AC1-47 passed 47/47 and the focused RPG/catalog integration set passed 17/17. Full suite, TypeScript, native host, and live-provider gates remain unverified for this slice.
 - Staff Art - Sweeping River source/test commit `42b3fc8` and handoff/roadmap commit `9decbfa` have been pushed to `origin/multihog-jianghu`. AC1-48 passed 48/48 and RPG/catalog integration passed 17/17. The mapping deliberately omits knockdown, forced movement, area sweep, and sustained pressure.
 - Rune of Warding source/test commit `82226a6` and handoff/roadmap commit `f4814da` have been pushed to `origin/multihog-jianghu`. AC1-49 passed 49/49 and RPG/catalog integration passed 17/17. The self-ward adaptation explicitly omits source-surface placement and Qi-only filtering.
@@ -318,7 +318,18 @@ This addendum supersedes only the workspace and execution-state snapshot above. 
 - Bureaucracy - Writ of Authority remains unsupported: no document instance or territory-scoped legal-authority state represents a temporary Qi-sealed writ.
 - Calligraphy Art - Reality Script remains unsupported: no character/meaning input or small-area law state exists for a selected `Stop`/`Cut` script; single-target bind covers only one fragment.
 - Calligraphy Art - Written Command remains unsupported: the cast cannot select a character's bind/push/pull meaning, and no force-movement effect exists.
-- Calligraphy Manifest is the next sorted unmapped candidate to screen.
+- Calligraphy Manifest remains unsupported: its selectable `seal`/`shatter`/`calm` symbol has no cast-input field or persistent script state, and fixing it to bind would omit alternate meanings.
+- Cartography - Qi Vein Survey remains unsupported: route topology does not record spirit-vein flow, density gradients, or formation boundaries, and survey count does not produce those readings.
+- Cartography - Ten Thousand Li Memory remains unsupported: no persistent terrain memory or map-comparison/forgery/hidden-valley finding state exists.
+- Cartography - The Map That Isn't There remains unsupported: runtime has no comparison across authored maps or validated inference from omitted regions.
+- Cauldron Shockwave remains unsupported: it damages an area and disrupts all active techniques/constructs, but effects target one actor and cannot cancel area technique/formation state.
+- Chain Art - Binding Realm remains unsupported: there is no domain membership, ally/enemy filtering, or area bind-and-drain state.
+- Chain Art - Hurricane Anchor remains unsupported: area pull, debris, Qi-projectile interception, and multi-target shredding have no runtime path.
+- Chain Art - Iron Vortex remains unsupported: radial multi-target/multi-angle shredding exceeds one-target strike resolution.
+- Chain Art - Qi Link Saw code commit `31f6a60` maps one local Qi-projected chain strike with armor pierce 4 (local balance), source bonus 8, Chain Fighting mastery, 20 Qi, and cooldown 3. It omits Qi-barrier/structural destruction, adjustable reach, climbing, and anchor-swing movement. The combined focused catalog/repository/RPG command passed 103/103; coverage is 100 new / 515 unsupported. The full suite and typecheck were not run for this JS-only slice.
+- Chain Whip Lash remains unsupported: its three-meter multi-enemy sweep, weapon/limb wraps, and follow-up openings have no area/disarm/combo state.
+- Cloud Step remains unsupported: the source's air-walking and rooftop/cliff traversal require vertical movement, while `MOVE_AREA` only follows authored adjacency.
+- Commerce - Black Market Contact is the next sorted unmapped candidate to screen.
 - Battlefield Dirge remains unsupported: it applies an area debuff to enemy morale/Qi capacity and increases the Qi cost of their techniques, but the effect schema has no morale, hostile Qi-capacity, or technique-cost multiplier state, and an ability cast selects one actor rather than all enemies in range. Qi silence prevents technique use entirely instead of increasing costs. RPG Willpower is player-owned, not a hostile morale channel, so generic silence or Willpower loss would change the source behavior.
 - Axe Art - Thundersplit remains unsupported: its source describes a ground-launched line discharge that stuns targets, while the ability resolver targets one local actor and typed status supports only burn/frost. Movement bind and Qi silence do not reproduce stun; a generic lightning HP strike would replace, not preserve, its core behavior.
 - Alchemy Sovereign Transformation remains unsupported: its temporary living-cauldron/domain converts poison to medicine, incoming attacks to Qi, and wounds to power. The ability ledger has no transformation/domain state, poison channel, attack-to-resource conversion, or ability-driven Qi-refinement loop; generic restore or strike effects would not preserve its core behavior.
