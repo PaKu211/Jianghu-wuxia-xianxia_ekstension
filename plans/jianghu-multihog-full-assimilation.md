@@ -190,8 +190,8 @@ This addendum supersedes only the workspace and execution-state snapshot above. 
 
 ### Implemented status and evidence
 
-- Ability catalog coverage: 102 bounded mappings +17 legacy /513 unsupported out of 632 source abilities. These are explicit bounded adaptations, not full source parity.
-- Latest remote delivery: Demonic Seal code `1eead99`, with plan record pending.
+- Ability catalog coverage: 110 bounded mappings +17 legacy /505 unsupported out of 632 source abilities. These are explicit bounded adaptations, not full source parity.
+- Latest code delivery: Moon Dagger - Crescent Shadow Slash and Mountain Root Stance code `14a080b`.
 - Flowing Water Cut source/test commit `d7456b8` and handoff/roadmap commit `641a2da` have been pushed to `origin/multihog-jianghu`. AC1-47 passed 47/47 and the focused RPG/catalog integration set passed 17/17. Full suite, TypeScript, native host, and live-provider gates remain unverified for this slice.
 - Staff Art - Sweeping River source/test commit `42b3fc8` and handoff/roadmap commit `9decbfa` have been pushed to `origin/multihog-jianghu`. AC1-48 passed 48/48 and RPG/catalog integration passed 17/17. The mapping deliberately omits knockdown, forced movement, area sweep, and sustained pressure.
 - Rune of Warding source/test commit `82226a6` and handoff/roadmap commit `f4814da` have been pushed to `origin/multihog-jianghu`. AC1-49 passed 49/49 and RPG/catalog integration passed 17/17. The self-ward adaptation explicitly omits source-surface placement and Qi-only filtering.
@@ -399,7 +399,141 @@ This addendum supersedes only the workspace and execution-state snapshot above. 
 - Divine Corruption Purification remains unsupported: there are no corruption/heart-demon conditions, recipient-consent input, or divine-attention state.
 - Divine Eye of Truth remains unsupported: no illusion/hidden-information query or temporary perception/identity-detachment status exists.
 - Divine Qi - Avatar Channel remains unsupported: there is no temporary all-attribute buff or repeated-use transformation-risk ledger.
-- Divine Qi - Borrowed Radiance is the next sorted unmapped candidate to screen.
+- Divine Qi - Borrowed Radiance remains unsupported: its temporary beyond-realm strike amplification and exhaustion have no self-buff/aftermath effect channel.
+- Divine Qi - Formation Whisper remains unsupported: no generic formation target or validated formation-intelligence result exists.
+- Divine Qi - Purification Pulse remains unsupported: there is no corruption/meridian-disruption condition or area cleanse.
+- Divine Qi - Sealed Voice remains unsupported: there is no listener set, attention state, or forced social response.
+- Divine Qi - Transcendent Perception remains unsupported: no authoritative perception/information-query result exists for Qi flows or Formation cracks.
+- Divine Radiance Purge remains unsupported: no corruption/formation target, meridian injury, or divine-signature ledger exists.
+- Dream Walking - Dream Architecture remains unsupported: no dream-space, participant, or environment-construction state exists.
+- Dream Walking - Dream Strike remains unsupported: no dream/mental damage channel, and hostile actors do not have RPG Willpower.
+- Dream Walking - Gate of Ivory and Horn remains unsupported: no sleeper graph, dream-gate, or ward-bypassing message state exists.
+- Dream Walking - Lucid Entry remains unsupported: no target consent input or dream-session state exists.
+- Dream Walking - Nightmare Probe remains unsupported: dream entry, information extraction, and heart-demon conditions are not represented.
+- Dream Walking - Shared Dreamscape remains unsupported: no invitation, hosted dream-space, guest rules, or memory-access state exists.
+- Dream Walking - Waking Nightmare remains unsupported: abilities cannot create independent actors or persistent obstacles.
+- Drunken Star Step remains unsupported: no combat evade/reaction exists, and its genuine-drink mentor acquisition condition is not an ability requirement.
+- Drunken Sword Stance remains unsupported: there is no self dodge/hit-avoidance modifier; generic resistance mitigates after a hit.
+- Dual Blade Flurry remains unsupported: equipment cannot validate dual wielding and strike effects resolve one hit rather than simultaneous angled attacks.
+- Dual Breakthrough Resonance remains unsupported: cultivation progression has no paired attempt or coupled success/failure outcome.
+- Dual Cultivation Harmony remains unsupported: no partner consent/bond, shared recovery, or paired breakthrough state exists.
+- Duel of Honor Stance remains unsupported: no witness/crowd state or temporary technique amplifier exists.
+- Earth Dao - Continental Split remains unsupported: terrain has no fault/destruction state, area geometry, or terrain-removal reducer.
+- Elemental Shift remains unsupported: actors have no active Qi alignment or damage-type vulnerability.
+- Ember Skin Ritual remains unsupported: no environmental heat/pain channel or temporary visible-body state exists.
+- Emergency Pill Synthesis remains unsupported: ability execution cannot create a material/grade-dependent inventory item; the fixed pill recipe is not mid-combat synthesis.
+- Erhu Heartbreak Melody remains unsupported: NPCs have no Willpower/mental-defense field and ability effects do not sustain performance.
+- Face Art Weight of Reputation remains unsupported: no canonical face score, actor-yield behavior, or ability-driven market concession exists.
+- Fate Whip - Destined Strike remains unsupported: no fate path or guaranteed hit exists; local actor targeting retains a normal hit roll.
+- Ferryman's Insight remains unsupported: no validated water/traveler divination result exists.
+- Fertility Blessing remains unsupported: no plant-growth clock, site effect, or area/group healing state exists.
+- Festival Qi Surge remains unsupported: no festival/crowd context or temporary power modifier exists.
+- Fighting Withdrawal remains unsupported: no unit formation, tactical kill zone, or scripted withdrawal/counterattack state exists.
+- Fire Dao - Scarlet Annihilation remains unsupported: a normal strike cannot reproduce matter/Qi annihilation, barrier bypass, or detonation.
+- Fist Art - Delayed Qi Pulse remains unsupported: no delayed trigger command or stored per-target pulse exists.
+- Fist Art - Eight Trigram Palm remains unsupported: one-hit combat has no multi-direction cage or chained-strike state.
+- Fist Art - Qi Shockwave Punch remains unsupported: no radius/obstacle penetration, area damage, or recoil-injury state exists.
+- Flying Blade Starfall remains unsupported: no projectile-return path, three-angle attack, or movement-linked sequence exists.
+- Fog Bow - Veiled Mist Arrow remains unsupported: no visibility/sensing field or area target state exists.
+- Forbidden Art Borrowed Decade remains unsupported: lifespan, visible age, temporary realm/power, and irreversible sacrifice are not actor state.
+- Forbidden Art Grave Whisper Call remains unsupported: no corpse/echo actors, independent turns, or death-memory burden exists.
+- Forbidden Art Meridian Mortgage remains unsupported: ability effects cannot grant Qi or record irreversible meridian-capacity loss.
+- Forge Art Quenching Song remains unsupported: there is no mutable weapon instance or quench-phase state.
+- Forge Enhancement remains unsupported: no targeted workpiece or persistent item-grade mutation exists.
+- Formation Art Borrowed Mountain remains unsupported: no terrain-feature/formation-instance state exists.
+- Formation Breaking Strike remains unsupported: actors are the only ability targets; no generic enemy formation or shifting node is represented.
+- Formation Command Strike remains unsupported: no party/formation membership or next-attack buff state exists.
+- Formation Consciousness remains unsupported: no persistent formation actor, autonomous adaptation, or alert channel exists.
+- Formation Dao - Array Sovereign Throne remains unsupported: no formation construction or living-anchor state exists.
+- Formation Mastery - Anchor Reinforcement remains unsupported: no formation-anchor stability/health state exists.
+- Formation Mastery - Formation Read remains unsupported: no validated formation target/result path exists.
+- Formation Sovereign Domain remains unsupported: there is no domain or spatial/temporal field state.
+- Formation Tactics - Heaven-Locking Grand Formation remains unsupported: area boundary, anchors, reinforcement, and escape rules are absent.
+- Formation Tactics - Six Directions Battle Array remains unsupported: no participant formation, terrain trap, or group combat modifiers exist.
+- Fortune Favor remains unsupported: no duration-scoped luck modifier or cross-system chance state exists.
+- Gambling - Double or Nothing remains unsupported: cast payloads have no wager and no validated ability-to-wallet gamble settlement exists.
+- Gambling - Lucky Streak remains unsupported: no duration-scoped luck modifier or gambling outcome state exists.
+- Gambling - Read the Table remains unsupported: no table/bluff state or Qi-shield query exists.
+- Gambling Read remains unsupported: no validated bluff signal exists.
+- Ghost Face True Assassination remains unsupported: no hundred-contract gate, invisibility, or guaranteed-lethality path exists.
+- Ghost Step Traverse remains unsupported: authored route movement is not soul-dimension phasing or tactical teleportation.
+- God-Cleaving Sword Intent remains unsupported: ordinary strikes retain hit, armor, ward, and realm checks rather than being unblockable boundary-cutting strokes.
+- God-Shell Ascension remains unsupported: no temporary realm escalation, permanent meridian scarring, or deity-attention ledger exists.
+- Grand Refinement Burst remains unsupported: no area cleanse/corruption or formation-destruction effect exists.
+- Gravity Control Technique remains unsupported: actor state has no effective weight, jump, or gravity-field channel.
+- Hammer Art - Earthsplitter Geyser remains unsupported: ability range is the same combat area and has no obstacle-bypassing path to a target fifty meters away.
+- Hammer Art - Resonance Swing remains unsupported: there is no combo count, sequence continuity, or escalating strike state.
+- Hammer Art - Thunder Quake Slam remains unsupported: no area knockdown, aerial filtering, or forced-movement state exists.
+- Hammer Art - World Forger Strike remains unsupported: no construct/formation target or crater/elemental-terrain state exists.
+- Heart Demon Amplification remains unsupported: no heart-demon/emotional state or NPC Willpower exists.
+- Heart Demon Art - Puppet of Desire remains unsupported: no motive/desire state, action steering, or hostile Willpower exists.
+- Heart Demon Art - Whispered Doubt remains unsupported: no persistent intrusive-thought or cross-system follow-up state exists.
+- Heart Demon Confrontation remains unsupported: no inner-demon encounter, resolution choice, or soul/corruption result exists.
+- Heart Demon Manifestation remains unsupported: no inner-combat entity, mental-space target, or trauma state exists.
+- Heart Demon Rending Strike remains unsupported: no heart-demon/control-loss/ally-target behavior or permanent practitioner mark exists.
+- Heart Demon Unleash remains unsupported: no independent actor/turn or indiscriminate target selection exists.
+- Heaven and Earth Reversal remains unsupported: no area side selection, formation ownership, or technique-cost multiplier exists.
+- Heavenly Dao Blessing remains unsupported: no temporary realm modifier or heavenly-debt ledger exists.
+- Heavenly Eye Activation remains unsupported: no hidden-entity/perception query or identity-reveal channel exists.
+- Heavenly Seal Formation remains unsupported: Qi silence targets one actor and there is no formation membership/area effect.
+- Herbalism - Centennial Root Sense remains unsupported: no hidden-plant discovery or validated information result exists.
+- Herbalism - Poison Garden Reading remains unsupported: no structured poison provenance or verified-lie query exists.
+- Horizon Stride remains unsupported: travel uses authored routes; ability execution has no inter-region teleport.
+- Horsemanship - Cavalry Charge remains unsupported: no mount/group charge movement or formation-breaking state exists.
+- Horsemanship - Unmounted Grace remains unsupported: no combat evasion state exists; hit resistance is not avoidance.
+- Hot Spring Neutrality remains unsupported: there is no area ceasefire or combat-action prohibition.
+- Hundred Blade Barrage remains unsupported: one actor/one strike cannot model a multi-blade area barrage.
+- Hundred Blow Tempering remains unsupported: ability execution cannot award Body Tempering progress or run a timed self-conditioning rite.
+- Ice Dao - Absolute Zero Domain remains unsupported: no area membership, technique suspension, or domain-relative movement state exists.
+- Ice Qi - Frostbind Lattice remains unsupported: full bind/silence do not represent graded movement and Qi-tempo slowing.
+- Ice Qi - Winter's Court remains unsupported: no domain, area, temperature, sound, or graded action-tempo fields exist.
+- Immortal Iron Body remains unsupported: no self-repair, near-invulnerability, or selective tribulation defense exists.
+- Imperial Law - Precedent Citation remains unsupported: no authoritative legal proceeding, law, or court state exists.
+- Imperial Law - Trial of the Vermilion Seal remains unsupported: no public trial, court case, or faction-verdict enforcement exists.
+- Imperial Mandate Compulsion remains unsupported: no legal alignment, actor compliance/order, or property-seizure path exists.
+- Indestructible Frame Stance remains unsupported: resistance has no realm-/weapon-selective immunity or Qi upkeep.
+- Inner Tribulation Endurance remains unsupported: no phantom-tribulation process or future breakthrough-resistance modifier exists.
+- Insight - Regressor Recognition remains unsupported: no validated regressor flag or evidence query exists.
+- Insight - System Signature Detection remains unsupported: no System-signature data or item-target query exists.
+- Intimidation - Killing Intent Focus remains unsupported: no fear, involuntary collapse, or respect status exists.
+- Intimidation - Silence the Hall remains unsupported: no room-wide audience, forced pause, or social-negotiation control exists.
+- Investigation - Hidden Pattern remains unsupported: no validated investigative-inference result channel exists.
+- Investigation - Qi Forensics remains unsupported: no scene-residue target or verified forensic reconstruction exists.
+- Investigation - Scene Reconstruction remains unsupported: no crime-scene evidence ledger or validated replay interpretation exists.
+- Investigation - The Pattern Beneath Lies remains unsupported: no authoritative testimony comparison or hidden-truth inference state exists.
+- Iron Will Stance remains unsupported: wards/resistance mitigate HP hits only; no mental/corruption protection channel exists.
+- Karma Staff - Judgment Strike remains unsupported: no karma/moral target state can drive damage scaling or harmless nullification.
+- Karmic Sight remains unsupported: no karma/relationship graph or authoritative divination result exists.
+- Light Qi - Dawnmark Blessing remains unsupported: no ally-only targeting or covered fear/corruption/possession conditions exist.
+- Light Qi - Radiant Bulwark remains unsupported: ward effects lack Qi/darkness filtering, area membership, and ongoing upkeep.
+- Lightning Qi - Stormcall Conductor remains unsupported: no weather/location field or stored storm-charge state exists.
+- Living Dao Step remains unsupported: no Dao-step state or technique-wide realm modifier exists.
+- Divine Wrath Lightning code commit `057eb21` maps a local lightning strike (source bonus 12, Divine Qi Cultivation mastery, 50 Qi, cooldown 10); corruption/innocence judgment and divine attention are omitted.
+- Earth Hammer - Seismic Crash code commit `057eb21` maps one local Qi impact (source bonus 12, Hammer Art mastery, 30 Qi, cooldown 5); knock-up, area ground disruption, and formation-anchor destruction are omitted.
+- Explosive Body Detonation code commit `057eb21` maps one Qi-infused Fist Technique strike (source bonus 10, 40 Qi, cooldown 8); the five-meter shockwave and overuse injury are omitted.
+- Hammer Art - Anvil Drop code commit `fb34103` maps one descending local Qi strike (source bonus 18, Hammer Art mastery, 55 Qi, cooldown 9); crater, upward force pillar, and airborne reach are omitted.
+- Hammer Art - Mountain Shatter code commit `fb34103` maps one local ground-reinforced Qi impact (source bonus 10, Hammer Art mastery, 25 Qi, cooldown 5); shockwave, mining, terrain/vein change, and ground-dependent scaling are omitted.
+- Lightning Dao - Thunder Emperor's Decree code commit `b938a0b` maps one normally resolved local lightning strike (source bonus 15, Lightning Qi Cultivation mastery, 55 Qi, cooldown 18); guaranteed heavenly response and tribulation punishment are omitted. AC1-94 and the combined catalog/repository/RPG command passed 111/111; coverage is 108 new / 507 unsupported. The full suite and typecheck were not run for this JS-only slice.
+- Living Field Domain remains unsupported: its battlefield domain combines area entanglement/Qi drain with faster allied Qi/vitality recovery; no domain, area membership, or recovery-rate effect exists.
+- Living Formation Fortress remains unsupported: a mobile formation-body combines offense, defense, and Qi upkeep; no transformation or maintained combined stance exists.
+- Living Rune Construct remains unsupported: temporary independent sword/shield/scout constructs have no actor, autonomous turn, or construct-lifecycle route.
+- Luck - Calamity Sidestep and Luck - Fortune's Nudge remain unsupported: narrative chance interventions have no validated luck modifier or world-outcome selection.
+- Mandate Seal Suppression remains unsupported: it requires proximity to/carrying a seal and sustains an area technique-power debuff; neither the proximity gate, area filter, nor channel upkeep exists.
+- Marrow Furnace Breath remains unsupported: no temporary body-technique buff or prolonged-use strain state exists.
+- Marrow-Mortgage Rite remains unsupported: no lifespan ledger or ability-driven Body Tempering progression exists.
+- Mercy Art - Compassionate Strike remains unsupported: a normal strike cannot guarantee minimum nonlethal damage or stabilize the target.
+- Mercy Art - Karmic Shield remains unsupported: there is no intent/karma classifier or conditional incoming-hit filter.
+- Mercy Art - Pain Absorption remains unsupported: no injury-Qi/pain state or physical-suffering transfer route exists.
+- Meridian Fortification remains unsupported: no meridian-status defense exists; generic HP resistance would defend the wrong channel.
+- Meridian Interrogation remains unsupported: no authoritative truth/deception signal or information-result channel exists.
+- Meridian Tempering remains unsupported: the source requires an unstructured Dao Step insight and converts pain to meridian capacity, but actor state has neither pain nor meridian capacity growth.
+- Metal Qi - Ringing Edge Resonance remains unsupported: inventory lacks mutable weapon instances for a persistent edge/parry/reputation effect.
+- Mind Blade Severance remains unsupported: Qi silence blocks all Qi techniques, not one specifically selected technique.
+- Mirror Image Defense remains unsupported: no decoy actors or attack-target redirection exist.
+- Mist Shroud remains unsupported: no area vision, Qi-sensing, sound, or caster-specific visibility fields exist.
+- Moon Dagger - Crescent Shadow Slash and Mountain Root Stance code commit `14a080b` are bounded adaptations. AC1-95/96 were RED before implementation and passed; the focused ability/catalog/repository/RPG command passed **114/114**. Coverage is 110 new / 505 unsupported. Moon Dagger is one normal local Qi strike (source bonus 12, Dagger Art, 30 Qi, cooldown 5), omitting the separate physical dagger, second angle, invisibility, and moonlight/darkness scaling. Mountain Root Stance blocks the user's voluntary movement through a locally bounded five-tick rooted state with zero damage reduction; forced displacement and knockdown prevention are not represented. The full suite and typecheck were not rerun for this JS-only slice.
+- Overnight Wound Closure remains unsupported: immediate restore cannot preserve the source's overnight stillness or prohibition on mid-fight use.
+- Movement Art Petal on the Stream is the next sorted unmapped candidate to screen.
 - Battlefield Dirge remains unsupported: it applies an area debuff to enemy morale/Qi capacity and increases the Qi cost of their techniques, but the effect schema has no morale, hostile Qi-capacity, or technique-cost multiplier state, and an ability cast selects one actor rather than all enemies in range. Qi silence prevents technique use entirely instead of increasing costs. RPG Willpower is player-owned, not a hostile morale channel, so generic silence or Willpower loss would change the source behavior.
 - Axe Art - Thundersplit remains unsupported: its source describes a ground-launched line discharge that stuns targets, while the ability resolver targets one local actor and typed status supports only burn/frost. Movement bind and Qi silence do not reproduce stun; a generic lightning HP strike would replace, not preserve, its core behavior.
 - Alchemy Sovereign Transformation remains unsupported: its temporary living-cauldron/domain converts poison to medicine, incoming attacks to Qi, and wounds to power. The ability ledger has no transformation/domain state, poison channel, attack-to-resource conversion, or ability-driven Qi-refinement loop; generic restore or strike effects would not preserve its core behavior.
