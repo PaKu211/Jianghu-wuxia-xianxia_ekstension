@@ -190,8 +190,8 @@ This addendum supersedes only the workspace and execution-state snapshot above. 
 
 ### Implemented status and evidence
 
-- Ability catalog coverage: 110 bounded mappings +17 legacy /505 unsupported out of 632 source abilities. These are explicit bounded adaptations, not full source parity.
-- Latest code delivery: Moon Dagger - Crescent Shadow Slash and Mountain Root Stance code `14a080b`.
+- Ability catalog coverage: 111 bounded mappings +17 legacy /504 unsupported out of 632 source abilities. These are explicit bounded adaptations, not full source parity.
+- Latest code delivery: Pill Throw Detonation code `8ab1706`.
 - Flowing Water Cut source/test commit `d7456b8` and handoff/roadmap commit `641a2da` have been pushed to `origin/multihog-jianghu`. AC1-47 passed 47/47 and the focused RPG/catalog integration set passed 17/17. Full suite, TypeScript, native host, and live-provider gates remain unverified for this slice.
 - Staff Art - Sweeping River source/test commit `42b3fc8` and handoff/roadmap commit `9decbfa` have been pushed to `origin/multihog-jianghu`. AC1-48 passed 48/48 and RPG/catalog integration passed 17/17. The mapping deliberately omits knockdown, forced movement, area sweep, and sustained pressure.
 - Rune of Warding source/test commit `82226a6` and handoff/roadmap commit `f4814da` have been pushed to `origin/multihog-jianghu`. AC1-49 passed 49/49 and RPG/catalog integration passed 17/17. The self-ward adaptation explicitly omits source-surface placement and Qi-only filtering.
@@ -533,7 +533,20 @@ This addendum supersedes only the workspace and execution-state snapshot above. 
 - Mist Shroud remains unsupported: no area vision, Qi-sensing, sound, or caster-specific visibility fields exist.
 - Moon Dagger - Crescent Shadow Slash and Mountain Root Stance code commit `14a080b` are bounded adaptations. AC1-95/96 were RED before implementation and passed; the focused ability/catalog/repository/RPG command passed **114/114**. Coverage is 110 new / 505 unsupported. Moon Dagger is one normal local Qi strike (source bonus 12, Dagger Art, 30 Qi, cooldown 5), omitting the separate physical dagger, second angle, invisibility, and moonlight/darkness scaling. Mountain Root Stance blocks the user's voluntary movement through a locally bounded five-tick rooted state with zero damage reduction; forced displacement and knockdown prevention are not represented. The full suite and typecheck were not rerun for this JS-only slice.
 - Overnight Wound Closure remains unsupported: immediate restore cannot preserve the source's overnight stillness or prohibition on mid-fight use.
-- Movement Art Petal on the Stream is the next sorted unmapped candidate to screen.
+- Movement Art Petal on the Stream remains unsupported: it evades hits, but the runtime has only post-hit damage mitigation and no dodge/reaction state.
+- Movement Art Thousand Li Resolve remains unsupported: no full-day travel stamina, sleep-cycle, or post-run exhaustion state exists.
+- Nano Machine Overclock remains unsupported: no 70% core-synchronization ledger, global cooldown override, System shutdown, or consciousness-fragmentation effect exists.
+- Nine Rounds of the Forge remains unsupported: no nine-day staged tempering, interruption reset, or ability-driven skill progression exists.
+- Ninefold Bell Toll remains unsupported: no nine-hit incoming survival trial or staged completion result exists.
+- Ox-Bone Endurance March and Ox-Stone Carry remain unsupported: no burden/load capacity or travel-endurance checks exist.
+- Pack Array Deployment and Pack Command Formation remain unsupported: no beast companion/bond graph, group targets, or mobile formation membership exists.
+- Painting Art - Captured Moment and Painting Art - Landscape That Breathes remain unsupported: no mutable artwork item, stored memory, or persistent image/Dao behavior exists.
+- Painting Soul Capture remains unsupported: no soul/attribute-debuff effect or item-targeted Qi binding exists.
+- Parting Cup remains unsupported: no companion-bond ledger or departure-triggered permanent resolve progression exists.
+- Phantom Trace remains unsupported: it combines positional misdirection, an independently intercepting decoy, and a blind-side strike; the runtime cannot represent the combined effect.
+- Pill Fire Ninefold Refinement remains unsupported: no mutable pill batch, cauldron, hours-long interruption-sensitive process, or grade upgrade exists.
+- Pill Throw Detonation code commit `8ab1706` maps one normal local Qi strike (source bonus 5, Alchemy mastery, 10 Qi, cooldown 2); blast radius, multi-target damage, pill-grade scaling, and inventory consumption are omitted. AC1-98 was RED before the mapping and passes; the focused catalog/repository/RPG command passed **115/115** (98 + 4 + 13). Coverage is 111 new / 504 unsupported; full suite and typecheck were not rerun for this JS-only slice.
+- Pipa Barrage is the next sorted unmapped candidate to screen.
 - Battlefield Dirge remains unsupported: it applies an area debuff to enemy morale/Qi capacity and increases the Qi cost of their techniques, but the effect schema has no morale, hostile Qi-capacity, or technique-cost multiplier state, and an ability cast selects one actor rather than all enemies in range. Qi silence prevents technique use entirely instead of increasing costs. RPG Willpower is player-owned, not a hostile morale channel, so generic silence or Willpower loss would change the source behavior.
 - Axe Art - Thundersplit remains unsupported: its source describes a ground-launched line discharge that stuns targets, while the ability resolver targets one local actor and typed status supports only burn/frost. Movement bind and Qi silence do not reproduce stun; a generic lightning HP strike would replace, not preserve, its core behavior.
 - Alchemy Sovereign Transformation remains unsupported: its temporary living-cauldron/domain converts poison to medicine, incoming attacks to Qi, and wounds to power. The ability ledger has no transformation/domain state, poison channel, attack-to-resource conversion, or ability-driven Qi-refinement loop; generic restore or strike effects would not preserve its core behavior.
