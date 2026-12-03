@@ -40,7 +40,7 @@ test('AC1-01 all 632 requirements and 311 item bonus records match independent r
   const compiled=ABILITY_CATALOG[name];assert.equal(compiled.bonus,a.bonus,name);assert.equal(compiled.cooldown,a.cooldown,name);assert.deepEqual(compiled.requirements,a.requirements,name);assert.ok(Object.isFrozen(compiled));assert.ok(Object.isFrozen(compiled.requirements));
  }
  let bonuses=0;for(const [name,x] of Object.entries(source.itemTypes)){assert.deepEqual(ITEM_CATALOG[name].bonuses,x.bonuses,name);bonuses+=x.bonuses.length;assert.ok(Object.isFrozen(ITEM_CATALOG[name].bonuses));}
- assert.equal(bonuses,307);assert.deepEqual(LEGACY_ABILITY_NAMES,CURRENT_COMBAT_ABILITIES);assert.equal(LEGACY_ABILITY_NAMES.length,17);assert.equal(NEW_ABILITY_NAMES.length,70);
+ assert.equal(bonuses,307);assert.deepEqual(LEGACY_ABILITY_NAMES,CURRENT_COMBAT_ABILITIES);assert.equal(LEGACY_ABILITY_NAMES.length,17);assert.equal(NEW_ABILITY_NAMES.length,71);
 });
 
 test('AC1-02 catalog compilation stays lazy on kernel import and never interprets arbitrary names',()=>{
@@ -65,7 +65,7 @@ test('AC1-03 every catalog ability has independent resource totals and exact coo
 });
 
 test('AC1-04 coverage separates catalog, prerequisite, concrete component, and full narrative semantics',()=>{
- const c=implementationCoverage();assert.deepEqual(c.counts,{abilities:632,items:311,legacyAbilityComponents:17,newAbilityComponents:70,unsupportedAbilityEffects:545,itemBonusEntries:307,legacyConsumables:3});
+ const c=implementationCoverage();assert.deepEqual(c.counts,{abilities:632,items:311,legacyAbilityComponents:17,newAbilityComponents:71,unsupportedAbilityEffects:544,itemBonusEntries:307,legacyConsumables:3});
  assert.equal(c.abilities.filter(a=>a.fullSourceEffect).length,0);assert.equal(c.items.filter(a=>a.fullSourceEffect).length,0);
  assert.equal(c.abilities.find(a=>a.name==='Architecture - Fortress Doctrine').effectRoute,'unsupported');
  assert.equal(ITEM_CATALOG['Beast Healing Pill'].legacyConsumable,false);assert.equal(ITEM_CATALOG['Meditation Cushion'].legacyConsumable,false);
@@ -81,7 +81,7 @@ test('AC1-05 explicit opt-in is one-time and grants no resources, skills, or inv
  deny(s,command('ABILITY_EXECUTE',{name:'Bruise-Fading Breath'}),'ABILITY_EFFECTS_NOT_ENABLED');
 });
 
-test('AC1-06 each of 70 curated names has an executable state component and pays source costs',async()=>{
+test('AC1-06 each of 71 curated names has an executable state component and pays source costs',async()=>{
  for(const name of NEW_ABILITY_NAMES){
   const s=await enabled(),p=payload(name),r=act(s,'ABILITY_EXECUTE',p),a=source.abilities[name],e=ABILITY_EFFECTS[name];
   const qiCost=a.requirements.filter(q=>q.type==='resource'&&q.variable==='Qi').reduce((n,q)=>n+q.amount,0);
@@ -164,7 +164,7 @@ test('AC1-14 forged ledger state is rejected; death removes every temporary comp
 
 test('AC1-15 UI options and coverage views remain pure and disclose omitted semantics',async()=>{
  const s=await enabled(),before=canonical(s),opts=abilityEffectOptions(s),view=abilityEffectsView(s);
- assert.equal(opts.length,70);assert.equal(view.enabled,true);assert.equal(view.uses,0);assert.ok(opts.every(x=>x.scope&&x.limits.length));assert.equal(canonical(s),before);
+ assert.equal(opts.length,71);assert.equal(view.enabled,true);assert.equal(view.uses,0);assert.ok(opts.every(x=>x.scope&&x.limits.length));assert.equal(canonical(s),before);
  const learned=clone(s);learned.sourceSystems.learnedAbilities=['Bruise-Fading Breath'];assert.deepEqual(abilityEffectOptions(learned).map(x=>x.name),['Bruise-Fading Breath']);
 });
 
@@ -918,4 +918,30 @@ test('AC1-56 Iron Forearm Block is a brief one-hit self ward without damage-type
  const impact=clone(cast.state),mitigation=absorbAbilityDefense(impact,'pc_001',15,cast.state.logicalTick+1,'physical');
  assert.deepEqual(mitigation,{damage:6,absorbed:9,reduced:0});assert.equal(impact.abilityEffects.active.ward,undefined);
  assert.equal(cast.state.actors.pc_001.hp,s.actors.pc_001.hp);assertAbilityEffects(impact);
+ });
+
+test('AC1-57 Iron Silk Weave reduces repeated incoming damage without projectile semantics',async()=>{
+ const name='Iron Silk Weave',sourceAbility=source.abilities[name],effect=ABILITY_EFFECTS[name];
+ assert.equal(sourceAbility.bonus,7);assert.equal(sourceAbility.cooldown,3);
+ assert.deepEqual(sourceAbility.requirements,[{type:'skill',amount:10,variable:'Qi Circulation'},{type:'skill',amount:8,variable:'Sword Art'},{type:'resource',amount:20,variable:'Qi'}]);
+ assert.ok(effect,name);assert.equal(effect.kind,'resistance');assert.equal(effect.target,'self');
+ assert.equal(effect.duration,3);assert.equal(effect.amount,7);assert.equal(effect.masterySkill,'Sword Art');
+ assert.equal(effect.scope,'Self only: reduces each incoming hit by up to 7 for 3 ticks');
+ assert.ok(effect.limits.includes('7 reduction is a local cap based on source bonus; 3-tick duration is local'));
+ assert.ok(effect.limits.includes('No projectile deflection or cutting-damage filter; all hit damage types are reduced'));
+ const s=await enabled(),noQiSkill=clone(s);
+ noQiSkill.sourceSystems.selectedSkills=noQiSkill.sourceSystems.selectedSkills.filter(skill=>skill!=='Qi Circulation');
+ deny(noQiSkill,command('ABILITY_EXECUTE',{name}),'ABILITY_REQUIREMENT_UNMET');
+ const noSword=clone(s);noSword.sourceSystems.selectedSkills=noSword.sourceSystems.selectedSkills.filter(skill=>skill!=='Sword Art');
+ deny(noSword,command('ABILITY_EXECUTE',{name}),'ABILITY_REQUIREMENT_UNMET');
+ const poor=clone(s);poor.actors.pc_001.qi=19;deny(poor,command('ABILITY_EXECUTE',{name}),'ABILITY_REQUIREMENT_UNMET');
+ const cast=act(s,'ABILITY_EXECUTE',{name}),active=abilityEffectsView(cast.state).active.find(row=>row.name===name);
+ assert.equal(cast.gate.costs.Qi,20);assert.equal(cast.state.actors.pc_001.qi,s.actors.pc_001.qi-20);
+ assert.equal(cast.state.logicalTick,s.logicalTick+1);assert.equal(cast.state.sourceSystems.lastUsed[name],cast.state.logicalTick);
+ assert.equal(active.kind,'resistance');assert.equal(active.targetId,'pc_001');assert.equal(active.expiresAt,cast.state.logicalTick+3);
+ const first=clone(cast.state),second=clone(cast.state);
+ assert.deepEqual(absorbAbilityDefense(first,'pc_001',10,cast.state.logicalTick+1,'physical'),{damage:3,absorbed:0,reduced:7});
+ assert.deepEqual(absorbAbilityDefense(second,'pc_001',10,cast.state.logicalTick+2,'qi'),{damage:3,absorbed:0,reduced:7});
+ assert.equal(first.abilityEffects.active.resistance.expiresAt,active.expiresAt);
+ assert.equal(second.abilityEffects.active.resistance.expiresAt,active.expiresAt);
  });

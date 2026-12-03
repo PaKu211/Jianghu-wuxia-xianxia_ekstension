@@ -143,7 +143,9 @@ const mapped={
  // shortcut: restore meridian integrity only; deviation and inflammation need dedicated mechanics.
  'Meridian Restoration Art':effect('restore',{target:'living',amount:0,meridian:11,scope:'One living local patient: restores up to 11 meridian',limits:['11 meridian is a local cap derived from source bonus','No HP restoration, reverse deviation, or treatment of ongoing inflammation']}),
  // shortcut: model the block as one brief self ward; the runtime has no attack-type filter.
- 'Iron Forearm Block':effect('ward',{target:'self',duration:1,amount:9,hits:1,masterySkill:'Body Tempering',scope:'Self only: forearm block absorbs up to 9 damage from one hit for 1 tick',limits:['9 absorption and 1-tick duration are local choices derived from source bonus and next-hit resolution','No attack-type filter; a Qi hit can consume the ward','No limb injury or counterattack is modeled']})
+ 'Iron Forearm Block':effect('ward',{target:'self',duration:1,amount:9,hits:1,masterySkill:'Body Tempering',scope:'Self only: forearm block absorbs up to 9 damage from one hit for 1 tick',limits:['9 absorption and 1-tick duration are local choices derived from source bonus and next-hit resolution','No attack-type filter; a Qi hit can consume the ward','No limb injury or counterattack is modeled']}),
+ // shortcut: model the mesh as repeated hit reduction; its projectile and cut filters aren't represented.
+ 'Iron Silk Weave':effect('resistance',{target:'self',duration:3,amount:7,masterySkill:'Sword Art',scope:'Self only: reduces each incoming hit by up to 7 for 3 ticks',limits:['7 reduction is a local cap based on source bonus; 3-tick duration is local','No projectile deflection or cutting-damage filter; all hit damage types are reduced']})
 };
 for(const [name,e] of Object.entries(mapped)){
  const source=REGISTRY.abilities[name];
