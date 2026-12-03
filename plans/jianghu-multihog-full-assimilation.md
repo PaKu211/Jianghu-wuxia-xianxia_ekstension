@@ -190,7 +190,7 @@ This addendum supersedes only the workspace and execution-state snapshot above. 
 
 ### Implemented status and evidence
 
-- Ability catalog coverage: 90 bounded mappings +17 legacy /525 unsupported out of 632 source abilities. These are explicit bounded adaptations, not full source parity.
+- Ability catalog coverage: 91 bounded mappings +17 legacy /524 unsupported out of 632 source abilities. These are explicit bounded adaptations, not full source parity.
 - Latest remote deliveries: Blood Qi Regeneration `86e611c`; Meridian Restoration Art `47b370b`; Iron Forearm Block `021899d`.
 - Flowing Water Cut source/test commit `d7456b8` and handoff/roadmap commit `641a2da` have been pushed to `origin/multihog-jianghu`. AC1-47 passed 47/47 and the focused RPG/catalog integration set passed 17/17. Full suite, TypeScript, native host, and live-provider gates remain unverified for this slice.
 - Staff Art - Sweeping River source/test commit `42b3fc8` and handoff/roadmap commit `9decbfa` have been pushed to `origin/multihog-jianghu`. AC1-48 passed 48/48 and RPG/catalog integration passed 17/17. The mapping deliberately omits knockdown, forced movement, area sweep, and sustained pressure.
@@ -260,6 +260,7 @@ This addendum supersedes only the workspace and execution-state snapshot above. 
 - Elemental Harmony remains unsupported: the source grants elemental-only resistance and temporary Qi-type affinity, but the hit reducer ignores `damageType`, and actor/combat schemas contain no elemental or Qi-affinity state. A generic resistance would overgrant mitigation against ordinary hits.
 - Soul Mend remains unsupported: it repairs consciousness damage from spiritual attacks, heart-demon intrusion, and Qi deviation, but the actor/status schema has no soul-injury field and restore effects affect only HP/meridian. Willpower recovery does not represent consciousness damage, and the runtime lacks ally-only validation.
 - Beast Grooming Meditation remains unsupported: it restores Qi to both cultivator and bonded beast while deepening their bond. Ability effects cannot restore Qi; opt-in passive Qi recovery settles the player only, and the runtime has no general bond-depth state or bond-targeted Qi recovery.
+- Chain Art - Binding Serpent Wrap code commit `76801bd` has been pushed to `origin/multihog-jianghu`. It maps one local enemy's movement restraint and bounded Qi drain to the existing bind effect. Duration 3 and drain 2 Qi/tick are local choices because the source gives neither; constriction damage and strength/Qi-sever escape checks are omitted. AC1-77 passed 77/77; RPG/catalog integration passed 17/17.
 - Beast Bond Shared Vitality code commit `2e68760` has been pushed to `origin/multihog-jianghu`. It maps tamer-to-recipient wound healing to one living-target HP restore (local cap 12) while paying its source 30 Vitality cost. Bond validation and reciprocal beast-to-tamer transfer are omitted. AC1-76 passed 76/76; RPG/catalog integration passed 17/17.
 - Beast Bond Shared Vitality was selected because actor HP serves as Vitality and the existing restore effect can heal one local living target; the engine has no bond graph or reciprocal two-way transfer.
 - The current Flowing Water Cut mapping is a bounded offensive slice; it does not change the prior defensive-candidate screening result or claim sustained defense erosion.
