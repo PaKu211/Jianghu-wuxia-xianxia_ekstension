@@ -15,7 +15,7 @@ Fresh-session navigation: start at the repository-root [`AGENTS.md`](../AGENTS.m
 
 ## Current implementation
 
-`src/source-systems/ability-catalog.js` now adds eighty-two bounded, registry-backed mappings. The detailed entries below cover the recent slices, with earlier bounded mappings grouped separately for a complete inventory:
+`src/source-systems/ability-catalog.js` now adds eighty-three bounded, registry-backed mappings. The detailed entries below cover the recent slices, with earlier bounded mappings grouped separately for a complete inventory:
 
 - `Regeneration Technique`: restore up to 16 HP to self; no regeneration-over-time, vulnerability window, or Qi recovery.
 - `Shield Art - Qi Barrier Projection`: self ward, one hit, up to 6 absorption, 2 ticks; no ally coverage/redirection.
@@ -164,5 +164,7 @@ The original `main` worktree retains an unrelated uncommitted documentation relo
 - Candidate screen: `Sword Art - Golden Lotus Guard` was mapped to existing self-resistance; the dome's reflection and energy-scattering properties are not represented, and cap/duration are local balance choices.
 - Candidate screen: `Hundred Meridian Shield` remains unsupported. It protects internal meridian integrity from meridian-targeting techniques, but the current ward/resistance reducers mitigate HP hit damage only; combat meridian loss is applied separately and bypasses those reducers.
 - Candidate screen: `Plum Blossom Fourth Form Winter Endurance` maps to existing self-resistance for two ticks, with a local cap of 14 based on source bonus; parry/deflection, counterattacks, and siege morale are not modeled.
+- Candidate screen: `Ironwood Guard` maps puppet interposition to the existing one-hit self ward, with a local absorption cap of 3 based on source bonus; the puppet entity, interception movement, and higher-skill blade parry are unsupported.
 - Forty-ninth ability slice code commit `659f486` (`feat: map Plum Blossom Winter Endurance resistance`): AC1-68 passed **68/68** and the RPG/catalog integration command passed **17/17**; coverage is 82 new / 533 unsupported. The full suite and typecheck were not run for this JS-only slice. Code commit `659f486` and handoff/roadmap commit `0c5f933` were pushed to `origin/multihog-jianghu`.
+- Fiftieth ability slice code commit `1cbea12` (`feat: map Ironwood Guard as bounded ward`): AC1-69 passed **69/69** and RPG/catalog integration passed **17/17**; coverage is 83 new / 532 unsupported. Full suite and typecheck were not run for this JS-only slice.
 - Immediate next step: continue screening defensive/support abilities for a central behavior covered by existing bounded components; do not map environmental protection until the runtime has an explicit hazard effect channel.

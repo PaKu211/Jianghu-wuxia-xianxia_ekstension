@@ -190,7 +190,7 @@ This addendum supersedes only the workspace and execution-state snapshot above. 
 
 ### Implemented status and evidence
 
-- Ability catalog coverage: 82 bounded mappings +17 legacy /533 unsupported out of 632 source abilities. These are explicit bounded adaptations, not full source parity.
+- Ability catalog coverage: 83 bounded mappings +17 legacy /532 unsupported out of 632 source abilities. These are explicit bounded adaptations, not full source parity.
 - Latest remote deliveries: Blood Qi Regeneration `86e611c`; Meridian Restoration Art `47b370b`; Iron Forearm Block `021899d`.
 - Flowing Water Cut source/test commit `d7456b8` and handoff/roadmap commit `641a2da` have been pushed to `origin/multihog-jianghu`. AC1-47 passed 47/47 and the focused RPG/catalog integration set passed 17/17. Full suite, TypeScript, native host, and live-provider gates remain unverified for this slice.
 - Staff Art - Sweeping River source/test commit `42b3fc8` and handoff/roadmap commit `9decbfa` have been pushed to `origin/multihog-jianghu`. AC1-48 passed 48/48 and RPG/catalog integration passed 17/17. The mapping deliberately omits knockdown, forced movement, area sweep, and sustained pressure.
@@ -230,6 +230,8 @@ This addendum supersedes only the workspace and execution-state snapshot above. 
 - Sword Art - Golden Lotus Guard was selected because its broad self-defense maps to existing damage reduction; the authored reflection/dome behavior remains unsupported.
 - Hundred Meridian Shield was declined because the effect runtime has no defensive reducer for meridian-integrity loss.
 - Plum Blossom Fourth Form Winter Endurance was selected because the defensive core maps to existing self-resistance; its named parry arcs, counters, and morale effects have no current runtime representation.
+- Ironwood Guard code commit `1cbea12` maps puppet interposition to a one-hit self ward (local cap 3). Puppet entity, interception movement, and higher-skill blade parry are omitted. AC1-69 passed 69/69; RPG/catalog integration passed 17/17. Handoff/roadmap commit and push status pending.
+- Ironwood Guard was selected because its single incoming-hit protection maps to the existing ward reducer; puppet movement, puppet durability, and skill-scaled parrying are not represented.
 - The current Flowing Water Cut mapping is a bounded offensive slice; it does not change the prior defensive-candidate screening result or claim sustained defense erosion.
 
 ### Continuing gates and worktree care
