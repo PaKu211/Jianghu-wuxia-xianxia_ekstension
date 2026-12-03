@@ -177,7 +177,7 @@ Planning research only. No source code copied, no repo history changed, no depen
 
 ## Current Status Addendum
 
-**Updated:** 2026-12-03
+**Updated:** 2026-12-04
 
 This addendum supersedes only the workspace and execution-state snapshot above. Preserve the original roadmap phases, assumptions, and release gates as historical planning context.
 
@@ -704,3 +704,4 @@ This addendum supersedes only the workspace and execution-state snapshot above. 
 - After each bounded code slice, update the canonical handoff with code/test commit IDs, commands, results, limitations, and the next action; push code and handoff only after reviewing the staged diff.
 - The original `gh auth status` observation above is historical. Git remote push capability must be checked through the current configured remote; do not infer current Git push access from that old CLI observation.
 - **2026-12-03 — non-ability gameplay slice:** code commit `59d34c4` and handoff/roadmap commit `4e52dcf` are pushed. The code adds `The Secluded Path` as a ninth opt-in journey chapter. Source objective IDs are preserved; a validated post-acceptance cave entry and same-cave depth-3+ successful emergence supply the evidence, with no script execution or duplicate reward. Journey/RPG tests passed 40/40 and public-world tests other than WORLD-01 passed 10/10. The browser test is authored but could not run because Python Playwright is missing; `npm.cmd run typecheck` could not run because `tsc` is missing. A full world test invocation reported `WORLD_EXPEDITION_COMPILED_NETWORK_DRIFT` for WORLD-01, with the other ten tests passing; generated map data was not edited. Full-suite verification remains outstanding. See the canonical handoff for exact commands and next work.
+- **2026-12-04 — Sealed Heaven quest audit:** `plans/jianghu-sealed-heaven-quest-audit.md` inventories 188 hidden quests and all 391 objective IDs from JSON-only source parsing. The crosswalk distinguishes real event/reducer evidence from opt-in preparation, player attestation, condition-type indexes, and questgiver leads: 80 source titles have an exact current reference and 108 do not. No new quest was selected because the screened candidates do not have faithful command-backed evidence for every source objective; in particular, `First Deployment` lacks its specific drill and deployment-event evidence. The audit generator is `scripts/build_sealed_heaven_quest_audit.mjs`. Focused quest/progression verification had 142 passing and two catalog-builder failures (`QR-01`, `TQ-01`) caused by expected LF byte hashes versus this Windows checkout's CRLF working copy; the normalized file matches the committed blob. See the handoff for exact counts, candidate exclusions, and remaining gates.

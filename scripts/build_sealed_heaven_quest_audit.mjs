@@ -1,0 +1,208 @@
+import { readFile, writeFile } from 'node:fs/promises';
+import { JOURNEY_QUESTS } from '../src/world/journey-quests.js';
+import {
+  TRIGGER_QUEST_CATALOG,
+  TRIGGER_QUEST_EXPANSION,
+  TRIGGER_QUEST_EXPEDITIONS,
+  TRIGGER_QUEST_FIELD_EVENTS,
+} from '../src/world/trigger-quest-catalog.js';
+import {
+  RESOLUTION_CATALOG,
+  RESOLUTION_EXPANSION,
+  RESOLUTION_EXPEDITIONS,
+  RESOLUTION_FIELD_EVENTS,
+} from '../src/world/quest-resolution-catalog.js';
+import { CANONICAL_PROGRESSION_CATALOG } from '../src/world/canonical-progression-catalog.js';
+import { PUBLIC_QUEST_CONDITION_TYPES } from '../src/world/quest-condition-index.js';
+import { LIFE_QUEST_LEADS } from '../src/world/life-quest-index.js';
+import { FOUNDATION_QUEST } from '../src/world/canonical-quests.js';
+import {
+  PERMAFROST_QUEST,
+  MINERAL_QUEST,
+  ANTIDOTE_QUEST,
+  WARD_QUEST,
+  FORT_QUEST,
+  BLIGHT_QUEST,
+} from '../src/world/quest-resolution.js';
+
+const source = JSON.parse(await readFile('worldpack/New World.json', 'utf8'));
+const quests = Object.entries(source.quests ?? {});
+const triggers = [
+  ...TRIGGER_QUEST_CATALOG,
+  ...TRIGGER_QUEST_EXPANSION,
+  ...TRIGGER_QUEST_EXPEDITIONS,
+  ...TRIGGER_QUEST_FIELD_EVENTS,
+];
+const resolutions = [
+  ...RESOLUTION_CATALOG,
+  ...RESOLUTION_EXPANSION,
+  ...RESOLUTION_EXPEDITIONS,
+  ...RESOLUTION_FIELD_EVENTS,
+];
+const journeyByQuest = new Map(Object.values(JOURNEY_QUESTS).map(row => [row.sourceQuest, row]));
+const triggerByQuest = new Map(triggers.map(row => [row.quest.id, row]));
+const resolutionByQuest = new Map(resolutions.map(row => [row.id, row]));
+const eventByQuest = new Map(CANONICAL_PROGRESSION_CATALOG.events.map(row => [row.questId, row]));
+const categories = {
+  J: new Set(journeyByQuest.keys()),
+  T: new Set(triggerByQuest.keys()),
+  R: new Set(resolutionByQuest.keys()),
+  C: new Set(eventByQuest.keys()),
+  M: new Set([
+    FOUNDATION_QUEST,
+    PERMAFROST_QUEST,
+    MINERAL_QUEST,
+    ANTIDOTE_QUEST,
+    WARD_QUEST,
+    FORT_QUEST,
+    BLIGHT_QUEST,
+  ]),
+  N: new Set(Object.keys(PUBLIC_QUEST_CONDITION_TYPES)),
+  L: new Set(Object.keys(LIFE_QUEST_LEADS)),
+};
+const mappedTitles = new Set(Object.values(categories).flatMap(set => [...set]));
+const objectiveTotal = quests.reduce((sum, [, quest]) => sum + Object.keys(quest.objectives ?? {}).length, 0);
+const objectiveCounts = {};
+const conditionCounts = {};
+const questStatuses = {};
+const objectiveStatuses = {};
+
+for (const [, quest] of quests) {
+  const objectiveCount = Object.keys(quest.objectives ?? {}).length;
+  objectiveCounts[objectiveCount] = (objectiveCounts[objectiveCount] ?? 0) + 1;
+  const condition = quest.completionCondition?.type ?? 'missing';
+  conditionCounts[condition] = (conditionCounts[condition] ?? 0) + 1;
+  const questStatus = quest.status ?? 'unset';
+  questStatuses[questStatus] = (questStatuses[questStatus] ?? 0) + 1;
+  for (const objective of Object.values(quest.objectives ?? {})) {
+    const status = objective.status ?? 'unset';
+    objectiveStatuses[status] = (objectiveStatuses[status] ?? 0) + 1;
+  }
+}
+
+if (quests.length !== 188 || objectiveTotal !== 391) throw Error('QUEST_AUDIT_SOURCE_COUNTS_DRIFT');
+if (Object.entries(questStatuses).some(([status, count]) => status !== 'hidden' && count > 0)) {
+  throw Error('QUEST_AUDIT_VISIBILITY_DRIFT');
+}
+
+const escapeCell = value => String(value ?? '—').replaceAll('|', '\\|').replaceAll('\n', ' ');
+const tags = id => Object.entries(categories)
+  .filter(([, set]) => set.has(id))
+  .map(([tag]) => tag)
+  .join(',') || '—';
+
+const mechanicNotes = {
+  'The Secluded Path': 'Verified two-step adaptation: enter a mapped meditation cave, then emerge alive from that same cave at depth 3+; no authored reward or story script.',
+  'The First Lesson': 'Existing first-lesson tutorial; do not duplicate.',
+  [FOUNDATION_QUEST]: 'Actual breakthrough milestone is recorded; this chapter does not cover all source preparation objectives.',
+  [BLIGHT_QUEST]: 'Local inspection and bounded crop trial only; basin-wide crisis remains unresolved.',
+  [MINERAL_QUEST]: 'Miner consultation, decision, and sealed reference-sample handover/return; no sale, exposure, or faction-wide acceptance.',
+  [ANTIDOTE_QUEST]: 'Supervised local gather/brew/treatment pilot; does not create a global poison condition or cure.',
+  [WARD_QUEST]: 'Exterior ward inspection only; no entry, breach, diagnosis, or imprisoned-master fate.',
+  [FORT_QUEST]: 'One scenario vanguard, verified gate watch, and local seal observation/choice; not a full siege or seal repair.',
+  [PERMAFROST_QUEST]: 'Bounded expedition receipts for explore/deeper/escape phases; no authored story/reward execution.',
+  'Beast Tide Rising': 'Bounded local outpost-relief event; migration cause/global resolution remains unknown.',
+};
+
+function disposition(id) {
+  const present = new Set(tags(id).split(','));
+  const result = [];
+  if (present.has('J')) {
+    const chapter = journeyByQuest.get(id);
+    if (mechanicNotes[id]) result.push(mechanicNotes[id]);
+    else if (chapter.scope === 'preparation') {
+      result.push('Journey ledger records preparation evidence only; authored story remains unresolved.');
+    } else {
+      result.push('Verified mechanical chapter exists; compare its bounded objective scope with the source objectives.');
+    }
+  }
+  if (present.has('C')) {
+    const event = eventByQuest.get(id);
+    result.push(`Canonical event ${event.eventId}; mapped objective IDs ${event.objectives.join(', ')}; behavior is owned by its event-specific reducer, with no automatic authored rewards.`);
+  }
+  if (present.has('T')) result.push('Optional trigger offer and contact/survey preparation only; not source objective completion.');
+  if (present.has('R')) result.push('Ordered resolution slot exists; generic objective receipt is player-attested, not mechanical proof.');
+  if (present.has('M') && mechanicNotes[id] && !result.includes(mechanicNotes[id])) {
+    result.push(mechanicNotes[id]);
+  }
+  if (present.has('N') && !['J', 'T', 'R', 'C', 'M'].some(tag => present.has(tag))) {
+    result.push('Starter condition-type index only; no quest objective evidence.');
+  }
+  if (present.has('L') && !['J', 'T', 'R', 'C', 'M'].some(tag => present.has(tag))) {
+    result.push('Life-quest NPC/location lead only; no quest objective evidence.');
+  }
+  if (!['J', 'T', 'R', 'C', 'M', 'N', 'L'].some(tag => present.has(tag))) {
+    result.push('No exact quest-title reference in the reviewed quest runtime/index catalogs.');
+  }
+  return result.join(' ');
+}
+
+const rows = quests.map(([id, quest]) => {
+  const objectiveIds = Object.keys(quest.objectives ?? {}).join(', ');
+  return `| ${escapeCell(id)} | ${escapeCell(quest.questSource)} | ${escapeCell(quest.questLocation)} | ${escapeCell(quest.completionCondition?.type)} | ${escapeCell(objectiveIds)} | ${tags(id)} | ${escapeCell(disposition(id))} |`;
+});
+const categoryCounts = Object.fromEntries(Object.entries(categories).map(([tag, set]) => [
+  tag,
+  [...set].filter(id => Object.hasOwn(source.quests, id)).length,
+]));
+const distribution = Object.entries(objectiveCounts)
+  .sort(([a], [b]) => Number(a) - Number(b))
+  .map(([count, questsWithCount]) => `${questsWithCount} with ${count} objective(s)`)
+  .join('; ');
+const conditions = Object.entries(conditionCounts).map(([condition, count]) => `${count} ${condition}`).join('; ');
+const statuses = Object.entries(objectiveStatuses).map(([status, count]) => `${count} ${status}`).join('; ');
+const questVisibility = Object.entries(questStatuses).map(([status, count]) => `${count} ${status}`).join('; ');
+
+const report = `# Sealed Heaven Quest Catalog Audit
+
+**Audited:** 2026-12-04
+
+**Source:** \`worldpack/New World.json\`, parsed as JSON data only. No supplied JavaScript or inline trigger script was evaluated.
+
+## Scope and result
+
+- ${quests.length} source quests and ${objectiveTotal} source objectives inventoried. Objective-count distribution: ${distribution}.
+- Completion-condition types: ${conditions}. Quest visibility: ${questVisibility}. Objective visibility: ${statuses}.
+- Exact quest-title references across current catalogs/indexes: ${mappedTitles.size} of ${quests.length}; ${quests.length - mappedTitles.size} titles have no exact title reference. Category counts overlap: ${Object.entries(categoryCounts).map(([tag, count]) => `${tag}=${count}`).join(', ')}.
+- **A title/index match is not evidence.** Trigger rules are opt-in preparation; resolution IDs provide ordered slots whose default is player attestation; condition indexes expose only condition *types*; life-quest indexes are leads. Only dedicated reducers/events that validate real commands and state receipts count as mechanical evidence.
+
+### Evidence tags
+
+- **J** — journey chapter (verified mechanical chapter or preparation-only; see disposition).
+- **T** — trigger/preparation rule (contact/survey receipt, not source objective completion).
+- **R** — quest-resolution objective slot (generic \`QUEST_RESOLUTION_ATTEST\` is player-authored testimony, not proof or reward).
+- **C** — canonical progression event identity/objective IDs; behavior is owned by its event-specific reducer.
+- **M** — dedicated bounded mechanic/specialized quest route. Local pilots do not imply full source-story completion.
+- **N** — public starter condition-type index only. **L** — questgiver/location lead only.
+- **—** — no exact title mapping in the reviewed catalogs/indexes.
+
+## Complete quest/objective crosswalk
+
+The objective-ID column lists every source objective in source order. The disposition describes what the existing engine actually validates; it is not inferred from title similarity.
+
+| Source quest | Source | Location | Completion type | Source objective IDs | References | Evidence disposition |
+|---|---|---|---|---|---|---|
+${rows.join('\n')}
+
+## Candidate decision
+
+No new quest is selected for implementation from this audit alone. The closest obvious candidate, **First Deployment**, has only a life-quest lead and condition-type entry, not a current quest reducer/event. Its first objective could be confused with generic Formation Tactics training, but the source asks for Sergeant Jin's specific drills; the second requires a real beast deployment and a consequential choice between orders and independent action. The current location has no local beast combat roster or \`nq_first_deployment\` event reducer. A training session, survey, generic combat, or story attestation would not prove those objectives. Do not adapt it until both objectives have source-faithful evidence.
+
+Other excluded examples: **Imperial Road Crisis** has General Kwon Taehyung indexed at Iron Gate Fortress, not Boundary Waystation, and no corridor/sabotage/civilian state; **Beast Bond - The First Meeting** overlaps the existing canonical beast-bond trial but its source requires Khen's Sanctuary meadow/trust/trial sequence, so do not create a parallel bond/reward flow; **The River's Warning** has no river-channel anomaly evidence. Already-supported dedicated event/quest routes remain valid existing coverage, not new slices.
+
+**Next bounded work:** use this matrix to select one quest only after identifying a complete set of command-backed objective receipts. If no current receipts preserve all objectives, implement the missing domain mechanic first rather than adding a title-only quest or promoting attestations to proof.
+`;
+
+await writeFile('plans/jianghu-sealed-heaven-quest-audit.md', report, 'utf8');
+console.log(JSON.stringify({
+  path: 'plans/jianghu-sealed-heaven-quest-audit.md',
+  quests: quests.length,
+  objectives: objectiveTotal,
+  objectiveCounts,
+  conditionCounts,
+  questStatuses,
+  objectiveStatuses,
+  categoryCounts,
+  uniqueTitleReferences: mappedTitles.size,
+  unmappedTitles: quests.length - mappedTitles.size,
+}, null, 2));
