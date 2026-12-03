@@ -233,6 +233,7 @@ This addendum supersedes only the workspace and execution-state snapshot above. 
 - Ironwood Guard code commit `1cbea12` and handoff/roadmap commit `0a7bb4f` have been pushed to `origin/multihog-jianghu`. It maps puppet interposition to a one-hit self ward (local cap 3); puppet entity, interception movement, and higher-skill blade parry are omitted. AC1-69 passed 69/69; RPG/catalog integration passed 17/17.
 - Ironwood Guard was selected because its single incoming-hit protection maps to the existing ward reducer; puppet movement, puppet durability, and skill-scaled parrying are not represented.
 - Venom-Slowing Blood remains unsupported: the effect delays poison progression, but the typed combat runtime currently models only burn and frost statuses. Generic resistance or healing would not preserve the source's poison-specific timing behavior.
+- Brew Warming Tonic remains unsupported: its selective six-turn ice/cold and Qi-suppression protection cannot be represented by generic hit resistance, which has no damage-type filter, frost prevention, environmental hazard channel, or Qi-suppression immunity.
 - The current Flowing Water Cut mapping is a bounded offensive slice; it does not change the prior defensive-candidate screening result or claim sustained defense erosion.
 
 ### Continuing gates and worktree care
