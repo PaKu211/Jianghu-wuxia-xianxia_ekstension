@@ -139,7 +139,9 @@ const mapped={
  // shortcut: model only the single-target divine-Qi impact; sealed-power attention is narrative.
  'Divine Qi - Wrathful Edict':effect('strike',{target:'enemy',bonus:34,damageType:'qi',masterySkill:'Divine Qi Cultivation',scope:'One local target: a spoken divine-Qi edict strikes with force',limits:['No sealed-power attention or narrative retaliation is simulated','No area effect or automatic hit']}),
  // shortcut: use source bonus 9 as a local immediate-recovery cap; blood-specific drawbacks are unsupported.
- 'Blood Qi Regeneration':effect('restore',{target:'self',amount:9,scope:'Self: immediately restores up to 9 HP',limits:['9 HP is a local cap derived from source bonus; source gives no healing amount','No regeneration over time, tendon reconstruction, or blood-loss reversal','No vulnerability to blood-attuned attacks is simulated']})
+ 'Blood Qi Regeneration':effect('restore',{target:'self',amount:9,scope:'Self: immediately restores up to 9 HP',limits:['9 HP is a local cap derived from source bonus; source gives no healing amount','No regeneration over time, tendon reconstruction, or blood-loss reversal','No vulnerability to blood-attuned attacks is simulated']}),
+ // shortcut: restore meridian integrity only; deviation and inflammation need dedicated mechanics.
+ 'Meridian Restoration Art':effect('restore',{target:'living',amount:0,meridian:11,scope:'One living local patient: restores up to 11 meridian',limits:['11 meridian is a local cap derived from source bonus','No HP restoration, reverse deviation, or treatment of ongoing inflammation']})
 };
 for(const [name,e] of Object.entries(mapped)){
  const source=REGISTRY.abilities[name];
@@ -249,7 +251,7 @@ export function previewAbilityEffect(state,command){
  if((gate.costs.Vitality??0)>=state.actors.pc_001.hp)fail('ABILITY_VITALITY_SAFETY');
  if(name==='Thickened Blood Ward'&&state.abilityEffects.active.ward?.name===name)fail('ABILITY_WARD_ALREADY_ACTIVE');
  const target=state.actors[targetId];
- if(e.kind==='restore'&&target.hp===target.maxHp&&(e.meridian===0||target.meridianIntegrity===100))fail('ABILITY_RESTORE_AT_CAP');
+ if(e.kind==='restore'&&Math.min(e.amount,target.maxHp-target.hp)===0&&Math.min(e.meridian,100-target.meridianIntegrity)===0)fail('ABILITY_RESTORE_AT_CAP');
  return {kind:'ABILITY_EXECUTE',name,targetId,tick,revision,costs:{...gate.costs},effect:e};
 }
 /** @param {AbilityState} draft @param {ActionCommand} command @param {AbilityGate} gate @param {{face:number}|null} dice @param {AbilityRules|undefined} rules */
