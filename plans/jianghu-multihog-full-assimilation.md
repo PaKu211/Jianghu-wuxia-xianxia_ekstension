@@ -253,6 +253,7 @@ This addendum supersedes only the workspace and execution-state snapshot above. 
 - Qi Transfer to Companion was selected because closing wounds and restoring vitality fit the existing living-target restore. Qi transfer and bond-specific eligibility have no corresponding target/resource-state behavior.
 - Qi Absorption Field remains unsupported: it continuously restores the caster's Qi by absorbing ambient energy and incoming enemy techniques. Existing timed ability advancement only drains Qi for a bound target, while ordinary passive/rest recovery has no ability-driven rate modifier or environmental/technique absorption state.
 - Qi Restoration Circle remains unsupported: its placed formation continuously restores Qi to every actor standing inside until depleted or destroyed. The ability restore route selects one local target and changes only HP/meridian; timed ability settlement currently supports a bound-target Qi drain, not area recovery, formation membership, or a finite circle Qi pool.
+- Qi Vein Tap remains unsupported: it accelerates self-Qi recovery only where spirit-vein/Qi density is high; no such location-state field exists, and current ability restore cannot change Qi or alter the fixed passive/rest recovery rate.
 - The current Flowing Water Cut mapping is a bounded offensive slice; it does not change the prior defensive-candidate screening result or claim sustained defense erosion.
 
 ### Continuing gates and worktree care
