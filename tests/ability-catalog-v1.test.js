@@ -40,7 +40,7 @@ test('AC1-01 all 632 requirements and 311 item bonus records match independent r
   const compiled=ABILITY_CATALOG[name];assert.equal(compiled.bonus,a.bonus,name);assert.equal(compiled.cooldown,a.cooldown,name);assert.deepEqual(compiled.requirements,a.requirements,name);assert.ok(Object.isFrozen(compiled));assert.ok(Object.isFrozen(compiled.requirements));
  }
  let bonuses=0;for(const [name,x] of Object.entries(source.itemTypes)){assert.deepEqual(ITEM_CATALOG[name].bonuses,x.bonuses,name);bonuses+=x.bonuses.length;assert.ok(Object.isFrozen(ITEM_CATALOG[name].bonuses));}
- assert.equal(bonuses,307);assert.deepEqual(LEGACY_ABILITY_NAMES,CURRENT_COMBAT_ABILITIES);assert.equal(LEGACY_ABILITY_NAMES.length,17);assert.equal(NEW_ABILITY_NAMES.length,101);
+ assert.equal(bonuses,307);assert.deepEqual(LEGACY_ABILITY_NAMES,CURRENT_COMBAT_ABILITIES);assert.equal(LEGACY_ABILITY_NAMES.length,17);assert.equal(NEW_ABILITY_NAMES.length,102);
 });
 
 test('AC1-02 catalog compilation stays lazy on kernel import and never interprets arbitrary names',()=>{
@@ -65,7 +65,7 @@ test('AC1-03 every catalog ability has independent resource totals and exact coo
 });
 
 test('AC1-04 coverage separates catalog, prerequisite, concrete component, and full narrative semantics',()=>{
- const c=implementationCoverage();assert.deepEqual(c.counts,{abilities:632,items:311,legacyAbilityComponents:17,newAbilityComponents:101,unsupportedAbilityEffects:514,itemBonusEntries:307,legacyConsumables:3});
+ const c=implementationCoverage();assert.deepEqual(c.counts,{abilities:632,items:311,legacyAbilityComponents:17,newAbilityComponents:102,unsupportedAbilityEffects:513,itemBonusEntries:307,legacyConsumables:3});
  assert.equal(c.abilities.filter(a=>a.fullSourceEffect).length,0);assert.equal(c.items.filter(a=>a.fullSourceEffect).length,0);
  assert.equal(c.abilities.find(a=>a.name==='Architecture - Fortress Doctrine').effectRoute,'unsupported');
  assert.equal(ITEM_CATALOG['Beast Healing Pill'].legacyConsumable,false);assert.equal(ITEM_CATALOG['Meditation Cushion'].legacyConsumable,false);
@@ -81,7 +81,7 @@ test('AC1-05 explicit opt-in is one-time and grants no resources, skills, or inv
  deny(s,command('ABILITY_EXECUTE',{name:'Bruise-Fading Breath'}),'ABILITY_EFFECTS_NOT_ENABLED');
 });
 
-test('AC1-06 each of 101 curated names has an executable state component and pays source costs',async()=>{
+test('AC1-06 each of 102 curated names has an executable state component and pays source costs',async()=>{
  for(const name of NEW_ABILITY_NAMES){
   const s=await enabled(),p=payload(name),a=source.abilities[name],e=ABILITY_EFFECTS[name];
   if(a.requirements.some(q=>q.type==='resource'&&q.variable==='Willpower'))s.rpgProgression={willpower:100,earnedTraits:{}};
@@ -167,7 +167,7 @@ test('AC1-14 forged ledger state is rejected; death removes every temporary comp
 
 test('AC1-15 UI options and coverage views remain pure and disclose omitted semantics',async()=>{
  const s=await enabled(),before=canonical(s),opts=abilityEffectOptions(s),view=abilityEffectsView(s);
- assert.equal(opts.length,101);assert.equal(view.enabled,true);assert.equal(view.uses,0);assert.ok(opts.every(x=>x.scope&&x.limits.length));assert.equal(canonical(s),before);
+ assert.equal(opts.length,102);assert.equal(view.enabled,true);assert.equal(view.uses,0);assert.ok(opts.every(x=>x.scope&&x.limits.length));assert.equal(canonical(s),before);
  const learned=clone(s);learned.sourceSystems.learnedAbilities=['Bruise-Fading Breath'];assert.deepEqual(abilityEffectOptions(learned).map(x=>x.name),['Bruise-Fading Breath']);
 });
 
@@ -386,6 +386,38 @@ test('AC1-87 Dagger Art - Heartseeker Lunge resolves a bounded local Qi stab',as
  const s=await enabled(),hit=act(s,'ABILITY_EXECUTE',{name,targetId:'npc_001'},20);
  assert.ok(hit.state.actors.npc_001.hp<s.actors.npc_001.hp);
  assert.equal(hit.state.actors.pc_001.qi,s.actors.pc_001.qi-45);
+});
+
+test('AC1-88 Demonic Seal locks target Qi techniques with explicit corruption omissions',async()=>{
+ const name='Demonic Seal',sourceAbility=source.abilities[name],effect=ABILITY_EFFECTS[name];
+ assert.ok(effect,name);
+ assert.deepEqual(sourceAbility.requirements,[{type:'skill',amount:15,variable:'Sealing Art'},{type:'resource',amount:40,variable:'Qi'},{type:'resource',amount:15,variable:'Willpower'},{type:'skill',amount:3,variable:'Corrupted Qi Cultivation'}]);
+ assert.equal(ABILITY_CATALOG[name].bonus,10);assert.equal(ABILITY_CATALOG[name].cooldown,15);
+ assert.equal(ABILITY_CATALOG[name].effectRoute,'ability-components-v1');
+ assert.equal(effect.kind,'silence');assert.equal(effect.target,'enemy');assert.equal(effect.duration,2);
+ assert.equal(effect.masterySkill,'Sealing Art');assert.equal(effect.blocksRecovery,false);
+ assert.match(effect.scope,/blood-ink seal blocks Qi-costing techniques/);
+ assert.ok(effect.limits.includes('Two-tick duration is a local choice; source gives no duration'));
+ assert.ok(effect.limits.includes('No demonic Qi corruption or self-damaging struggle is modeled'));
+ assert.ok(effect.limits.includes('No direct HP damage or blood-ink item is modeled'));
+
+ const s=await enabled();s.rpgProgression={willpower:30,earnedTraits:{}};
+ const payload={name,targetId:'npc_001'};
+ const noSealSkill=clone(s);noSealSkill.sourceSystems.selectedSkills=noSealSkill.sourceSystems.selectedSkills.filter(skill=>skill!=='Sealing Art');
+ deny(noSealSkill,command('ABILITY_EXECUTE',payload),'ABILITY_REQUIREMENT_UNMET');
+ const noCorruptedQi=clone(s);noCorruptedQi.sourceSystems.selectedSkills=noCorruptedQi.sourceSystems.selectedSkills.filter(skill=>skill!=='Corrupted Qi Cultivation');
+ deny(noCorruptedQi,command('ABILITY_EXECUTE',payload),'ABILITY_REQUIREMENT_UNMET');
+ const poorQi=clone(s);poorQi.actors.pc_001.qi=39;deny(poorQi,command('ABILITY_EXECUTE',payload),'ABILITY_REQUIREMENT_UNMET');
+ const lowWill=clone(s);lowWill.rpgProgression.willpower=14;deny(lowWill,command('ABILITY_EXECUTE',payload),'ABILITY_REQUIREMENT_UNMET');
+ const cast=act(s,'ABILITY_EXECUTE',payload,20),active=abilityEffectsView(cast.state).active.find(row=>row.name===name);
+ assert.equal(cast.gate.costs.Qi,40);assert.equal(cast.gate.costs.Willpower,15);
+ assert.equal(cast.state.actors.pc_001.qi,s.actors.pc_001.qi-40);
+ assert.equal(cast.state.rpgProgression.willpower,15);
+ assert.equal(cast.state.actors.npc_001.hp,s.actors.npc_001.hp);
+ assert.equal(active.kind,'silence');assert.equal(active.targetId,'npc_001');
+ assert.equal(active.expiresAt,cast.state.logicalTick+2);assert.equal(abilityQiBlocked(cast.state,'npc_001'),true);
+ const expired=clone(cast.state);expired.logicalTick=active.expiresAt;advanceAbilityEffects(cast.state,expired);
+ assert.equal(abilityQiBlocked(expired,'npc_001'),false);assertAbilityEffects(expired);
 });
 
 test('AC1-25 Meteor Hammer Crash is a local overhead strike with explicit omissions',async()=>{
