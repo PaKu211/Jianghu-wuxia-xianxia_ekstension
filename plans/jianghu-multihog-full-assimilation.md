@@ -246,6 +246,7 @@ This addendum supersedes only the workspace and execution-state snapshot above. 
 - Qi Pulse Heal was selected because direct HP healing fits living-target restore; the engine cannot reproduce target Qi transfer or distinguish allies from other living actors.
 - Qi Absorption Ward code commit `39d0b06` and handoff/roadmap commit `d361695` have been pushed to `origin/multihog-jianghu`. It maps one incoming hit to a self ward (local cap 7); Qi-only filtering, Qi conversion, and overload strain are omitted. AC1-74 passed 74/74; RPG/catalog integration passed 17/17.
 - Qi Absorption Ward was selected because the self-protection portion fits the existing one-hit ward; its Qi-type selection and resource conversion are unsupported.
+- Tribulation Shield remains unsupported: it protects selectively against tribulation lightning and divine-Qi attacks, while `absorbAbilityDefense` mitigates hits without filtering by `damageType`. A generic ward/resistance would overgrant defense.
 - The current Flowing Water Cut mapping is a bounded offensive slice; it does not change the prior defensive-candidate screening result or claim sustained defense erosion.
 
 ### Continuing gates and worktree care
