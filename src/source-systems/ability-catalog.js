@@ -167,7 +167,9 @@ const mapped={
   // shortcut: adapt broad defense to one brief resistance window; no dome or reflection is modeled.
   'Sword Art - Golden Lotus Guard':effect('resistance',{target:'self',duration:1,amount:12,masterySkill:'Sword Art',scope:'Self only: reduces each incoming hit by up to 12 for 1 tick',limits:['12 reduction cap is local and based on source bonus; 1-tick duration is local','No dome, reflection, or energy-scattering mechanic is modeled','No ongoing Qi upkeep beyond the source cast cost is modeled']}),
   // shortcut: adapt the guard lattice to brief damage reduction; parry arcs and morale aren't modeled.
-  'Plum Blossom Fourth Form Winter Endurance':effect('resistance',{target:'self',duration:2,amount:14,masterySkill:'Sword Art',scope:'Self only: reduces each incoming hit by up to 14 for 2 ticks',limits:['14 reduction cap is local and based on source bonus; 2-tick duration is local','No attack deflection, parry counter, or siege-morale effect is modeled']})
+  'Plum Blossom Fourth Form Winter Endurance':effect('resistance',{target:'self',duration:2,amount:14,masterySkill:'Sword Art',scope:'Self only: reduces each incoming hit by up to 14 for 2 ticks',limits:['14 reduction cap is local and based on source bonus; 2-tick duration is local','No attack deflection, parry counter, or siege-morale effect is modeled']}),
+  // shortcut: represent the puppet's one-hit protection as a self ward; no puppet actor is spawned.
+  'Ironwood Guard':effect('ward',{target:'self',duration:1,amount:3,hits:1,scope:'Self only: one incoming hit absorbs up to 3 damage for 1 tick',limits:['3 absorption and 1-tick duration are local choices based on source bonus and next-hit resolution','No puppet entity, interception movement, or higher-skill blade parry is modeled']})
 };
 for(const [name,e] of Object.entries(mapped)){
  const source=REGISTRY.abilities[name];
