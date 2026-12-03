@@ -40,7 +40,7 @@ test('AC1-01 all 632 requirements and 311 item bonus records match independent r
   const compiled=ABILITY_CATALOG[name];assert.equal(compiled.bonus,a.bonus,name);assert.equal(compiled.cooldown,a.cooldown,name);assert.deepEqual(compiled.requirements,a.requirements,name);assert.ok(Object.isFrozen(compiled));assert.ok(Object.isFrozen(compiled.requirements));
  }
  let bonuses=0;for(const [name,x] of Object.entries(source.itemTypes)){assert.deepEqual(ITEM_CATALOG[name].bonuses,x.bonuses,name);bonuses+=x.bonuses.length;assert.ok(Object.isFrozen(ITEM_CATALOG[name].bonuses));}
- assert.equal(bonuses,307);assert.deepEqual(LEGACY_ABILITY_NAMES,CURRENT_COMBAT_ABILITIES);assert.equal(LEGACY_ABILITY_NAMES.length,17);assert.equal(NEW_ABILITY_NAMES.length,116);
+ assert.equal(bonuses,307);assert.deepEqual(LEGACY_ABILITY_NAMES,CURRENT_COMBAT_ABILITIES);assert.equal(LEGACY_ABILITY_NAMES.length,17);assert.equal(NEW_ABILITY_NAMES.length,120);
 });
 
 test('AC1-02 catalog compilation stays lazy on kernel import and never interprets arbitrary names',()=>{
@@ -65,7 +65,7 @@ test('AC1-03 every catalog ability has independent resource totals and exact coo
 });
 
 test('AC1-04 coverage separates catalog, prerequisite, concrete component, and full narrative semantics',()=>{
- const c=implementationCoverage();assert.deepEqual(c.counts,{abilities:632,items:311,legacyAbilityComponents:17,newAbilityComponents:116,unsupportedAbilityEffects:499,itemBonusEntries:307,legacyConsumables:3});
+ const c=implementationCoverage();assert.deepEqual(c.counts,{abilities:632,items:311,legacyAbilityComponents:17,newAbilityComponents:120,unsupportedAbilityEffects:495,itemBonusEntries:307,legacyConsumables:3});
  assert.equal(c.abilities.filter(a=>a.fullSourceEffect).length,0);assert.equal(c.items.filter(a=>a.fullSourceEffect).length,0);
  assert.equal(c.abilities.find(a=>a.name==='Architecture - Fortress Doctrine').effectRoute,'unsupported');
  assert.equal(ITEM_CATALOG['Beast Healing Pill'].legacyConsumable,false);assert.equal(ITEM_CATALOG['Meditation Cushion'].legacyConsumable,false);
@@ -81,7 +81,7 @@ test('AC1-05 explicit opt-in is one-time and grants no resources, skills, or inv
  deny(s,command('ABILITY_EXECUTE',{name:'Bruise-Fading Breath'}),'ABILITY_EFFECTS_NOT_ENABLED');
 });
 
-test('AC1-06 each of 116 curated names has an executable state component and pays source costs',async()=>{
+test('AC1-06 each of 120 curated names has an executable state component and pays source costs',async()=>{
  for(const name of NEW_ABILITY_NAMES){
   const s=await enabled(),p=payload(name),a=source.abilities[name],e=ABILITY_EFFECTS[name];
   if(a.requirements.some(q=>q.type==='resource'&&q.variable==='Willpower'))s.rpgProgression={willpower:100,earnedTraits:{}};
@@ -167,7 +167,7 @@ test('AC1-14 forged ledger state is rejected; death removes every temporary comp
 
 test('AC1-15 UI options and coverage views remain pure and disclose omitted semantics',async()=>{
  const s=await enabled(),before=canonical(s),opts=abilityEffectOptions(s),view=abilityEffectsView(s);
- assert.equal(opts.length,116);assert.equal(view.enabled,true);assert.equal(view.uses,0);assert.ok(opts.every(x=>x.scope&&x.limits.length));assert.equal(canonical(s),before);
+ assert.equal(opts.length,120);assert.equal(view.enabled,true);assert.equal(view.uses,0);assert.ok(opts.every(x=>x.scope&&x.limits.length));assert.equal(canonical(s),before);
  const learned=clone(s);learned.sourceSystems.learnedAbilities=['Bruise-Fading Breath'];assert.deepEqual(abilityEffectOptions(learned).map(x=>x.name),['Bruise-Fading Breath']);
 });
 
@@ -753,6 +753,96 @@ test('AC1-103 Spear Art - Meteor Fall resolves one local thrown Qi strike',async
  assert.ok(cast.state.actors.npc_001.hp<s.actors.npc_001.hp);
  assert.equal(cast.state.actors.pc_001.qi,s.actors.pc_001.qi-50);
  assert.match(cast.summary,/qi HP damage/);
+});
+
+test('AC1-104 Staff Art - Heaven Pillar Strike resolves one local Qi thrust',async()=>{
+ const name='Staff Art - Heaven Pillar Strike',sourceAbility=source.abilities[name],effect=ABILITY_EFFECTS[name];
+ assert.ok(effect,name);
+ assert.deepEqual(sourceAbility.requirements,[{type:'skill',amount:15,variable:'Staff Art'},{type:'attribute',amount:12,variable:'body'},{type:'resource',amount:40,variable:'Qi'}]);
+ assert.equal(ABILITY_CATALOG[name].bonus,12);assert.equal(ABILITY_CATALOG[name].cooldown,6);
+ assert.equal(ABILITY_CATALOG[name].effectRoute,'ability-components-v1');
+ assert.equal(effect.kind,'strike');assert.equal(effect.target,'enemy');assert.equal(effect.bonus,sourceAbility.bonus);
+ assert.equal(effect.damageType,'qi');assert.equal(effect.masterySkill,'Staff Art');
+ assert.match(effect.scope,/One local target: one vertical Qi staff thrust/);
+ assert.ok(effect.limits.includes('No sky-reaching projection or layered-defense penetration is modeled'));
+
+ const s=await enabled(),payload={name,targetId:'npc_001'},noStaff=clone(s);
+ noStaff.sourceSystems.selectedSkills=noStaff.sourceSystems.selectedSkills.filter(skill=>skill!=='Staff Art');
+ deny(noStaff,command('ABILITY_EXECUTE',payload),'ABILITY_REQUIREMENT_UNMET');
+ const lowBody=clone(s);lowBody.sourceSystems.attributeAllocation.body=11;
+ deny(lowBody,command('ABILITY_EXECUTE',payload),'ABILITY_REQUIREMENT_UNMET');
+ const poorQi=clone(s);poorQi.actors.pc_001.qi=39;deny(poorQi,command('ABILITY_EXECUTE',payload),'ABILITY_REQUIREMENT_UNMET');
+ const cast=act(s,'ABILITY_EXECUTE',payload,20);
+ assert.ok(cast.state.actors.npc_001.hp<s.actors.npc_001.hp);
+ assert.equal(cast.state.actors.pc_001.qi,s.actors.pc_001.qi-40);
+ assert.match(cast.summary,/qi HP damage/);
+});
+
+test('AC1-105 Storm Spear - Lightning Lance resolves one local lightning hit',async()=>{
+ const name='Storm Spear - Lightning Lance',sourceAbility=source.abilities[name],effect=ABILITY_EFFECTS[name];
+ assert.ok(effect,name);
+ assert.deepEqual(sourceAbility.requirements,[{type:'skill',amount:10,variable:'Spear Art'},{type:'resource',amount:30,variable:'Qi'}]);
+ assert.equal(ABILITY_CATALOG[name].bonus,10);assert.equal(ABILITY_CATALOG[name].cooldown,5);
+ assert.equal(ABILITY_CATALOG[name].effectRoute,'ability-components-v1');
+ assert.equal(effect.kind,'strike');assert.equal(effect.target,'enemy');assert.equal(effect.bonus,sourceAbility.bonus);
+ assert.equal(effect.damageType,'lightning');assert.equal(effect.masterySkill,'Spear Art');
+ assert.match(effect.scope,/One local target: one lightning-conduit spear hit/);
+ assert.ok(effect.limits.includes('No area thunderclap, deafening, disorientation, or residual lightning arcs are modeled'));
+
+ const s=await enabled(),payload={name,targetId:'npc_001'},noSpear=clone(s);
+ noSpear.sourceSystems.selectedSkills=noSpear.sourceSystems.selectedSkills.filter(skill=>skill!=='Spear Art');
+ deny(noSpear,command('ABILITY_EXECUTE',payload),'ABILITY_REQUIREMENT_UNMET');
+ const poorQi=clone(s);poorQi.actors.pc_001.qi=29;deny(poorQi,command('ABILITY_EXECUTE',payload),'ABILITY_REQUIREMENT_UNMET');
+ const cast=act(s,'ABILITY_EXECUTE',payload,20);
+ assert.ok(cast.state.actors.npc_001.hp<s.actors.npc_001.hp);
+ assert.equal(cast.state.actors.pc_001.qi,s.actors.pc_001.qi-30);
+ assert.match(cast.summary,/lightning HP damage/);
+});
+
+test('AC1-106 Sword Art - Heaven Splitting Strike retains one local Qi cut',async()=>{
+ const name='Sword Art - Heaven Splitting Strike',sourceAbility=source.abilities[name],effect=ABILITY_EFFECTS[name];
+ assert.ok(effect,name);
+ assert.deepEqual(sourceAbility.requirements,[{type:'skill',amount:20,variable:'Sword Art'},{type:'attribute',amount:12,variable:'body'},{type:'resource',amount:60,variable:'Qi'}]);
+ assert.equal(ABILITY_CATALOG[name].bonus,15);assert.equal(ABILITY_CATALOG[name].cooldown,8);
+ assert.equal(ABILITY_CATALOG[name].effectRoute,'ability-components-v1');
+ assert.equal(effect.kind,'strike');assert.equal(effect.target,'enemy');assert.equal(effect.bonus,sourceAbility.bonus);
+ assert.equal(effect.damageType,'qi');assert.equal(effect.masterySkill,'Sword Art');
+ assert.match(effect.scope,/One local target: one overhead sword-intent Qi strike/);
+ assert.ok(effect.limits.includes('No sky-splitting pillar or cultivation-dependent meridian recoil is modeled'));
+
+ const s=await enabled(),payload={name,targetId:'npc_001'},noSword=clone(s);
+ noSword.sourceSystems.selectedSkills=noSword.sourceSystems.selectedSkills.filter(skill=>skill!=='Sword Art');
+ deny(noSword,command('ABILITY_EXECUTE',payload),'ABILITY_REQUIREMENT_UNMET');
+ const lowBody=clone(s);lowBody.sourceSystems.attributeAllocation.body=11;
+ deny(lowBody,command('ABILITY_EXECUTE',payload),'ABILITY_REQUIREMENT_UNMET');
+ const poorQi=clone(s);poorQi.actors.pc_001.qi=59;deny(poorQi,command('ABILITY_EXECUTE',payload),'ABILITY_REQUIREMENT_UNMET');
+ const cast=act(s,'ABILITY_EXECUTE',payload,20);
+ assert.ok(cast.state.actors.npc_001.hp<s.actors.npc_001.hp);
+ assert.equal(cast.state.actors.pc_001.qi,s.actors.pc_001.qi-60);
+ assert.match(cast.summary,/qi HP damage/);
+});
+
+test('AC1-107 Sword Flash Step resolves a bounded local physical slash',async()=>{
+ const name='Sword Flash Step',sourceAbility=source.abilities[name],effect=ABILITY_EFFECTS[name];
+ assert.ok(effect,name);
+ assert.deepEqual(sourceAbility.requirements,[{type:'skill',amount:8,variable:'Sword Art'},{type:'attribute',amount:10,variable:'agility'},{type:'resource',amount:15,variable:'Qi'}]);
+ assert.equal(ABILITY_CATALOG[name].bonus,6);assert.equal(ABILITY_CATALOG[name].cooldown,3);
+ assert.equal(ABILITY_CATALOG[name].effectRoute,'ability-components-v1');
+ assert.equal(effect.kind,'strike');assert.equal(effect.target,'enemy');assert.equal(effect.bonus,sourceAbility.bonus);
+ assert.equal(effect.damageType,'physical');assert.equal(effect.masterySkill,'Sword Art');
+ assert.match(effect.scope,/One local target: one fast physical sword slash/);
+ assert.ok(effect.limits.includes('No dash movement or initiative/first-strike advantage is modeled'));
+
+ const s=await enabled(),payload={name,targetId:'npc_001'},noSword=clone(s);
+ noSword.sourceSystems.selectedSkills=noSword.sourceSystems.selectedSkills.filter(skill=>skill!=='Sword Art');
+ deny(noSword,command('ABILITY_EXECUTE',payload),'ABILITY_REQUIREMENT_UNMET');
+ const lowAgility=clone(s);lowAgility.sourceSystems.attributeAllocation.agility=9;
+ deny(lowAgility,command('ABILITY_EXECUTE',payload),'ABILITY_REQUIREMENT_UNMET');
+ const poorQi=clone(s);poorQi.actors.pc_001.qi=14;deny(poorQi,command('ABILITY_EXECUTE',payload),'ABILITY_REQUIREMENT_UNMET');
+ const cast=act(s,'ABILITY_EXECUTE',payload,20);
+ assert.ok(cast.state.actors.npc_001.hp<s.actors.npc_001.hp);
+ assert.equal(cast.state.actors.pc_001.qi,s.actors.pc_001.qi-15);
+ assert.match(cast.summary,/physical HP damage/);
 });
 
 test('AC1-25 Meteor Hammer Crash is a local overhead strike with explicit omissions',async()=>{
