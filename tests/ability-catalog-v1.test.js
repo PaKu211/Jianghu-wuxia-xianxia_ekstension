@@ -40,7 +40,7 @@ test('AC1-01 all 632 requirements and 311 item bonus records match independent r
   const compiled=ABILITY_CATALOG[name];assert.equal(compiled.bonus,a.bonus,name);assert.equal(compiled.cooldown,a.cooldown,name);assert.deepEqual(compiled.requirements,a.requirements,name);assert.ok(Object.isFrozen(compiled));assert.ok(Object.isFrozen(compiled.requirements));
  }
  let bonuses=0;for(const [name,x] of Object.entries(source.itemTypes)){assert.deepEqual(ITEM_CATALOG[name].bonuses,x.bonuses,name);bonuses+=x.bonuses.length;assert.ok(Object.isFrozen(ITEM_CATALOG[name].bonuses));}
- assert.equal(bonuses,307);assert.deepEqual(LEGACY_ABILITY_NAMES,CURRENT_COMBAT_ABILITIES);assert.equal(LEGACY_ABILITY_NAMES.length,17);assert.equal(NEW_ABILITY_NAMES.length,108);
+ assert.equal(bonuses,307);assert.deepEqual(LEGACY_ABILITY_NAMES,CURRENT_COMBAT_ABILITIES);assert.equal(LEGACY_ABILITY_NAMES.length,17);assert.equal(NEW_ABILITY_NAMES.length,110);
 });
 
 test('AC1-02 catalog compilation stays lazy on kernel import and never interprets arbitrary names',()=>{
@@ -65,7 +65,7 @@ test('AC1-03 every catalog ability has independent resource totals and exact coo
 });
 
 test('AC1-04 coverage separates catalog, prerequisite, concrete component, and full narrative semantics',()=>{
- const c=implementationCoverage();assert.deepEqual(c.counts,{abilities:632,items:311,legacyAbilityComponents:17,newAbilityComponents:108,unsupportedAbilityEffects:507,itemBonusEntries:307,legacyConsumables:3});
+ const c=implementationCoverage();assert.deepEqual(c.counts,{abilities:632,items:311,legacyAbilityComponents:17,newAbilityComponents:110,unsupportedAbilityEffects:505,itemBonusEntries:307,legacyConsumables:3});
  assert.equal(c.abilities.filter(a=>a.fullSourceEffect).length,0);assert.equal(c.items.filter(a=>a.fullSourceEffect).length,0);
  assert.equal(c.abilities.find(a=>a.name==='Architecture - Fortress Doctrine').effectRoute,'unsupported');
  assert.equal(ITEM_CATALOG['Beast Healing Pill'].legacyConsumable,false);assert.equal(ITEM_CATALOG['Meditation Cushion'].legacyConsumable,false);
@@ -81,7 +81,7 @@ test('AC1-05 explicit opt-in is one-time and grants no resources, skills, or inv
  deny(s,command('ABILITY_EXECUTE',{name:'Bruise-Fading Breath'}),'ABILITY_EFFECTS_NOT_ENABLED');
 });
 
-test('AC1-06 each of 108 curated names has an executable state component and pays source costs',async()=>{
+test('AC1-06 each of 110 curated names has an executable state component and pays source costs',async()=>{
  for(const name of NEW_ABILITY_NAMES){
   const s=await enabled(),p=payload(name),a=source.abilities[name],e=ABILITY_EFFECTS[name];
   if(a.requirements.some(q=>q.type==='resource'&&q.variable==='Willpower'))s.rpgProgression={willpower:100,earnedTraits:{}};
@@ -167,7 +167,7 @@ test('AC1-14 forged ledger state is rejected; death removes every temporary comp
 
 test('AC1-15 UI options and coverage views remain pure and disclose omitted semantics',async()=>{
  const s=await enabled(),before=canonical(s),opts=abilityEffectOptions(s),view=abilityEffectsView(s);
- assert.equal(opts.length,108);assert.equal(view.enabled,true);assert.equal(view.uses,0);assert.ok(opts.every(x=>x.scope&&x.limits.length));assert.equal(canonical(s),before);
+ assert.equal(opts.length,110);assert.equal(view.enabled,true);assert.equal(view.uses,0);assert.ok(opts.every(x=>x.scope&&x.limits.length));assert.equal(canonical(s),before);
  const learned=clone(s);learned.sourceSystems.learnedAbilities=['Bruise-Fading Breath'];assert.deepEqual(abilityEffectOptions(learned).map(x=>x.name),['Bruise-Fading Breath']);
 });
 
@@ -558,6 +558,64 @@ test('AC1-94 Lightning Dao - Thunder Emperor\'s Decree resolves a bounded local 
  assert.ok(cast.state.actors.npc_001.hp<s.actors.npc_001.hp);
  assert.equal(cast.state.actors.pc_001.qi,s.actors.pc_001.qi-55);
  assert.match(cast.summary,/lightning HP damage/);
+});
+
+test('AC1-95 Moon Dagger - Crescent Shadow Slash retains one local Qi strike',async()=>{
+ const name='Moon Dagger - Crescent Shadow Slash',sourceAbility=source.abilities[name],effect=ABILITY_EFFECTS[name];
+ assert.ok(effect,name);
+ assert.deepEqual(sourceAbility.requirements,[{type:'skill',amount:12,variable:'Dagger Art'},{type:'resource',amount:30,variable:'Qi'}]);
+ assert.equal(ABILITY_CATALOG[name].bonus,12);assert.equal(ABILITY_CATALOG[name].cooldown,5);
+ assert.equal(ABILITY_CATALOG[name].effectRoute,'ability-components-v1');
+ assert.equal(effect.kind,'strike');assert.equal(effect.target,'enemy');assert.equal(effect.bonus,sourceAbility.bonus);
+ assert.equal(effect.damageType,'qi');assert.equal(effect.masterySkill,'Dagger Art');
+ assert.match(effect.scope,/One local target: one moonlit Qi dagger strike resolves as a normal hit/);
+ assert.ok(effect.limits.includes('No separate physical dagger hit or secondary-angle attack is modeled'));
+ assert.ok(effect.limits.includes('No invisibility, moonlight scaling, or darkness penalty is modeled'));
+
+ const s=await enabled(),payload={name,targetId:'npc_001'},noDagger=clone(s);
+ noDagger.sourceSystems.selectedSkills=noDagger.sourceSystems.selectedSkills.filter(skill=>skill!=='Dagger Art');
+ deny(noDagger,command('ABILITY_EXECUTE',payload),'ABILITY_REQUIREMENT_UNMET');
+ const poorQi=clone(s);poorQi.actors.pc_001.qi=29;deny(poorQi,command('ABILITY_EXECUTE',payload),'ABILITY_REQUIREMENT_UNMET');
+ const cast=act(s,'ABILITY_EXECUTE',payload,20);
+ assert.ok(cast.state.actors.npc_001.hp<s.actors.npc_001.hp);
+ assert.equal(cast.state.actors.pc_001.qi,s.actors.pc_001.qi-30);
+ assert.match(cast.summary,/qi HP damage/);
+});
+
+test('AC1-96 Mountain Root Stance blocks movement through its bounded rooted window',async()=>{
+ const name='Mountain Root Stance',sourceAbility=source.abilities[name],effect=ABILITY_EFFECTS[name];
+ assert.ok(effect,name);
+ assert.deepEqual(sourceAbility.requirements,[{type:'skill',amount:12,variable:'Earth Qi Cultivation'},{type:'attribute',amount:12,variable:'endurance'},{type:'resource',amount:25,variable:'Qi'}]);
+ assert.equal(ABILITY_CATALOG[name].bonus,10);assert.equal(ABILITY_CATALOG[name].cooldown,5);
+ assert.equal(ABILITY_CATALOG[name].effectRoute,'ability-components-v1');
+ assert.equal(effect.kind,'resistance');assert.equal(effect.target,'self');assert.equal(effect.rooted,true);
+ assert.equal(effect.amount,0);assert.equal(effect.duration,5);
+ assert.match(effect.scope,/Self only: roots the stance and blocks movement for 5 ticks/);
+ assert.ok(effect.limits.includes('No forced displacement or knockdown prevention is modeled'));
+
+ const s=await enabled(),noEarth=clone(s);
+ noEarth.sourceSystems.selectedSkills=noEarth.sourceSystems.selectedSkills.filter(skill=>skill!=='Earth Qi Cultivation');
+ deny(noEarth,command('ABILITY_EXECUTE',{name}),'ABILITY_REQUIREMENT_UNMET');
+ const lowEndurance=clone(s);lowEndurance.sourceSystems.attributeAllocation.endurance=11;
+ deny(lowEndurance,command('ABILITY_EXECUTE',{name}),'ABILITY_REQUIREMENT_UNMET');
+ const poorQi=clone(s);poorQi.actors.pc_001.qi=24;deny(poorQi,command('ABILITY_EXECUTE',{name}),'ABILITY_REQUIREMENT_UNMET');
+ const cast=act(s,'ABILITY_EXECUTE',{name});
+ assert.equal(cast.state.actors.pc_001.qi,s.actors.pc_001.qi-25);
+ assert.equal(abilityMovementBlocked(cast.state,'pc_001'),true);
+ const expired=clone(cast.state);expired.logicalTick=cast.state.logicalTick+effect.duration;
+ advanceAbilityEffects(cast.state,expired);
+ assert.equal(abilityMovementBlocked(expired,'pc_001'),false);
+ assert.equal(expired.abilityEffects.active.resistance,undefined);assertAbilityEffects(expired);
+});
+
+test('AC1-97 Overnight Wound Closure stays unsupported without its stillness gate',()=>{
+ const name='Overnight Wound Closure',sourceAbility=source.abilities[name],effect=ABILITY_EFFECTS[name];
+ assert.deepEqual(sourceAbility.requirements,[{type:'skill',amount:48,variable:'Body Tempering'},{type:'attribute',amount:24,variable:'endurance'},{type:'resource',amount:36,variable:'Qi'}]);
+ assert.equal(ABILITY_CATALOG[name].bonus,16);assert.equal(ABILITY_CATALOG[name].cooldown,7);
+ assert.equal(ABILITY_CATALOG[name].effectRoute,'unsupported');
+ assert.equal(effect,undefined);
+ assert.match(sourceAbility.description,/meditation.*by morning/);
+ assert.match(sourceAbility.description,/cannot be used mid fight/);
 });
 
 test('AC1-25 Meteor Hammer Crash is a local overhead strike with explicit omissions',async()=>{
