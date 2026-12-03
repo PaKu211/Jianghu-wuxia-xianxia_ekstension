@@ -190,8 +190,8 @@ This addendum supersedes only the workspace and execution-state snapshot above. 
 
 ### Implemented status and evidence
 
-- Ability catalog coverage: 116 bounded mappings +17 legacy /499 unsupported out of 632 source abilities. These are explicit bounded adaptations, not full source parity.
-- Latest code delivery: bounded Spear Art strikes code `dd7927e`.
+- Ability catalog coverage: 120 bounded mappings +17 legacy /495 unsupported out of 632 source abilities. These are explicit bounded adaptations, not full source parity.
+- Latest code delivery: bounded staff, spear, and sword strikes code `9c61bbb`.
 - Flowing Water Cut source/test commit `d7456b8` and handoff/roadmap commit `641a2da` have been pushed to `origin/multihog-jianghu`. AC1-47 passed 47/47 and the focused RPG/catalog integration set passed 17/17. Full suite, TypeScript, native host, and live-provider gates remain unverified for this slice.
 - Staff Art - Sweeping River source/test commit `42b3fc8` and handoff/roadmap commit `9decbfa` have been pushed to `origin/multihog-jianghu`. AC1-48 passed 48/48 and RPG/catalog integration passed 17/17. The mapping deliberately omits knockdown, forced movement, area sweep, and sustained pressure.
 - Rune of Warding source/test commit `82226a6` and handoff/roadmap commit `f4814da` have been pushed to `origin/multihog-jianghu`. AC1-49 passed 49/49 and RPG/catalog integration passed 17/17. The self-ward adaptation explicitly omits source-surface placement and Qi-only filtering.
@@ -612,7 +612,37 @@ This addendum supersedes only the workspace and execution-state snapshot above. 
 - Spear Art - Dragon God Descends remains unsupported: it homes, pierces barriers, and cannot be dodged, while normal strike resolution retains hit/defense checks.
 - Spear Art - Earthen Ring Strike remains unsupported: no ground-spike radius, area hazard, or perimeter trigger exists.
 - Spear Art - Dragon Lunge, Spear Art - Earthsplitter Thrust, and Spear Art - Meteor Fall code commit `dd7927e` map bounded local Qi strikes. AC1-101–103 were RED before implementation; the focused catalog/repository/RPG command passed **120/120** (103 + 4 + 13). Coverage is 116 new / 499 unsupported. Lunge omits ten-meter travel/line coverage; Earthsplitter omits shockwave, geyser, and terrain fracture; Meteor Fall omits wall penetration, crater, and wide shockwave. Source bonuses, requirements, costs, cooldowns, and Spear Art mastery are retained. Full suite and typecheck were not rerun for this JS-only slice.
-- Spear Art - Phoenix Sweep is the next sorted unmapped candidate to screen.
+- Spear Art - Phoenix Sweep remains unsupported: no 360-degree target set or persistent area fire-ember hazard exists.
+- Spear Art - Skyfall remains unsupported: no open-sky gate, crater terrain effect, or guaranteed-kill route exists.
+- Spear Art - Thousand Stab Barrage remains unsupported: no multi-thrust sequence or lingering internal damage exists.
+- Spear Wall Formation remains unsupported: no three-ally minimum, party membership, group ward, or shared-damage reducer exists.
+- Spirit Anchor remains unsupported: no possession/soul-displacement/consciousness attack channel exists.
+- Spirit Architecture - Circulation Hall Design, Guardian Housing, and The Standing Teacher remain unsupported: no building geometry, construction ledger, resident spirit, or persistent structural effect exists.
+- Spirit Beast Call and Spirit Beast Territory Claim remain unsupported: no summoning/arrival, territory ownership, or group-beast submission/buff state exists.
+- Spirit Bloom remains unsupported: no crop-growth clock, plant barrier, ally-on-soil healing, or variable Qi cost exists.
+- Spirit Brewing - Insight Wine and Tribulation Liquor remain unsupported: no brew item or comprehension/breakthrough resilience effect exists.
+- Spirit Chef's Signature Dish and Spirit Feast remain unsupported: no meal creation, multi-turn preparation, duration buff, group Qi/Vitality recovery, or cultivation-buff channel exists.
+- Spirit Fishing - Deepwater Calling, Patient Line, and The Unhooked Catch remain unsupported: no fishing session, water target, intention/patience, or catch/reward ledger exists.
+- Spirit Grain Blessing and Spirit Grain Restoration remain unsupported: no grain item consumption/growth, temporary buff, or ability-driven Qi restore exists.
+- Spirit Pill Synthesis remains unsupported: no Cauldron/catalyst validation, item creation, or soul-pill effect exists.
+- Spirit Possession, Spirit Probe, and Spirit Sense remain unsupported: no body-control transfer or authoritative life/Qi/emotional perception result exists.
+- Spirit Seed Barrage remains unsupported: no embedded seed, delayed growth, Qi/Vitality drain, or scaling-over-time effect exists.
+- Staff Art - Dragon Tail Sweep remains unsupported: no three-meter area or multi-target wind-blade hit exists.
+- Staff Art - Eight Trigram Array remains unsupported: no independent staff-construct actors or hits exist.
+- Staff Art - Pillar of Heaven remains unsupported: no area pressure field combining movement restraint and Qi silence exists.
+- Staff Art - Yin-Yang Spin remains unsupported: no multi-angle multi-hit sequence exists.
+- Stone-Bearing Endurance remains unsupported: no burden capacity or movement-encumbrance check exists.
+- Staff Art - Heaven Pillar Strike, Storm Spear - Lightning Lance, Sword Art - Heaven Splitting Strike, and Sword Flash Step code commit `9c61bbb` add bounded local attacks. AC1-104–107 were RED before implementation; the focused catalog/repository/RPG command passed **124/124** (107 + 4 + 13). Coverage is 120 new / 495 unsupported. Source bonuses, gates, costs, cooldowns, and mastery are retained; omitted: sky-reaching staff projection/defense penetration; lightning lance's area thunderclap/deafening/disorientation/arcs; Heaven Splitting's sky pillar/conditional meridian recoil; and Sword Flash Step's dash/initiative benefit. Full suite and typecheck were not rerun for these JS-only mappings.
+- Story Made Real, Storytelling Art - Crowd Weaving, and Storytelling Art - The Name Made Larger remain unsupported: no validated arbitrary object creation, audience belief, or canonical face/reputation state exists.
+- Suona War Cry remains unsupported: no ally group, fear immunity, or regional sound field exists.
+- Survival - Divine Qi Avoidance, Survival - Qi Shelter, and Survival - Terrain Reading remain unsupported: no authoritative hazard/perception result or shelter entity exists.
+- Sword Art - Seven Star Descent remains unsupported: no seven-hit sequence or final shockwave exists.
+- Sword Domain of Petals remains unsupported: no area cutting domain, safe-caster membership, or step-triggered ground trap exists.
+- Sword Intent - Realm of One Cut remains unsupported: normal combat keeps hit rolls and realm protection rather than guaranteed pre-awareness death/time dilation.
+- Sword Intent Condensation remains unsupported: no persistent weaponless Qi blade exists.
+- Sword Intent Release remains unsupported: no persistent area blade field or domain trap exists.
+- Talisman Craft - Double-Layer Script remains unsupported: inventory has no unique mutable talisman or hidden trigger script.
+- Sword Intent Condensation is the next sorted unmapped candidate not already screened.
 - Battlefield Dirge remains unsupported: it applies an area debuff to enemy morale/Qi capacity and increases the Qi cost of their techniques, but the effect schema has no morale, hostile Qi-capacity, or technique-cost multiplier state, and an ability cast selects one actor rather than all enemies in range. Qi silence prevents technique use entirely instead of increasing costs. RPG Willpower is player-owned, not a hostile morale channel, so generic silence or Willpower loss would change the source behavior.
 - Axe Art - Thundersplit remains unsupported: its source describes a ground-launched line discharge that stuns targets, while the ability resolver targets one local actor and typed status supports only burn/frost. Movement bind and Qi silence do not reproduce stun; a generic lightning HP strike would replace, not preserve, its core behavior.
 - Alchemy Sovereign Transformation remains unsupported: its temporary living-cauldron/domain converts poison to medicine, incoming attacks to Qi, and wounds to power. The ability ledger has no transformation/domain state, poison channel, attack-to-resource conversion, or ability-driven Qi-refinement loop; generic restore or strike effects would not preserve its core behavior.
