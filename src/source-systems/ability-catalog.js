@@ -163,7 +163,9 @@ const mapped={
   // shortcut: preserve self-healing only; the overnight rest and appetite effects need separate state.
   'Century Root Meditation':effect('restore',{target:'self',amount:22,scope:'Self: immediately restores up to 22 HP',limits:['22 HP is a local cap derived from source bonus; source gives no healing amount','No overnight delay, appetite cost, or anatomical repair is modeled']}),
   // shortcut: preserve direct HP healing; poison recovery, tissue regrowth, and scaling costs are unsupported.
-  'Regeneration Mastery':effect('restore',{target:'self',amount:12,scope:'Self: immediately restores up to 12 HP',limits:['12 HP is a local cap derived from source bonus; source gives no healing amount','No poison recovery, tissue regrowth, or damage-proportional Qi cost is modeled']})
+  'Regeneration Mastery':effect('restore',{target:'self',amount:12,scope:'Self: immediately restores up to 12 HP',limits:['12 HP is a local cap derived from source bonus; source gives no healing amount','No poison recovery, tissue regrowth, or damage-proportional Qi cost is modeled']}),
+  // shortcut: adapt broad defense to one brief resistance window; no dome or reflection is modeled.
+  'Sword Art - Golden Lotus Guard':effect('resistance',{target:'self',duration:1,amount:12,masterySkill:'Sword Art',scope:'Self only: reduces each incoming hit by up to 12 for 1 tick',limits:['12 reduction cap is local and based on source bonus; 1-tick duration is local','No dome, reflection, or energy-scattering mechanic is modeled','No ongoing Qi upkeep beyond the source cast cost is modeled']})
 };
 for(const [name,e] of Object.entries(mapped)){
  const source=REGISTRY.abilities[name];
