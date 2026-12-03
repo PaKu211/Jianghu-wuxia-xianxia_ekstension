@@ -161,7 +161,9 @@ const mapped={
   // shortcut: preserve self-protection as brief resistance; redirection and spin interruption aren't modeled.
   'Staff Art - Spinning Wind Defense':effect('resistance',{target:'self',duration:1,amount:7,masterySkill:'Staff Art',scope:'Self only: reduces each incoming hit by up to 7 for 1 tick',limits:['7 reduction cap is local and based on source bonus; 1-tick duration is local','No force redirection or projectile deflection; all hit damage types receive the same reduction','No rhythm-break or concentration interruption mechanic is modeled']}),
   // shortcut: preserve self-healing only; the overnight rest and appetite effects need separate state.
-  'Century Root Meditation':effect('restore',{target:'self',amount:22,scope:'Self: immediately restores up to 22 HP',limits:['22 HP is a local cap derived from source bonus; source gives no healing amount','No overnight delay, appetite cost, or anatomical repair is modeled']})
+  'Century Root Meditation':effect('restore',{target:'self',amount:22,scope:'Self: immediately restores up to 22 HP',limits:['22 HP is a local cap derived from source bonus; source gives no healing amount','No overnight delay, appetite cost, or anatomical repair is modeled']}),
+  // shortcut: preserve direct HP healing; poison recovery, tissue regrowth, and scaling costs are unsupported.
+  'Regeneration Mastery':effect('restore',{target:'self',amount:12,scope:'Self: immediately restores up to 12 HP',limits:['12 HP is a local cap derived from source bonus; source gives no healing amount','No poison recovery, tissue regrowth, or damage-proportional Qi cost is modeled']})
 };
 for(const [name,e] of Object.entries(mapped)){
  const source=REGISTRY.abilities[name];
