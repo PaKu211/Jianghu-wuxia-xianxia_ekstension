@@ -175,7 +175,9 @@ const mapped={
   // shortcut: retain the wound-sealing portion as capped HP restoration; no pill or Qi refill is created.
   'Emergency Qi Pill Synthesis':effect('restore',{target:'self',amount:7,scope:'Self: immediately restores up to 7 HP',limits:['7 HP is a local cap derived from source bonus; source gives no healing amount','No pill item is created and no Qi is restored']}),
   // shortcut: adapt healing to one patient; sustained aura and heart-demon effects lack runtime state.
-  'Healing Harmony':effect('restore',{target:'living',amount:7,meridian:7,scope:'One living local patient: restores up to 7 HP and 7 meridian',limits:['7 HP and 7 meridian are local caps based on source bonus; source gives no recovery amounts','No sustained aura, nearby group healing, or heart-demon symptom relief is modeled','No faction/ally distinction; any valid living local target is eligible']})
+  'Healing Harmony':effect('restore',{target:'living',amount:7,meridian:7,scope:'One living local patient: restores up to 7 HP and 7 meridian',limits:['7 HP and 7 meridian are local caps based on source bonus; source gives no recovery amounts','No sustained aura, nearby group healing, or heart-demon symptom relief is modeled','No faction/ally distinction; any valid living local target is eligible']}),
+  // shortcut: map the ally's wound-healing portion; Qi transfer and ally-only selection are unsupported.
+  'Qi Pulse Heal':effect('restore',{target:'living',amount:5,scope:'One living local target: restores up to 5 HP',limits:['5 HP is a local cap derived from source bonus; source gives no healing amount','No target Qi restoration is modeled','No faction/ally distinction; any valid living local target is eligible']})
 };
 for(const [name,e] of Object.entries(mapped)){
  const source=REGISTRY.abilities[name];

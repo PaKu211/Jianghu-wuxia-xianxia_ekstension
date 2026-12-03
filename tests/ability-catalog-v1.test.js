@@ -40,7 +40,7 @@ test('AC1-01 all 632 requirements and 311 item bonus records match independent r
   const compiled=ABILITY_CATALOG[name];assert.equal(compiled.bonus,a.bonus,name);assert.equal(compiled.cooldown,a.cooldown,name);assert.deepEqual(compiled.requirements,a.requirements,name);assert.ok(Object.isFrozen(compiled));assert.ok(Object.isFrozen(compiled.requirements));
  }
  let bonuses=0;for(const [name,x] of Object.entries(source.itemTypes)){assert.deepEqual(ITEM_CATALOG[name].bonuses,x.bonuses,name);bonuses+=x.bonuses.length;assert.ok(Object.isFrozen(ITEM_CATALOG[name].bonuses));}
- assert.equal(bonuses,307);assert.deepEqual(LEGACY_ABILITY_NAMES,CURRENT_COMBAT_ABILITIES);assert.equal(LEGACY_ABILITY_NAMES.length,17);assert.equal(NEW_ABILITY_NAMES.length,86);
+ assert.equal(bonuses,307);assert.deepEqual(LEGACY_ABILITY_NAMES,CURRENT_COMBAT_ABILITIES);assert.equal(LEGACY_ABILITY_NAMES.length,17);assert.equal(NEW_ABILITY_NAMES.length,87);
 });
 
 test('AC1-02 catalog compilation stays lazy on kernel import and never interprets arbitrary names',()=>{
@@ -65,7 +65,7 @@ test('AC1-03 every catalog ability has independent resource totals and exact coo
 });
 
 test('AC1-04 coverage separates catalog, prerequisite, concrete component, and full narrative semantics',()=>{
- const c=implementationCoverage();assert.deepEqual(c.counts,{abilities:632,items:311,legacyAbilityComponents:17,newAbilityComponents:86,unsupportedAbilityEffects:529,itemBonusEntries:307,legacyConsumables:3});
+ const c=implementationCoverage();assert.deepEqual(c.counts,{abilities:632,items:311,legacyAbilityComponents:17,newAbilityComponents:87,unsupportedAbilityEffects:528,itemBonusEntries:307,legacyConsumables:3});
  assert.equal(c.abilities.filter(a=>a.fullSourceEffect).length,0);assert.equal(c.items.filter(a=>a.fullSourceEffect).length,0);
  assert.equal(c.abilities.find(a=>a.name==='Architecture - Fortress Doctrine').effectRoute,'unsupported');
  assert.equal(ITEM_CATALOG['Beast Healing Pill'].legacyConsumable,false);assert.equal(ITEM_CATALOG['Meditation Cushion'].legacyConsumable,false);
@@ -81,7 +81,7 @@ test('AC1-05 explicit opt-in is one-time and grants no resources, skills, or inv
  deny(s,command('ABILITY_EXECUTE',{name:'Bruise-Fading Breath'}),'ABILITY_EFFECTS_NOT_ENABLED');
 });
 
-test('AC1-06 each of 86 curated names has an executable state component and pays source costs',async()=>{
+test('AC1-06 each of 87 curated names has an executable state component and pays source costs',async()=>{
  for(const name of NEW_ABILITY_NAMES){
   const s=await enabled(),p=payload(name),a=source.abilities[name],e=ABILITY_EFFECTS[name];
   if(a.requirements.some(q=>q.type==='resource'&&q.variable==='Willpower'))s.rpgProgression={willpower:100,earnedTraits:{}};
@@ -167,7 +167,7 @@ test('AC1-14 forged ledger state is rejected; death removes every temporary comp
 
 test('AC1-15 UI options and coverage views remain pure and disclose omitted semantics',async()=>{
  const s=await enabled(),before=canonical(s),opts=abilityEffectOptions(s),view=abilityEffectsView(s);
- assert.equal(opts.length,86);assert.equal(view.enabled,true);assert.equal(view.uses,0);assert.ok(opts.every(x=>x.scope&&x.limits.length));assert.equal(canonical(s),before);
+ assert.equal(opts.length,87);assert.equal(view.enabled,true);assert.equal(view.uses,0);assert.ok(opts.every(x=>x.scope&&x.limits.length));assert.equal(canonical(s),before);
  const learned=clone(s);learned.sourceSystems.learnedAbilities=['Bruise-Fading Breath'];assert.deepEqual(abilityEffectOptions(learned).map(x=>x.name),['Bruise-Fading Breath']);
 });
 
@@ -1326,5 +1326,33 @@ test('AC1-72 Healing Harmony restores one living target without aura or ally sem
  assert.equal(cappedCast.state.actors.npc_001.hp,capped.actors.npc_001.maxHp);
  assert.equal(cappedCast.state.actors.npc_001.meridianIntegrity,100);
  const full=await enabled();full.actors.npc_001.hp=full.actors.npc_001.maxHp;full.actors.npc_001.meridianIntegrity=100;
+ deny(full,command('ABILITY_EXECUTE',payload),'ABILITY_RESTORE_AT_CAP');
+ });
+
+test('AC1-73 Qi Pulse Heal restores one living target HP without Qi-refill or ally semantics',async()=>{
+ const name='Qi Pulse Heal',sourceAbility=source.abilities[name],effect=ABILITY_EFFECTS[name];
+ assert.equal(sourceAbility.bonus,5);assert.equal(sourceAbility.cooldown,3);
+ assert.deepEqual(sourceAbility.requirements,[{type:'skill',amount:8,variable:'Medical Art'},{type:'skill',amount:6,variable:'Qi Circulation'},{type:'resource',amount:20,variable:'Qi'}]);
+ assert.ok(effect,name);assert.equal(effect.kind,'restore');assert.equal(effect.target,'living');
+ assert.equal(effect.amount,5);assert.equal(effect.meridian,0);
+ assert.equal(effect.scope,'One living local target: restores up to 5 HP');
+ assert.ok(effect.limits.includes('5 HP is a local cap derived from source bonus; source gives no healing amount'));
+ assert.ok(effect.limits.includes('No target Qi restoration is modeled'));
+ assert.ok(effect.limits.includes('No faction/ally distinction; any valid living local target is eligible'));
+ const payload={name,targetId:'npc_001'},s=await enabled(),noMedicine=clone(s);
+ noMedicine.sourceSystems.selectedSkills=noMedicine.sourceSystems.selectedSkills.filter(skill=>skill!=='Medical Art');
+ deny(noMedicine,command('ABILITY_EXECUTE',payload),'ABILITY_REQUIREMENT_UNMET');
+ const noCirculation=clone(s);
+ noCirculation.sourceSystems.selectedSkills=noCirculation.sourceSystems.selectedSkills.filter(skill=>skill!=='Qi Circulation');
+ deny(noCirculation,command('ABILITY_EXECUTE',payload),'ABILITY_REQUIREMENT_UNMET');
+ const poor=clone(s);poor.actors.pc_001.qi=19;deny(poor,command('ABILITY_EXECUTE',payload),'ABILITY_REQUIREMENT_UNMET');
+ s.actors.npc_001.hp=21;const targetQi=s.actors.npc_001.qi;
+ const cast=act(s,'ABILITY_EXECUTE',payload);
+ assert.equal(cast.gate.costs.Qi,20);assert.equal(cast.state.actors.pc_001.qi,s.actors.pc_001.qi-20);
+ assert.equal(cast.state.actors.npc_001.hp,26);assert.equal(cast.state.actors.npc_001.qi,targetQi);
+ assert.equal(cast.state.logicalTick,s.logicalTick+1);assert.equal(cast.state.sourceSystems.lastUsed[name],cast.state.logicalTick);
+ const capped=await enabled();capped.actors.npc_001.hp=capped.actors.npc_001.maxHp-3;
+ assert.equal(act(capped,'ABILITY_EXECUTE',payload).state.actors.npc_001.hp,capped.actors.npc_001.maxHp);
+ const full=await enabled();full.actors.npc_001.hp=full.actors.npc_001.maxHp;
  deny(full,command('ABILITY_EXECUTE',payload),'ABILITY_RESTORE_AT_CAP');
  });
