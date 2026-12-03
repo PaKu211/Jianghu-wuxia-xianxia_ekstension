@@ -10,7 +10,10 @@ import {getCharacterStart} from '../src/source-systems/character-starts.js';
 import {routeWithinLocation} from '../src/world/geography.js';
 import {npcPositionAt} from '../src/world/npc-autonomy.js';
 import {EXPLORATION_LOCATIONS,planExpedition} from '../src/world/exploration.js';
+import {WORLD_EXPEDITION_LOCATIONS,planWorldExpedition} from '../src/world/world-exploration.js';
+import {AREA_PATHS} from '../src/world/area-rules.js';
 import {JOURNEY_QUESTS,JOURNEY_QUEST_KINDS,previewJourneyQuest,applyJourneyQuest,assertJourneyQuests,journeyQuestView} from '../src/world/journey-quests.js';
+import {RPG_SECLUSION_AREAS} from '../src/source-systems/rpg-progression.js';
 
 const attributes={body:13,agility:13,endurance:13,spirit:13,comprehension:13,presence:11};
 const cmd=(s,kind,payload={},over={})=>({campaignId:s.campaignId,branchId:s.branchId,commandId:`journey_${s.revision}_${kind}`,actorId:'pc_001',origin:'manual-ui',expectedRevision:s.revision,kind,payload,...over});
@@ -31,15 +34,16 @@ async function atNPC(f,name){
  throw Error('NPC routine fixture could not converge');
 }
 async function travelTo(f,to){const route=planExpedition(f.state.actors.pc_001.locationId,to);assert.ok(route);for(const toLocation of route.path.slice(1)){await moveTo(f,EXPLORATION_LOCATIONS[f.state.actors.pc_001.locationId].entryArea);await f.run('EXPEDITION_TRAVEL',{toLocation});}}
+async function travelWorldTo(f,to){const route=planWorldExpedition(f.state.actors.pc_001.locationId,to);assert.ok(route);for(const toLocation of route.path.slice(1)){const entry=WORLD_EXPEDITION_LOCATIONS[f.state.actors.pc_001.locationId].entryArea;if(entry)await moveTo(f,entry);await f.run('WORLD_EXPEDITION_TRAVEL',{toLocation});}}
 async function deny(s,kind,payload,code,over={}){const before=canonical(s),r=await apply(s,cmd(s,kind,payload,over));assert.equal(r.ok,false);assert.equal(r.code,code);assert.equal(canonical(s),before);assert.equal(canonical(r.nextState),before);assert.deepEqual(r.events,[]);}
 const row=(f,id)=>journeyQuestView(f.state).find(x=>x.id===id);
 async function enable(f){await f.run('JOURNEY_QUESTS_ENABLE');await f.run('EXPEDITION_ENABLE');}
 async function file(f,id){const before=f.state;await f.run('JOURNEY_QUEST_CLAIM',{questId:id});assert.deepEqual(f.state.wallets,before.wallets);assert.deepEqual(f.state.sourceSystems,before.sourceSystems);assert.equal(row(f,id).phase,'FILED');assertState(f.state);}
 async function winningId(state,wanted){for(let i=0;i<200;i++){const commandId=`journey_roll_${state.revision}_${i}`,r=await roll({seed:state.seed,branchId:state.branchId,commandId});if((r.face>=11)===wanted)return commandId;}throw Error('No bounded roll fixture');}
 
-test('JQ-01 chapter mappings exist in source and distinguish six preparations from two verified outcomes',async()=>{
+test('JQ-01 chapter mappings exist in source and distinguish six preparations from three verified outcomes',async()=>{
  const source=JSON.parse(await readFile(new URL('../worldpack/New World.json',import.meta.url),'utf8'));
- assert.equal(Object.keys(JOURNEY_QUESTS).length,8);assert.equal(Object.values(JOURNEY_QUESTS).filter(q=>q.scope==='preparation').length,6);
+ assert.equal(Object.keys(JOURNEY_QUESTS).length,9);assert.equal(Object.values(JOURNEY_QUESTS).filter(q=>q.scope==='preparation').length,6);
  for(const def of Object.values(JOURNEY_QUESTS)){
   assert.ok(source.quests[def.sourceQuest]);assert.ok(Object.isFrozen(def));assert.ok(Object.isFrozen(def.objectives));assert.equal(def.reward,undefined);
   for(const objective of def.objectives){assert.ok(Object.isFrozen(objective));if(objective.type==='contact')assert.ok(source.npcs[objective.name]);if(objective.type==='training')assert.ok(source.skills[objective.name]);if(objective.type==='survey')assert.ok(source.locations[objective.location].areas[objective.area]);}
@@ -127,4 +131,32 @@ test('JQ-10 repository receipts survive both save formats and a pre-acceptance f
  for(const format of ['v1','v2']){const target=new CampaignRepository(new MemoryStorage());assert.equal((await target.importBundle(await repo.exportBundle('branch-main',{format}))).stateHash,head.stateHash);assert.equal(journeyQuestView((await target.read()).state).find(x=>x.id==='brewing-preparation').phase,'FILED');}
  const fork=await repo.fork({fromRevision:forkAt,newBranchId:'before-brewing'});assert.equal(fork.state.journeyQuests.records['brewing-preparation'],undefined);
  assert.equal(JOURNEY_QUEST_KINDS.length,3);
+});
+
+test('JQ-11 The Secluded Path completes only after depth-three survival and emergence in a mapped cave',async()=>{
+ const source=JSON.parse(await readFile(new URL('../worldpack/New World.json',import.meta.url),'utf8')).quests['The Secluded Path'];
+ const def=JOURNEY_QUESTS['secluded-path'];
+ assert.ok(def);assert.equal(def.sourceQuest,source.name);assert.deepEqual(def.objectives.map(o=>o.id),Object.keys(source.objectives));
+ assert.equal(source.completionCondition.type,'story');
+ assert.match(source.completionCondition.query,/Meditation Depth 3 or higher.*successfully emerged/i);
+ assert.equal(def.location,'Cloud Recess Tavern');assert.equal(def.objectives[0].type,'seclusion-entry');assert.equal(def.objectives[1].type,'seclusion');assert.equal(def.objectives[1].minimumDepth,3);
+ for(const [location,area] of Object.entries(RPG_SECLUSION_AREAS))assert.ok(Object.hasOwn(AREA_PATHS[location]??{},area),`${location}/${area}`);
+ const repo=new CampaignRepository(new MemoryStorage()),f=await setup({repo,story:'Hearth and Home',skills:['Meditation']});await f.run('JOURNEY_QUESTS_ENABLE');await f.run('WORLD_EXPEDITION_ENABLE');
+ await deny(f.state,'JOURNEY_QUEST_ACCEPT',{questId:'secluded-path'},'JOURNEY_QUEST_LOCATION_REQUIRED');
+ await travelWorldTo(f,'Cloud Recess Tavern');await f.run('RPG_ENABLE');await f.run('JOURNEY_QUEST_ACCEPT',{questId:'secluded-path'});
+ for(let i=0;i<3;i++)await f.run('SOURCE_TRAIN_SKILL',{name:'Meditation'});
+ await travelWorldTo(f,'Stillwind Seclusion Cave');await moveTo(f,'meditation-chamber');
+ await f.run('SECLUSION_ENTER');assert.equal(row(f,'secluded-path').objectives[0].completed,1);assert.equal(row(f,'secluded-path').objectives[1].completed,0);
+ await f.run('SECLUSION_ADVANCE');await f.run('SECLUSION_EMERGE');
+ assert.equal(f.state.rpgProgression.lastSeclusion.depth,2);assert.equal(row(f,'secluded-path').phase,'ACTIVE');
+ await f.run('SECLUSION_ENTER');await f.run('SECLUSION_ADVANCE');await f.run('SECLUSION_ADVANCE');
+ assert.equal(f.state.rpgProgression.meditationDepth,3);await f.run('SECLUSION_EMERGE');
+ assert.equal(f.state.rpgProgression.lastSeclusion.result,'emerged');
+ assert.equal(row(f,'secluded-path').phase,'READY_TO_FILE');assert.equal(row(f,'secluded-path').authoredStoryComplete,true);
+ const forged=clone(f.state);forged.journeyQuests.records['secluded-path'].evidence[1].depth=2;assert.throws(()=>assertJourneyQuests(forged),/JOURNEY_QUEST_STATE_INVALID/);
+ const side=await repo.fork({fromRevision:f.state.revision,newBranchId:'secluded-ready'});await file(f,'secluded-path');
+ assert.equal(journeyQuestView((await repo.read('secluded-ready')).state).find(q=>q.id==='secluded-path').phase,'READY_TO_FILE');
+ const head=await repo.read();assert.equal((await repo.verifyReplay()).stateHash,head.stateHash);
+ for(const format of ['v1','v2']){const target=new CampaignRepository(new MemoryStorage());assert.equal((await target.importBundle(await repo.exportBundle('branch-main',{format}))).stateHash,head.stateHash);assert.equal(journeyQuestView((await target.read()).state).find(q=>q.id==='secluded-path').phase,'FILED');}
+ assert.deepEqual(await replay(f.genesis,f.events),f.state);assert.ok(side.state.journeyQuests.records['secluded-path']);
 });

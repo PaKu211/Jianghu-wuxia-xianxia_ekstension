@@ -110,7 +110,7 @@ with sync_playwright() as p:
             action(page, name)
         state = read(page)
         assert all(name in state for name in ['rpgProgression', 'skillCurriculum', 'abilityEffects', 'journeyQuests', 'exploration'])
-        assert page.locator('[data-journey-chapter]').count() == 8
+        assert page.locator('[data-journey-chapter]').count() == 9
         assert 'Preparation chapter; the authored story stays unresolved.' in page.locator('[data-journey-chapter=brewing-preparation]').inner_text()
         assert page.locator('[data-rpg-action=enable-higher]').is_disabled()
         assert 'Dao Seeking Peak' in page.locator('[data-rpg-part=higher-note]').inner_text()
@@ -189,6 +189,27 @@ with sync_playwright() as p:
         assert 'Crossing is not supported' in page.locator('[data-rpg-part=world-admission]').inner_text()
         simple_destination = 'Cloud Recess Tavern'
         world_travel(page, simple_destination)
+        action(page, 'quest-secluded-path-step')
+        for _ in range(60):
+            card = page.locator('[data-journey-chapter=secluded-path]')
+            if 'ready to file' in card.inner_text():
+                break
+            action(page, 'quest-secluded-path-next')
+        else:
+            raise AssertionError('The Secluded Path chapter did not complete through the player UI')
+        state = read(page)
+        receipt = state['journeyQuests']['records']['secluded-path']
+        evidence = {row['objectiveId']: row for row in receipt['evidence']}
+        assert evidence['find_a_cave']['kind'] == 'SECLUSION_ENTER'
+        assert evidence['walk_the_dao_steps']['kind'] == 'SECLUSION_EMERGE'
+        assert evidence['walk_the_dao_steps']['depth'] >= 3
+        assert evidence['walk_the_dao_steps']['result'] == 'emerged'
+        before_claim = state
+        action(page, 'quest-secluded-path-step')
+        state = read(page)
+        assert state['wallets'] == before_claim['wallets']
+        assert state['sourceSystems']['inventory'] == before_claim['sourceSystems']['inventory']
+        assert 'filed' in card.inner_text()
         assert 'areaId' not in read(page)['actors']['pc_001']
         assert page.locator('[data-rpg-select=world-area]').input_value() == ''
         action(page, 'world-survey')

@@ -267,6 +267,22 @@ export function mountRpgAdventure(root,ui){
    return {action:{kind:objective.type==='gather'?'HERB_GATHER':'PILL_CRAFT',payload:{}},label:objective.type==='gather'?'Gather herbs · 5 Qi · 4 ticks':'Refine practice pill · 10 Qi · 8 ticks',note:nav.text};
   }
   if(objective.type==='foundation')return {action:{kind:'BREAKTHROUGH',payload:{}},label:'Attempt Foundation breakthrough · 1 tick',note:'Prepare Qi, meridians, cultivation progress and the required spirit pill in RPG actions. The result is not guaranteed.'};
+  if(objective.type==='seclusion-entry'||objective.type==='seclusion'){
+   if(!s.rpgProgression)return {action:{kind:'RPG_ENABLE',payload:{}},label:'Enable RPG seclusion',note:'Secluded Path is proven only by the existing RPG emergence receipt.'};
+   const depth=objective.minimumDepth??1,session=s.rpgProgression.seclusion;
+   if(session)return s.rpgProgression.meditationDepth<depth
+    ?{action:{kind:'SECLUSION_ADVANCE',payload:{}},label:`Advance meditation depth · ${s.rpgProgression.meditationDepth} → ${s.rpgProgression.meditationDepth+1}`,note:`Reach depth ${depth}; a faltering attempt does not count.`}
+    :{action:{kind:'SECLUSION_EMERGE',payload:{}},label:'Emerge alive from the cave · 1 tick',note:`The source outcome requires a successful emergence at depth ${depth} or higher.`};
+   const cave=objective.locationId&&Object.hasOwn(RPG_SECLUSION_AREAS,objective.locationId)
+    ?[objective.locationId,RPG_SECLUSION_AREAS[objective.locationId]]
+    :Object.entries(RPG_SECLUSION_AREAS).find(([location])=>!!EXPLORATION_LOCATIONS[location]);
+   if(!cave)return {action:null,label:'',note:'No mapped seclusion cave is reachable through the current expedition map.'};
+   if(!s.worldExploration&&!planExpedition(s.actors.pc_001.locationId,cave[0])&&planWorldExpedition(s.actors.pc_001.locationId,cave[0]))
+    return {action:{kind:'WORLD_EXPEDITION_ENABLE',payload:{}},label:'Enable the mapped world route',note:'The local expedition graph has no route to this cave; the existing public world map does.'};
+   const nav=nextRpgTravelStep(s,cave[0],cave[1]);if(nav.action)return {action:nav.action,label:nav.label,note:nav.text};
+   if(s.actors.pc_001.locationId!==cave[0]||s.actors.pc_001.areaId!==cave[1])return {action:null,label:'',note:nav.text};
+   return {action:{kind:'SECLUSION_ENTER',payload:{}},label:'Enter secluded meditation · 1 tick',note:`Begin in ${cave[0]} / ${cave[1]}; the chapter accepts any mapped cave.`};
+  }
   return {action:null,label:'',note:'Continue the teacher, study and sparring steps in Your adventure, then return here to file the chapter.'};
  }
  function render(){
@@ -378,14 +394,15 @@ export function mountRpgAdventure(root,ui){
   options('game-mode',modes.options.map(row=>({value:row.name,label:`${row.name} · ${row.difficulty}`})));const mode=modes.options.find(row=>row.name===select('game-mode').value);
   text('mode-description',mode?.description??'');const modeReason=button('mode-select',mode?{kind:'GAME_MODE_SELECT',payload:{name:mode.name}}:null);
   text('mode-note',[`Selected: ${modes.selected??'default campaign guidance'}. Narration guidance only; no numeric difficulty, loot or spawn modifier.`,modeReason].filter(Boolean).join(' '));
-  const questRows=journeyQuestView(s);text('quest-note',s.journeyQuests?'Accept a chapter before its objectives. Six chapters cover preparation; two record verified outcomes. Filing a receipt grants no duplicate reward.':'Enable journey chapters to track ordered mechanical objectives.');
+  const questRows=journeyQuestView(s),preparations=Object.values(JOURNEY_QUESTS).filter(q=>q.scope==='preparation').length,verified=Object.values(JOURNEY_QUESTS).length-preparations;
+  text('quest-note',s.journeyQuests?`Accept a chapter before its objectives. ${preparations} chapters cover preparation; ${verified} record verified outcomes. Filing a receipt grants no duplicate reward.`:'Enable journey chapters to track ordered mechanical objectives.');
   for(const [id,card] of chapters){
    const q=questRows.find(row=>row.id===id),def=JOURNEY_QUESTS[id];card.root.hidden=!q;if(!q)continue;
    card.status.textContent=q.phase.replaceAll('_',' ').toLowerCase();card.objectives.textContent=q.objectives.map(o=>`${o.completed}/${o.target} · ${o.label}`).join('\n');
    const stepReason=button(`quest-${id}-step`,q.kind?{kind:q.kind,payload:{questId:id}}:null,q.kind==='JOURNEY_QUEST_ACCEPT'?'Accept chapter · 1 tick':'File completion receipt · 1 tick');
    let next={action:/** @type {RpgManualAction|null} */(null),label:'',note:''};
    if(q.phase==='AVAILABLE'&&q.reason==='JOURNEY_QUEST_LOCATION_REQUIRED'){const nav=nextRpgTravelStep(s,def.location,EXPLORATION_LOCATIONS[def.location]?.entryArea);next={action:nav.action,label:nav.label,note:nav.text};}
-   if(q.phase==='ACTIVE'){const currentObjective=q.objectives.find(o=>o.completed<o.target),objective=def.objectives.find(o=>o.id===currentObjective?.id);if(objective)next=objectiveStep(s,objective);}
+    if(q.phase==='ACTIVE'){const currentObjective=q.objectives.find(o=>o.completed<o.target),objective=def.objectives.find(o=>o.id===currentObjective?.id);if(objective)next=objectiveStep(s,currentObjective?.locationId?{...objective,locationId:currentObjective.locationId}:objective);}
    const nextReason=button(`quest-${id}-next`,next.action,next.label);card.note.textContent=[stepReason,next.note,nextReason].filter(Boolean).join(' ');
   }
   for(const node of selects.values())node.disabled=current.busy||inFlight||!pc.alive||!node.options.length;

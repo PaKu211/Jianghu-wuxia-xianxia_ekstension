@@ -4,6 +4,7 @@
 import {canonical,safeAdd} from '../core/crypto.js';
 import {SOURCE_SHA256} from '../source-systems/data/public-registry.js';
 import {PUBLIC_START_QUESTS} from '../source-systems/data/public-quest-index.js';
+import {RPG_SECLUSION_AREAS} from '../source-systems/rpg-progression.js';
 import {AREA_RULES_SHA256} from './area-rules.js';
 import {exactKeys as exact,integer as int,plainRecord} from './world-contracts.js';
 import {manualOrReviewedV3} from '../ai/reviewed-actions-v3.js';
@@ -11,7 +12,7 @@ import {manualOrReviewedV3} from '../ai/reviewed-actions-v3.js';
 export const JOURNEY_QUEST_KINDS=Object.freeze(['JOURNEY_QUESTS_ENABLE','JOURNEY_QUEST_ACCEPT','JOURNEY_QUEST_CLAIM']);
 export const JOURNEY_QUEST_FORMAT='jianghu-journey-quests-v1';
 export const JOURNEY_QUEST_POLICY='committed-evidence-chapters-v1';
-/** @typedef {{id:string,label:string,type:'contact'|'survey'|'training'|'gather'|'craft'|'lesson'|'foundation',target:number,name?:string,location?:string,area?:string}} JourneyObjective */
+/** @typedef {{id:string,label:string,type:'contact'|'survey'|'training'|'gather'|'craft'|'lesson'|'foundation'|'seclusion-entry'|'seclusion',target:number,name?:string,location?:string,area?:string,locationId?:string,minimumDepth?:number}} JourneyObjective */
 /** @typedef {{id:string,label:string,sourceQuest:string,scope:'verified-chapter'|'preparation',location:string,story?:string,objectives:readonly JourneyObjective[]}} JourneyDefinition */
 /** @param {JourneyDefinition} definition */
 function definition(definition){return Object.freeze({...definition,objectives:Object.freeze(definition.objectives.map(row=>Object.freeze({...row})))});}
@@ -43,14 +44,19 @@ export const JOURNEY_QUESTS=Object.freeze(Object.fromEntries([
  definition({id:'imperial-study',label:'Examination: prepare your studies',sourceQuest:'The Imperial Examination',scope:'preparation',location:'Jade Throne City',objectives:[
   {id:'law',label:'Complete two Imperial Law practice sessions.',type:'training',target:2,name:'Imperial Law'},
   {id:'administration',label:'Complete two Bureaucracy practice sessions.',type:'training',target:2,name:'Bureaucracy'},
-  {id:'city',label:'Survey Vermilion Square.',type:'survey',target:1,location:'Jade Throne City',area:'Vermilion Square'}]})
-].map(row=>[row.id,row])));
-for(const row of Object.values(JOURNEY_QUESTS))if(!Object.hasOwn(PUBLIC_START_QUESTS,row.sourceQuest))throw Error('JOURNEY_QUEST_MAPPING_DRIFT');
-
-/** @typedef {{objectiveId:string,kind:string,revision:number,tick:number}} JourneyEvidence */
+  {id:'city',label:'Survey Vermilion Square.',type:'survey',target:1,location:'Jade Throne City',area:'Vermilion Square'}]}),
+ definition({id:'secluded-path',label:'The Secluded Path: emerge from Dao Step Three',sourceQuest:'The Secluded Path',scope:'verified-chapter',location:'Cloud Recess Tavern',objectives:[
+  {id:'find_a_cave',label:'Enter one of the mapped secluded meditation caves.',type:'seclusion-entry',target:1},
+  {id:'walk_the_dao_steps',label:'Reach Meditation Depth 3 in that cave, then emerge alive.',type:'seclusion',target:1,minimumDepth:3}]})
+ ].map(row=>[row.id,row])));
+// The Secluded Path is a public non-starter quest, so it is intentionally absent
+// from the generated starter-quest projection; its source identity is tested against
+// the supplied JSON data without importing or executing any authored scripts.
+for(const row of Object.values(JOURNEY_QUESTS))if(row.id!=='secluded-path'&&!Object.hasOwn(PUBLIC_START_QUESTS,row.sourceQuest))throw Error('JOURNEY_QUEST_MAPPING_DRIFT');
+/** @typedef {{objectiveId:string,kind:string,revision:number,tick:number,locationId?:string,depth?:number,result?:string}} JourneyEvidence */
 /** @typedef {{acceptedRevision:number,acceptedTick:number,evidence:JourneyEvidence[],completedRevision:number|null,completedTick:number|null,claimedRevision:number|null,claimedTick:number|null}} JourneyQuestRecord */
 /** @typedef {{format:string,policy:string,sourceHash:string,mapHash:string,enabledRevision:number,enabledTick:number,records:Record<string,JourneyQuestRecord>}} JourneyQuestLedger */
-/** @typedef {{revision:number,logicalTick:number,rulesetId:string,worldMapHash?:string,actors:Record<string,{alive:boolean,hp:number,realmId:string,locationId:string,areaId?:string}>,sourceSystems?:{format:string,storyStart:string,training?:Record<string,{sessions:number,lastTick:number}>},npcMemory?:{contacts:Record<string,{lastSeenTick:number}>},socialEvidence?:{contacts:Record<string,{lastTick:number}>},productionEconomy?:{gathered:number,crafted:number},firstLesson?:{completedRevision:number|null,completedTick:number|null},exploration?:{surveys:Record<string,{count:number,lastRevision:number,lastTick:number}>},worldExploration?:{surveys:Record<string,{count:number,lastRevision:number,lastTick:number}>},journeyQuests?:JourneyQuestLedger}} JourneyQuestState */
+/** @typedef {{revision:number,logicalTick:number,rulesetId:string,worldMapHash?:string,actors:Record<string,{alive:boolean,hp:number,realmId:string,locationId:string,areaId?:string}>,sourceSystems?:{format:string,storyStart:string,training?:Record<string,{sessions:number,lastTick:number}>},npcMemory?:{contacts:Record<string,{lastSeenTick:number}>},socialEvidence?:{contacts:Record<string,{lastTick:number}>},productionEconomy?:{gathered:number,crafted:number},firstLesson?:{completedRevision:number|null,completedTick:number|null},exploration?:{surveys:Record<string,{count:number,lastRevision:number,lastTick:number}>},worldExploration?:{surveys:Record<string,{count:number,lastRevision:number,lastTick:number}>},rpgProgression?:{meditationDepth:number,seclusion:{locationId:string,areaId:string,deepestStep:number,enteredRevision:number,enteredTick:number}|null,lastSeclusion:{revision:number,tick:number,depth:number,result:string}|null},journeyQuests?:JourneyQuestLedger}} JourneyQuestState */
 /** @typedef {{actorId:string,origin:string,kind:string,payload:Record<string,unknown>,gmSchema?:number}} JourneyQuestCommand */
 /** @typedef {{kind:string,questId:string|null,revision:number,tick:number}} JourneyQuestGate */
 /** @param {string} code @returns {never} */
@@ -68,6 +74,8 @@ function kindsFor(objective){
   case 'craft':return ['PILL_CRAFT'];
   case 'lesson':return ['FIRST_LESSON_COMPLETE'];
   case 'foundation':return ['BREAKTHROUGH'];
+  case 'seclusion-entry':return ['SECLUSION_ENTER'];
+  case 'seclusion':return ['SECLUSION_EMERGE'];
  }
 }
 /** @param {string} kind */
@@ -87,7 +95,8 @@ export function assertJourneyQuests(state){
   let revision=row.acceptedRevision,tick=row.acceptedTick;
   for(let i=0;i<row.evidence.length;i++){
    const evidence=row.evidence[i],objective=objectives[i];
-   if(!exact(evidence,['objectiveId','kind','revision','tick'])||evidence.objectiveId!==objective.id||!kindsFor(objective).includes(evidence.kind)||!int(evidence.revision,revision+1,state.revision)||!int(evidence.tick,tick+minimumTicks(evidence.kind),state.logicalTick))fail('JOURNEY_QUEST_STATE_INVALID');
+   const evidenceKeys=objective.type==='seclusion'?['objectiveId','kind','revision','tick','locationId','depth','result']:objective.type==='seclusion-entry'?['objectiveId','kind','revision','tick','locationId']:['objectiveId','kind','revision','tick'];
+   if(!exact(evidence,evidenceKeys)||evidence.objectiveId!==objective.id||!kindsFor(objective).includes(evidence.kind)||!int(evidence.revision,revision+1,state.revision)||!int(evidence.tick,tick+minimumTicks(evidence.kind),state.logicalTick))fail('JOURNEY_QUEST_STATE_INVALID');
    revision=evidence.revision;tick=evidence.tick;
   }
   for(const objective of def.objectives){
@@ -106,6 +115,9 @@ export function assertJourneyQuests(state){
    }
    if(objective.type==='lesson'&&(state.firstLesson?.completedRevision!==last.revision||state.firstLesson.completedTick!==last.tick))fail('JOURNEY_QUEST_STATE_INVALID');
    if(objective.type==='foundation'&&['Uncultivated','Qi Condensation'].includes(state.actors.pc_001.realmId))fail('JOURNEY_QUEST_STATE_INVALID');
+   if(objective.type==='seclusion-entry'&&evidence.some(e=>e.kind!=='SECLUSION_ENTER'||!Object.hasOwn(RPG_SECLUSION_AREAS,e.locationId??'')))fail('JOURNEY_QUEST_STATE_INVALID');
+   if(objective.type==='seclusion'&&evidence.some(e=>e.kind!=='SECLUSION_EMERGE'||!Object.hasOwn(RPG_SECLUSION_AREAS,e.locationId??'')||!int(e.depth,objective.minimumDepth??1,5)||e.result!=='emerged'))fail('JOURNEY_QUEST_STATE_INVALID');
+   if(objective.type==='seclusion'&&evidence.some(e=>e.locationId!==row.evidence.find(x=>x.objectiveId==='find_a_cave')?.locationId))fail('JOURNEY_QUEST_STATE_INVALID');
   }
   if(row.evidence.length===objectives.length){
    if(row.completedRevision!==revision||row.completedTick!==tick)fail('JOURNEY_QUEST_STATE_INVALID');
@@ -164,7 +176,7 @@ export function applyJourneyQuest(draft,command,gate){
  return `Filed completion receipt: ${def.label}; ${def.scope==='preparation'?'preparation complete, authored story remains unresolved':'verified mechanical chapter complete'}; no duplicate item, currency or XP grant`;
 }
 /** @param {JourneyQuestState} before @param {JourneyQuestState} after @param {JourneyQuestCommand} command @param {JourneyObjective} objective */
-function matches(before,after,command,objective){
+function matches(before,after,command,objective,priorEvidence=[]){
  if(!kindsFor(objective).includes(command.kind)||command.actorId!=='pc_001'||after.logicalTick-before.logicalTick<minimumTicks(command.kind))return false;
  const name=objective.name??'';
  if(objective.type==='contact')return command.payload.name===name&&(command.kind==='MEET_NPC'
@@ -180,8 +192,20 @@ function matches(before,after,command,objective){
  }
  if(objective.type==='gather')return !!before.productionEconomy&&!!after.productionEconomy&&after.productionEconomy.gathered===before.productionEconomy.gathered+1;
  if(objective.type==='craft')return !!before.productionEconomy&&!!after.productionEconomy&&after.productionEconomy.crafted===before.productionEconomy.crafted+1;
- if(objective.type==='lesson')return before.firstLesson?.completedRevision===null&&after.firstLesson?.completedRevision===before.revision+1&&after.firstLesson.completedTick===after.logicalTick;
- return before.actors.pc_001.realmId==='Qi Condensation'&&after.actors.pc_001.realmId==='Foundation Establishment';
+  if(objective.type==='lesson')return before.firstLesson?.completedRevision===null&&after.firstLesson?.completedRevision===before.revision+1&&after.firstLesson.completedTick===after.logicalTick;
+  if(objective.type==='seclusion-entry'){
+   const session=after.rpgProgression?.seclusion,location=session?.locationId;
+   return command.kind==='SECLUSION_ENTER'&&!!session&&!!location&&Object.hasOwn(RPG_SECLUSION_AREAS,location)&&session.areaId===RPG_SECLUSION_AREAS[location]&&
+    session.enteredRevision===before.revision+1&&session.enteredTick===after.logicalTick;
+  }
+  if(objective.type==='seclusion'){
+   const session=before.rpgProgression?.seclusion,exit=after.rpgProgression?.lastSeclusion,location=session?.locationId;
+   const cave=priorEvidence.find(e=>e.objectiveId==='find_a_cave')?.locationId;
+   return command.kind==='SECLUSION_EMERGE'&&!!session&&!!location&&location===cave&&Object.hasOwn(RPG_SECLUSION_AREAS,location)&&session.areaId===RPG_SECLUSION_AREAS[location]&&after.actors.pc_001.alive&&
+    before.rpgProgression?.meditationDepth>=(objective.minimumDepth??1)&&session.deepestStep>=(objective.minimumDepth??1)&&
+    exit?.revision===before.revision+1&&exit.tick===after.logicalTick&&exit.depth>=(objective.minimumDepth??1)&&exit.result==='emerged';
+  }
+  return before.actors.pc_001.realmId==='Qi Condensation'&&after.actors.pc_001.realmId==='Foundation Establishment';
 }
 /** Called after authoritative action effects, before the kernel's final state assertion.
  * No ledger is created on old saves and no past action receives retroactive credit.
@@ -194,8 +218,17 @@ export function advanceJourneyQuests(before,draft,command){
  for(const id of Object.keys(old.records).sort()){
   const row=old.records[id],def=JOURNEY_QUESTS[id];if(row.completedRevision!==null)continue;
   const objective=expandedObjectives(def)[row.evidence.length];
-  if(!objective||!matches(before,draft,command,objective))continue;
+  if(!objective||!matches(before,draft,command,objective,row.evidence))continue;
   const evidence=[...row.evidence.map(e=>({...e})),{objectiveId:objective.id,kind:command.kind,revision,tick:draft.logicalTick}],done=evidence.length===expandedObjectives(def).length;
+  if(objective.type==='seclusion-entry'){
+   const session=draft.rpgProgression?.seclusion;if(!session)fail('JOURNEY_QUEST_STATE_INVALID');
+   evidence[evidence.length-1]={...evidence.at(-1),locationId:session.locationId};
+  }
+  if(objective.type==='seclusion'){
+   const session=before.rpgProgression?.seclusion,exit=draft.rpgProgression?.lastSeclusion;
+   if(!session||!exit)fail('JOURNEY_QUEST_STATE_INVALID');
+   evidence[evidence.length-1]={...evidence.at(-1),locationId:session.locationId,depth:exit.depth,result:exit.result};
+  }
   records[id]={...row,evidence,completedRevision:done?revision:null,completedTick:done?draft.logicalTick:null};
   updates.push(`${def.label}: ${done?'objectives complete; file the receipt':objective.label}`);
  }
@@ -211,7 +244,7 @@ export function journeyQuestView(state){
   const kind=phase==='AVAILABLE'?'JOURNEY_QUEST_ACCEPT':phase==='READY_TO_FILE'?'JOURNEY_QUEST_CLAIM':null;
   let reason='';if(kind){try{previewJourneyQuest(state,{kind,actorId:'pc_001',origin:'manual-ui',payload:{questId:def.id}});}catch(e){reason=e instanceof Error?e.message:String(e);}}
   return {id:def.id,label:def.label,sourceQuest:def.sourceQuest,scope:def.scope,location:def.location,phase,kind,ready:!!kind&&!reason,reason,
-   objectives:def.objectives.map(o=>({id:o.id,label:o.label,target:o.target,completed:row?.evidence.filter(e=>e.objectiveId===o.id).length??0})),
+   objectives:def.objectives.map(o=>({id:o.id,label:o.label,target:o.target,completed:row?.evidence.filter(e=>e.objectiveId===o.id).length??0,...(o.type==='seclusion'&&row?{locationId:row.evidence.find(e=>e.objectiveId==='find_a_cave')?.locationId??null}:{})})),
    authoredStoryComplete:def.scope==='verified-chapter'&&row?.completedRevision!=null,completionRevision:row?.completedRevision??null,receiptRevision:row?.claimedRevision??null};
  });
 }
