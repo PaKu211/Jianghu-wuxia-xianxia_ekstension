@@ -190,8 +190,8 @@ This addendum supersedes only the workspace and execution-state snapshot above. 
 
 ### Implemented status and evidence
 
-- Ability catalog coverage: 101 bounded mappings +17 legacy /514 unsupported out of 632 source abilities. These are explicit bounded adaptations, not full source parity.
-- Latest remote delivery: Dagger Art - Heartseeker Lunge code `9b66275`, recorded in handoff/roadmap commit `de10963`.
+- Ability catalog coverage: 102 bounded mappings +17 legacy /513 unsupported out of 632 source abilities. These are explicit bounded adaptations, not full source parity.
+- Latest remote delivery: Demonic Seal code `1eead99`, with plan record pending.
 - Flowing Water Cut source/test commit `d7456b8` and handoff/roadmap commit `641a2da` have been pushed to `origin/multihog-jianghu`. AC1-47 passed 47/47 and the focused RPG/catalog integration set passed 17/17. Full suite, TypeScript, native host, and live-provider gates remain unverified for this slice.
 - Staff Art - Sweeping River source/test commit `42b3fc8` and handoff/roadmap commit `9decbfa` have been pushed to `origin/multihog-jianghu`. AC1-48 passed 48/48 and RPG/catalog integration passed 17/17. The mapping deliberately omits knockdown, forced movement, area sweep, and sustained pressure.
 - Rune of Warding source/test commit `82226a6` and handoff/roadmap commit `f4814da` have been pushed to `origin/multihog-jianghu`. AC1-49 passed 49/49 and RPG/catalog integration passed 17/17. The self-ward adaptation explicitly omits source-surface placement and Qi-only filtering.
@@ -363,7 +363,43 @@ This addendum supersedes only the workspace and execution-state snapshot above. 
 - Dagger Art - Heartseeker Lunge code commit `9b66275` maps one local Qi-focused dagger strike with source bonus 15, Dagger Art mastery, Dagger Art 16/agility 12 requirements, 45 Qi, and cooldown 7. The five-meter dash, extended projection, and near-fatal outcome are omitted. The combined catalog/repository/RPG command passed 104/104; coverage is 101 new / 514 unsupported. The full suite and typecheck were not run for this JS-only slice.
 - Dagger Art - Phantom Edge remains unsupported: one strike cannot represent up to five independent/converging Qi afterimages or the defense uncertainty they create.
 - Dagger Art - Void Phase Strike remains unsupported: no phasing, obstruction/defense bypass, impossible-angle path, or post-strike vulnerability effect exists.
-- Dagu Heartbeat Suppression is the next sorted unmapped candidate to screen.
+- Dagu Heartbeat Suppression remains unsupported: no area attack, meridian disruption, or beat-synchronized Qi-circulation-rate status exists.
+- Dance Art - Hundred Sleeves Entrancement remains unsupported: no crowd attention, guard-routine, negotiation-pause, or target-fixation state exists.
+- Dance Art - Sword-Dance Duality remains unsupported: combat effects cannot represent live-technique concealment, performance cover, or social-observer awareness.
+- Dao Awakening Surge remains unsupported: temporary comprehension/Dao-aligned power and severe backlash have no attribute or aftermath effect channel.
+- Dao Resonance Touch remains unsupported: no Dao-insight gate, reality-perception result, or lasting enlightenment state exists.
+- Dao of Farming - Bountiful Domain remains unsupported: no ecology/domain, area-side selection, group recovery, or plant restraint is represented.
+- Death's Tempering Art remains unsupported: it scales Qi and Willpower recovery by near-death experience, but ability restore only changes HP/meridian and there is no authoritative near-death or ability-driven Qi/Willpower recovery state.
+- Demon Sovereign Transformation remains unsupported: no temporary transformation/realm-power scaling, Qi-type conversion, or identity-erosion state exists.
+- Demonic Body Transformation remains unsupported: temporary form attributes, realm-selective aura, exhaustion, and eventual transformation lock have no effect channel.
+- Demonic Covenant remains unsupported: the runtime has no battle-long demonic-technique amplifier or deferred blood payment.
+- Demonic Domain of Despair remains unsupported: no area/side selection, despair status, Qi weakness, or realm-selective collapse effect exists.
+- Demonic Flesh Forge remains unsupported: ability cast has no mutation choice and actor state cannot track or reverse anatomical changes.
+- Demonic Possession Strike remains unsupported: there is no possession/control-loss path or tiered Qi-pain response.
+- Demonic Qi - Fallen Star remains unsupported: one-target effects cannot model its wide corrupting explosion, terrain/vein damage, or lasting taint.
+- Demonic Qi Blade - Corpse Sever remains unsupported: no persistent non-healing wound or purification-resistant soul/Qi injury state exists.
+- Demonic Qi Devastation remains unsupported: area/entity-class targeting, terrain/formation destruction, realm-selective effects, and post-use vulnerability are absent.
+- Demonic Qi Explosion remains unsupported: no area damage or target meridian-corruption state exists.
+- Demonic Seal code commit `1eead99` maps its single-target Qi-circulation lock to the existing two-tick Qi-use silence (duration is local). The mapping retains source Sealing Art 15 / Corrupted Qi Cultivation 3, 40 Qi + 15 Willpower, bonus 10, and cooldown 15. It omits demonic corruption, self-damaging struggle, direct HP damage, and the blood-ink item. AC1-88 and the combined catalog/repository/RPG command passed 105/105; coverage is 102 new / 513 unsupported. Full suite and typecheck were not run for this JS-only slice.
+- Demonic Shadow Step remains unsupported: authored area traversal is not combat shadow teleportation, stealth, or false tracking evidence.
+- Demonic Tribute remains unsupported: there is no sacrifice-choice input, permanent memory/sense/lifespan ledger, or temporary power buff.
+- Despair Aura Projection remains unsupported: RPG Willpower is player-owned; no area enemy morale/Willpower or escalating aura state exists.
+- Diamond Body Transformation remains unsupported: hit resistance has no selective weapon/formation/tribulation filters or long exhaustion effect, and there is no transformation state.
+- Diplomacy - Binding Accord remains unsupported: negotiation records do not represent multilateral treaty terms or breach enforcement.
+- Diplomacy - Ceasefire Negotiation remains unsupported: no faction-war/ceasefire ledger or mutual party acceptance exists in the ability route.
+- Diplomacy - Face Exchange remains unsupported: no canonical face balance or ability-driven price/information concession state exists.
+- Diplomacy - Face Sacrifice remains unsupported: social/faction state has no face-loss or face-to-leverage conversion.
+- Diplomacy - Formal Audience remains unsupported: local `SOCIAL_APPROACH` audience requests do not model an ability-driven faction-authority appointment or bypass.
+- Diplomacy - Summit Arbitration remains unsupported: no faction-party arbitration, summit witness, or multilateral settlement state exists.
+- Dispel Strike remains unsupported: effect slots have no dispel operation or generic target-buff/construct enumeration.
+- Dissonant Strike remains unsupported: no disorientation or next-technique-specific penalty exists, and ability targeting is one actor rather than an area.
+- Divination - Crack Reading remains unsupported: no validated Formation-crack target or authoritative divine-information result exists.
+- Divination - Omen Reading remains unsupported: there is no omen query or validated forecast output; player-authored observations are not mechanic-verified omens.
+- Divination - Thread of Consequence remains unsupported: no karma/intent ledger or validated consequence-forecast channel exists.
+- Divine Corruption Purification remains unsupported: there are no corruption/heart-demon conditions, recipient-consent input, or divine-attention state.
+- Divine Eye of Truth remains unsupported: no illusion/hidden-information query or temporary perception/identity-detachment status exists.
+- Divine Qi - Avatar Channel remains unsupported: there is no temporary all-attribute buff or repeated-use transformation-risk ledger.
+- Divine Qi - Borrowed Radiance is the next sorted unmapped candidate to screen.
 - Battlefield Dirge remains unsupported: it applies an area debuff to enemy morale/Qi capacity and increases the Qi cost of their techniques, but the effect schema has no morale, hostile Qi-capacity, or technique-cost multiplier state, and an ability cast selects one actor rather than all enemies in range. Qi silence prevents technique use entirely instead of increasing costs. RPG Willpower is player-owned, not a hostile morale channel, so generic silence or Willpower loss would change the source behavior.
 - Axe Art - Thundersplit remains unsupported: its source describes a ground-launched line discharge that stuns targets, while the ability resolver targets one local actor and typed status supports only burn/frost. Movement bind and Qi silence do not reproduce stun; a generic lightning HP strike would replace, not preserve, its core behavior.
 - Alchemy Sovereign Transformation remains unsupported: its temporary living-cauldron/domain converts poison to medicine, incoming attacks to Qi, and wounds to power. The ability ledger has no transformation/domain state, poison channel, attack-to-resource conversion, or ability-driven Qi-refinement loop; generic restore or strike effects would not preserve its core behavior.
