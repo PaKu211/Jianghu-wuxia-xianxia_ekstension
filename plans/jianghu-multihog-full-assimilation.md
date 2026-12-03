@@ -191,7 +191,7 @@ This addendum supersedes only the workspace and execution-state snapshot above. 
 ### Implemented status and evidence
 
 - Ability catalog coverage: 97 bounded mappings +17 legacy /518 unsupported out of 632 source abilities. These are explicit bounded adaptations, not full source parity.
-- Latest remote deliveries: Beast Riding - Spirit Charge `9ac981e`; Beast Riding - Aerial Dodge `e4dd41c`; Beast Bond Strike `ad08265`.
+- Latest remote delivery: Blood Art Crimson Petals code `9351ad6`, recorded in handoff/roadmap commit `59ea881`.
 - Flowing Water Cut source/test commit `d7456b8` and handoff/roadmap commit `641a2da` have been pushed to `origin/multihog-jianghu`. AC1-47 passed 47/47 and the focused RPG/catalog integration set passed 17/17. Full suite, TypeScript, native host, and live-provider gates remain unverified for this slice.
 - Staff Art - Sweeping River source/test commit `42b3fc8` and handoff/roadmap commit `9decbfa` have been pushed to `origin/multihog-jianghu`. AC1-48 passed 48/48 and RPG/catalog integration passed 17/17. The mapping deliberately omits knockdown, forced movement, area sweep, and sustained pressure.
 - Rune of Warding source/test commit `82226a6` and handoff/roadmap commit `f4814da` have been pushed to `origin/multihog-jianghu`. AC1-49 passed 49/49 and RPG/catalog integration passed 17/17. The self-ward adaptation explicitly omits source-surface placement and Qi-only filtering.
