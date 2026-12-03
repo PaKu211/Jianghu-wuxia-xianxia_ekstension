@@ -190,7 +190,7 @@ This addendum supersedes only the workspace and execution-state snapshot above. 
 
 ### Implemented status and evidence
 
-- Ability catalog coverage: 85 bounded mappings +17 legacy /530 unsupported out of 632 source abilities. These are explicit bounded adaptations, not full source parity.
+- Ability catalog coverage: 86 bounded mappings +17 legacy /529 unsupported out of 632 source abilities. These are explicit bounded adaptations, not full source parity.
 - Latest remote deliveries: Blood Qi Regeneration `86e611c`; Meridian Restoration Art `47b370b`; Iron Forearm Block `021899d`.
 - Flowing Water Cut source/test commit `d7456b8` and handoff/roadmap commit `641a2da` have been pushed to `origin/multihog-jianghu`. AC1-47 passed 47/47 and the focused RPG/catalog integration set passed 17/17. Full suite, TypeScript, native host, and live-provider gates remain unverified for this slice.
 - Staff Art - Sweeping River source/test commit `42b3fc8` and handoff/roadmap commit `9decbfa` have been pushed to `origin/multihog-jianghu`. AC1-48 passed 48/48 and RPG/catalog integration passed 17/17. The mapping deliberately omits knockdown, forced movement, area sweep, and sustained pressure.
@@ -240,6 +240,8 @@ This addendum supersedes only the workspace and execution-state snapshot above. 
 - Face Resonance Aura remains unsupported: it grants nearby allies Willpower recovery, while ability restoration supports only single-target HP/meridian and resource recovery does not provide an ability-driven Willpower/group aura effect. Targeting also lacks an ally/faction distinction.
 - Emergency Qi Pill Synthesis code commit `007be02` and handoff/roadmap commit `244accb` have been pushed to `origin/multihog-jianghu`. It maps wound sealing to immediate self HP restore (local cap 7); pill creation and Qi restoration are omitted. AC1-71 passed 71/71; RPG/catalog integration passed 17/17.
 - Emergency Qi Pill Synthesis was selected because its direct wound-sealing component fits bounded self-restoration; its Qi-recovery and inventory effects do not.
+- Healing Harmony code commit `a0d22b2` maps bounded single-patient HP/meridian restoration (local caps 7 each). Ongoing healing, nearby group coverage, ally-only targeting, and heart-demon relief are omitted. AC1-72 passed 72/72; RPG/catalog integration passed 17/17. Handoff/roadmap commit and push status pending.
+- Healing Harmony was selected because its direct Vitality and meridian recovery fits the living-target restore effect; its sustained aura, party targeting, and spiritual symptom relief do not.
 - The current Flowing Water Cut mapping is a bounded offensive slice; it does not change the prior defensive-candidate screening result or claim sustained defense erosion.
 
 ### Continuing gates and worktree care
