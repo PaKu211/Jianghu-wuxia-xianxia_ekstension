@@ -237,6 +237,7 @@ This addendum supersedes only the workspace and execution-state snapshot above. 
 - Dao Guardian Avatar code commit `e427051` and handoff/roadmap commit `a23b31c` have been pushed to `origin/multihog-jianghu`. It maps protective interception to a one-hit self ward (local cap 13, two-tick duration); autonomous avatar actions and counters are omitted. AC1-70 passed 70/70; RPG/catalog integration passed 17/17.
 - Dao Guardian Avatar was selected because interception and shielding fit the existing ward; the runtime does not support a semi-autonomous guardian or its attacks.
 - Face Art Unmoved Mountain Gaze remains unsupported: it prevents social provocation/loss of face, while the available resistance component only reduces incoming combat hit damage and there is no social-check defense state.
+- Face Resonance Aura remains unsupported: it grants nearby allies Willpower recovery, while ability restoration supports only single-target HP/meridian and resource recovery does not provide an ability-driven Willpower/group aura effect. Targeting also lacks an ally/faction distinction.
 - The current Flowing Water Cut mapping is a bounded offensive slice; it does not change the prior defensive-candidate screening result or claim sustained defense erosion.
 
 ### Continuing gates and worktree care
