@@ -40,7 +40,7 @@ test('AC1-01 all 632 requirements and 311 item bonus records match independent r
   const compiled=ABILITY_CATALOG[name];assert.equal(compiled.bonus,a.bonus,name);assert.equal(compiled.cooldown,a.cooldown,name);assert.deepEqual(compiled.requirements,a.requirements,name);assert.ok(Object.isFrozen(compiled));assert.ok(Object.isFrozen(compiled.requirements));
  }
  let bonuses=0;for(const [name,x] of Object.entries(source.itemTypes)){assert.deepEqual(ITEM_CATALOG[name].bonuses,x.bonuses,name);bonuses+=x.bonuses.length;assert.ok(Object.isFrozen(ITEM_CATALOG[name].bonuses));}
- assert.equal(bonuses,307);assert.deepEqual(LEGACY_ABILITY_NAMES,CURRENT_COMBAT_ABILITIES);assert.equal(LEGACY_ABILITY_NAMES.length,17);assert.equal(NEW_ABILITY_NAMES.length,95);
+ assert.equal(bonuses,307);assert.deepEqual(LEGACY_ABILITY_NAMES,CURRENT_COMBAT_ABILITIES);assert.equal(LEGACY_ABILITY_NAMES.length,17);assert.equal(NEW_ABILITY_NAMES.length,96);
 });
 
 test('AC1-02 catalog compilation stays lazy on kernel import and never interprets arbitrary names',()=>{
@@ -65,7 +65,7 @@ test('AC1-03 every catalog ability has independent resource totals and exact coo
 });
 
 test('AC1-04 coverage separates catalog, prerequisite, concrete component, and full narrative semantics',()=>{
- const c=implementationCoverage();assert.deepEqual(c.counts,{abilities:632,items:311,legacyAbilityComponents:17,newAbilityComponents:95,unsupportedAbilityEffects:520,itemBonusEntries:307,legacyConsumables:3});
+ const c=implementationCoverage();assert.deepEqual(c.counts,{abilities:632,items:311,legacyAbilityComponents:17,newAbilityComponents:96,unsupportedAbilityEffects:519,itemBonusEntries:307,legacyConsumables:3});
  assert.equal(c.abilities.filter(a=>a.fullSourceEffect).length,0);assert.equal(c.items.filter(a=>a.fullSourceEffect).length,0);
  assert.equal(c.abilities.find(a=>a.name==='Architecture - Fortress Doctrine').effectRoute,'unsupported');
  assert.equal(ITEM_CATALOG['Beast Healing Pill'].legacyConsumable,false);assert.equal(ITEM_CATALOG['Meditation Cushion'].legacyConsumable,false);
@@ -81,7 +81,7 @@ test('AC1-05 explicit opt-in is one-time and grants no resources, skills, or inv
  deny(s,command('ABILITY_EXECUTE',{name:'Bruise-Fading Breath'}),'ABILITY_EFFECTS_NOT_ENABLED');
 });
 
-test('AC1-06 each of 95 curated names has an executable state component and pays source costs',async()=>{
+test('AC1-06 each of 96 curated names has an executable state component and pays source costs',async()=>{
  for(const name of NEW_ABILITY_NAMES){
   const s=await enabled(),p=payload(name),a=source.abilities[name],e=ABILITY_EFFECTS[name];
   if(a.requirements.some(q=>q.type==='resource'&&q.variable==='Willpower'))s.rpgProgression={willpower:100,earnedTraits:{}};
@@ -167,7 +167,7 @@ test('AC1-14 forged ledger state is rejected; death removes every temporary comp
 
 test('AC1-15 UI options and coverage views remain pure and disclose omitted semantics',async()=>{
  const s=await enabled(),before=canonical(s),opts=abilityEffectOptions(s),view=abilityEffectsView(s);
- assert.equal(opts.length,95);assert.equal(view.enabled,true);assert.equal(view.uses,0);assert.ok(opts.every(x=>x.scope&&x.limits.length));assert.equal(canonical(s),before);
+ assert.equal(opts.length,96);assert.equal(view.enabled,true);assert.equal(view.uses,0);assert.ok(opts.every(x=>x.scope&&x.limits.length));assert.equal(canonical(s),before);
  const learned=clone(s);learned.sourceSystems.learnedAbilities=['Bruise-Fading Breath'];assert.deepEqual(abilityEffectOptions(learned).map(x=>x.name),['Bruise-Fading Breath']);
 });
 
@@ -1567,4 +1567,31 @@ test('AC1-81 Beast Riding - Aerial Dodge applies a bounded next-hit ward',async(
  assert.deepEqual(first,{damage:6,absorbed:2,reduced:0});
  assert.equal(impact.abilityEffects.active.ward,undefined);
  assert.deepEqual(absorbAbilityDefense(impact,'pc_001',8,impact.logicalTick+1,'physical'),{damage:8,absorbed:0,reduced:0});
+ });
+
+test('AC1-82 Beast Riding - Spirit Charge resolves one combined local Qi impact',async()=>{
+ const name='Beast Riding - Spirit Charge',sourceAbility=source.abilities[name],effect=ABILITY_EFFECTS[name];
+ assert.equal(sourceAbility.bonus,3);assert.equal(sourceAbility.cooldown,2);
+ assert.deepEqual(sourceAbility.requirements,[{type:'skill',amount:4,variable:'Beast Riding'},{type:'resource',amount:2,variable:'Qi'}]);
+ assert.ok(effect,name);assert.equal(effect.kind,'strike');assert.equal(effect.target,'enemy');
+ assert.equal(effect.bonus,3);assert.equal(effect.damageType,'qi');assert.equal(effect.armorPierce,0);
+ assert.equal(effect.masterySkill,'Beast Riding');
+ assert.equal(effect.scope,'One local target: combined rider-and-mount Qi charge impact');
+ assert.ok(effect.limits.includes('One normally resolved Qi strike; rider and mount share one attack roll, with no separate beast action'));
+ assert.ok(effect.limits.includes('No mounted-state or mount validation'));
+ assert.ok(effect.limits.includes('No charge movement, distance scaling, or momentum bonus; target must already be local'));
+ const s=await enabled(),payload={name,targetId:'npc_001'},noRiding=clone(s);
+ noRiding.sourceSystems.selectedSkills=noRiding.sourceSystems.selectedSkills.filter(skill=>skill!=='Beast Riding');
+ deny(noRiding,command('ABILITY_EXECUTE',payload),'ABILITY_REQUIREMENT_UNMET');
+ const poorQi=clone(s);poorQi.actors.pc_001.qi=1;
+ deny(poorQi,command('ABILITY_EXECUTE',payload),'ABILITY_REQUIREMENT_UNMET');
+ const qi=s.actors.pc_001.qi,hit=act(s,'ABILITY_EXECUTE',payload,20);
+ assert.equal(hit.gate.costs.Qi,2);assert.equal(hit.state.actors.pc_001.qi,qi-2);
+ assert.equal(hit.state.logicalTick,s.logicalTick+1);assert.equal(hit.state.sourceSystems.lastUsed[name],hit.state.logicalTick);
+ assert.ok(hit.state.actors.npc_001.hp<s.actors.npc_001.hp);
+ assert.match(hit.summary,/combined rider-and-mount Qi charge impact/);
+ const guarded=await enabled();guarded.actors.npc_001.defenseRating=100000;
+ const miss=act(guarded,'ABILITY_EXECUTE',payload,1);
+ assert.match(miss.summary,/missed/);assert.equal(miss.state.actors.npc_001.hp,guarded.actors.npc_001.hp);
+ assert.equal(miss.state.actors.pc_001.qi,guarded.actors.pc_001.qi-2);
  });
