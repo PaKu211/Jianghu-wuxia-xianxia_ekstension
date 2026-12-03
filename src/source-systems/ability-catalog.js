@@ -147,7 +147,9 @@ const mapped={
  // shortcut: model the mesh as repeated hit reduction; its projectile and cut filters aren't represented.
   'Iron Silk Weave':effect('resistance',{target:'self',duration:3,amount:7,masterySkill:'Sword Art',scope:'Self only: reduces each incoming hit by up to 7 for 3 ticks',limits:['7 reduction is a local cap based on source bonus; 3-tick duration is local','No projectile deflection or cutting-damage filter; all hit damage types are reduced']}),
   // shortcut: model one brief exchange of protection; force redirection isn't represented.
-  'Wudang Flowing Silk Guard':effect('resistance',{target:'self',duration:1,amount:12,masterySkill:'Water Qi Cultivation',scope:'Self only: reduces each incoming hit by up to 12 for 1 tick',limits:['12 reduction cap is local and based on source bonus; 1-tick duration is local','No force redirection or attack-type filtering; all hit damage types are reduced']})
+  'Wudang Flowing Silk Guard':effect('resistance',{target:'self',duration:1,amount:12,masterySkill:'Water Qi Cultivation',scope:'Self only: reduces each incoming hit by up to 12 for 1 tick',limits:['12 reduction cap is local and based on source bonus; 1-tick duration is local','No force redirection or attack-type filtering; all hit damage types are reduced']}),
+  // shortcut: retain the barrier's absorption; reflection and heart-demon scaling are unsupported.
+  'Demonic Soul Shield':effect('ward',{target:'self',duration:2,amount:10,hits:1,masterySkill:'Soul Cultivation',scope:'Self only: one incoming hit absorbs up to 10 damage for 2 ticks',limits:['10 absorption and 2-tick duration are local choices based on source bonus and ward expiry','No spiritual-damage filter or reflection; any hit type can consume the ward','Heart-demon scaling and corruption side effects are not modeled']})
 };
 for(const [name,e] of Object.entries(mapped)){
  const source=REGISTRY.abilities[name];

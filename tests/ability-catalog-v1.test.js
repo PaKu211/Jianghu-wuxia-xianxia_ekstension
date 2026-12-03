@@ -40,7 +40,7 @@ test('AC1-01 all 632 requirements and 311 item bonus records match independent r
   const compiled=ABILITY_CATALOG[name];assert.equal(compiled.bonus,a.bonus,name);assert.equal(compiled.cooldown,a.cooldown,name);assert.deepEqual(compiled.requirements,a.requirements,name);assert.ok(Object.isFrozen(compiled));assert.ok(Object.isFrozen(compiled.requirements));
  }
  let bonuses=0;for(const [name,x] of Object.entries(source.itemTypes)){assert.deepEqual(ITEM_CATALOG[name].bonuses,x.bonuses,name);bonuses+=x.bonuses.length;assert.ok(Object.isFrozen(ITEM_CATALOG[name].bonuses));}
- assert.equal(bonuses,307);assert.deepEqual(LEGACY_ABILITY_NAMES,CURRENT_COMBAT_ABILITIES);assert.equal(LEGACY_ABILITY_NAMES.length,17);assert.equal(NEW_ABILITY_NAMES.length,72);
+ assert.equal(bonuses,307);assert.deepEqual(LEGACY_ABILITY_NAMES,CURRENT_COMBAT_ABILITIES);assert.equal(LEGACY_ABILITY_NAMES.length,17);assert.equal(NEW_ABILITY_NAMES.length,73);
 });
 
 test('AC1-02 catalog compilation stays lazy on kernel import and never interprets arbitrary names',()=>{
@@ -65,7 +65,7 @@ test('AC1-03 every catalog ability has independent resource totals and exact coo
 });
 
 test('AC1-04 coverage separates catalog, prerequisite, concrete component, and full narrative semantics',()=>{
- const c=implementationCoverage();assert.deepEqual(c.counts,{abilities:632,items:311,legacyAbilityComponents:17,newAbilityComponents:72,unsupportedAbilityEffects:543,itemBonusEntries:307,legacyConsumables:3});
+ const c=implementationCoverage();assert.deepEqual(c.counts,{abilities:632,items:311,legacyAbilityComponents:17,newAbilityComponents:73,unsupportedAbilityEffects:542,itemBonusEntries:307,legacyConsumables:3});
  assert.equal(c.abilities.filter(a=>a.fullSourceEffect).length,0);assert.equal(c.items.filter(a=>a.fullSourceEffect).length,0);
  assert.equal(c.abilities.find(a=>a.name==='Architecture - Fortress Doctrine').effectRoute,'unsupported');
  assert.equal(ITEM_CATALOG['Beast Healing Pill'].legacyConsumable,false);assert.equal(ITEM_CATALOG['Meditation Cushion'].legacyConsumable,false);
@@ -81,9 +81,11 @@ test('AC1-05 explicit opt-in is one-time and grants no resources, skills, or inv
  deny(s,command('ABILITY_EXECUTE',{name:'Bruise-Fading Breath'}),'ABILITY_EFFECTS_NOT_ENABLED');
 });
 
-test('AC1-06 each of 72 curated names has an executable state component and pays source costs',async()=>{
+test('AC1-06 each of 73 curated names has an executable state component and pays source costs',async()=>{
  for(const name of NEW_ABILITY_NAMES){
-  const s=await enabled(),p=payload(name),r=act(s,'ABILITY_EXECUTE',p),a=source.abilities[name],e=ABILITY_EFFECTS[name];
+  const s=await enabled(),p=payload(name),a=source.abilities[name],e=ABILITY_EFFECTS[name];
+  if(a.requirements.some(q=>q.type==='resource'&&q.variable==='Willpower'))s.rpgProgression={willpower:100,earnedTraits:{}};
+  const r=act(s,'ABILITY_EXECUTE',p);
   const qiCost=a.requirements.filter(q=>q.type==='resource'&&q.variable==='Qi').reduce((n,q)=>n+q.amount,0);
   const qiTransfer=Math.min(e.qiTransferPerHit,s.actors.npc_001.qi,Math.max(0,s.actors.pc_001.maxQi-(s.actors.pc_001.qi-qiCost)));
   assert.equal(r.state.actors.pc_001.qi,s.actors.pc_001.qi-qiCost+qiTransfer,name);
@@ -164,7 +166,7 @@ test('AC1-14 forged ledger state is rejected; death removes every temporary comp
 
 test('AC1-15 UI options and coverage views remain pure and disclose omitted semantics',async()=>{
  const s=await enabled(),before=canonical(s),opts=abilityEffectOptions(s),view=abilityEffectsView(s);
- assert.equal(opts.length,72);assert.equal(view.enabled,true);assert.equal(view.uses,0);assert.ok(opts.every(x=>x.scope&&x.limits.length));assert.equal(canonical(s),before);
+ assert.equal(opts.length,73);assert.equal(view.enabled,true);assert.equal(view.uses,0);assert.ok(opts.every(x=>x.scope&&x.limits.length));assert.equal(canonical(s),before);
  const learned=clone(s);learned.sourceSystems.learnedAbilities=['Bruise-Fading Breath'];assert.deepEqual(abilityEffectOptions(learned).map(x=>x.name),['Bruise-Fading Breath']);
 });
 
@@ -966,4 +968,33 @@ test('AC1-58 Wudang Flowing Silk Guard mitigates one exchange without force-redi
  const impact=clone(cast.state);
  assert.deepEqual(absorbAbilityDefense(impact,'pc_001',20,cast.state.logicalTick,'physical'),{damage:8,absorbed:0,reduced:12});
  assert.deepEqual(absorbAbilityDefense(impact,'pc_001',20,cast.state.logicalTick+2,'qi'),{damage:20,absorbed:0,reduced:0});
+ });
+
+test('AC1-59 Demonic Soul Shield absorbs one hit without reflection or soul-state semantics',async()=>{
+ const name='Demonic Soul Shield',sourceAbility=source.abilities[name],effect=ABILITY_EFFECTS[name];
+ assert.equal(sourceAbility.bonus,10);assert.equal(sourceAbility.cooldown,8);
+ assert.deepEqual(sourceAbility.requirements,[{type:'skill',amount:16,variable:'Soul Cultivation'},{type:'resource',amount:2,variable:'Willpower'},{type:'resource',amount:35,variable:'Qi'},{type:'skill',amount:3,variable:'Corrupted Qi Cultivation'}]);
+ assert.ok(effect,name);assert.equal(effect.kind,'ward');assert.equal(effect.target,'self');
+ assert.equal(effect.duration,2);assert.equal(effect.amount,10);assert.equal(effect.hits,1);assert.equal(effect.masterySkill,'Soul Cultivation');
+ assert.equal(effect.scope,'Self only: one incoming hit absorbs up to 10 damage for 2 ticks');
+ assert.ok(effect.limits.includes('10 absorption and 2-tick duration are local choices based on source bonus and ward expiry'));
+ assert.ok(effect.limits.includes('No spiritual-damage filter or reflection; any hit type can consume the ward'));
+ assert.ok(effect.limits.includes('Heart-demon scaling and corruption side effects are not modeled'));
+ const s=await enabled();s.rpgProgression={willpower:20,earnedTraits:{}};
+ const noSoul=clone(s);
+ noSoul.sourceSystems.selectedSkills=noSoul.sourceSystems.selectedSkills.filter(skill=>skill!=='Soul Cultivation');
+ deny(noSoul,command('ABILITY_EXECUTE',{name}),'ABILITY_REQUIREMENT_UNMET');
+ const noCorruption=clone(s);noCorruption.sourceSystems.selectedSkills=noCorruption.sourceSystems.selectedSkills.filter(skill=>skill!=='Corrupted Qi Cultivation');
+ deny(noCorruption,command('ABILITY_EXECUTE',{name}),'ABILITY_REQUIREMENT_UNMET');
+ const poor=clone(s);poor.actors.pc_001.qi=34;deny(poor,command('ABILITY_EXECUTE',{name}),'ABILITY_REQUIREMENT_UNMET');
+ const lowWill=clone(s);lowWill.rpgProgression.willpower=1;deny(lowWill,command('ABILITY_EXECUTE',{name}),'ABILITY_REQUIREMENT_UNMET');
+ const cast=act(s,'ABILITY_EXECUTE',{name}),active=abilityEffectsView(cast.state).active.find(row=>row.name===name);
+ assert.equal(cast.gate.costs.Qi,35);assert.equal(cast.gate.costs.Willpower,2);
+ assert.equal(cast.state.actors.pc_001.qi,s.actors.pc_001.qi-35);
+ assert.equal(cast.state.logicalTick,s.logicalTick+1);assert.equal(cast.state.sourceSystems.lastUsed[name],cast.state.logicalTick);
+ assert.equal(active.kind,'ward');assert.equal(active.targetId,'pc_001');assert.equal(active.expiresAt,cast.state.logicalTick+2);
+ assert.equal(cast.state.abilityEffects.active.ward.hitsRemaining,1);
+ const impact=clone(cast.state);
+ assert.deepEqual(absorbAbilityDefense(impact,'pc_001',16,cast.state.logicalTick+1,'physical'),{damage:6,absorbed:10,reduced:0});
+ assert.equal(impact.abilityEffects.active.ward,undefined);
  });
