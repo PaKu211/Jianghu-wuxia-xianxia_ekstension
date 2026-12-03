@@ -190,8 +190,8 @@ This addendum supersedes only the workspace and execution-state snapshot above. 
 
 ### Implemented status and evidence
 
-- Ability catalog coverage: 112 bounded mappings +17 legacy /503 unsupported out of 632 source abilities. These are explicit bounded adaptations, not full source parity.
-- Latest code delivery: Qi Ink Binding code `223e07e`.
+- Ability catalog coverage: 113 bounded mappings +17 legacy /502 unsupported out of 632 source abilities. These are explicit bounded adaptations, not full source parity.
+- Latest code delivery: Silence Bow - Muted Death Arrow code `619be9b`.
 - Flowing Water Cut source/test commit `d7456b8` and handoff/roadmap commit `641a2da` have been pushed to `origin/multihog-jianghu`. AC1-47 passed 47/47 and the focused RPG/catalog integration set passed 17/17. Full suite, TypeScript, native host, and live-provider gates remain unverified for this slice.
 - Staff Art - Sweeping River source/test commit `42b3fc8` and handoff/roadmap commit `9decbfa` have been pushed to `origin/multihog-jianghu`. AC1-48 passed 48/48 and RPG/catalog integration passed 17/17. The mapping deliberately omits knockdown, forced movement, area sweep, and sustained pressure.
 - Rune of Warding source/test commit `82226a6` and handoff/roadmap commit `f4814da` have been pushed to `origin/multihog-jianghu`. AC1-49 passed 49/49 and RPG/catalog integration passed 17/17. The self-ward adaptation explicitly omits source-surface placement and Qi-only filtering.
@@ -566,7 +566,36 @@ This addendum supersedes only the workspace and execution-state snapshot above. 
 - Qi Siphon Field remains unsupported: no non-damaging area drain/transfer over a mixed ally/enemy group exists.
 - Qi Soil Reading remains unsupported: no authoritative soil/root/contamination/underground-threat data exists.
 - Qi Ink Binding code commit `223e07e` maps one local movement bind with 2 Qi drain per tick for a local three-tick duration (Formation Mastery 10, 25 Qi, source bonus 8, cooldown 5). AC1-99 was RED before implementation and passes; the focused catalog/repository/RPG command passed **116/116** (99 + 4 + 13). Coverage is 112 new / 503 unsupported. The duration/drain are local bounds; struggle scaling and multi-target chains are omitted. Full suite and typecheck were not rerun for this JS-only slice.
-- Qi Purification Flame is the next unmapped candidate not already screened in the sorted source list.
+- Qi Purification Flame remains unsupported: poison/corruption cleanse, weak-formation destruction, and Qi-defense filtering have no corresponding condition or target route.
+- Qi Sense Expansion remains unsupported: no distant perception result or ongoing Qi upkeep exists.
+- Qi Siphon Field remains unsupported: no non-damaging area drain/transfer across all nearby allies and enemies exists.
+- Qi Soil Reading remains unsupported: no authoritative soil/root/contamination/underground-threat data is available.
+- Qi Weapon Infusion remains unsupported: no mutable weapon instance or persistent element-infusion lifecycle exists.
+- Qi-Disrupting Jest remains unsupported: there is no next-technique cost modifier or mental/focus condition.
+- Quick Fortification remains unsupported: no constructed wall/trench, material cost, or persistent cover state exists.
+- Recovery Wine Brew remains unsupported: ability effects cannot create inventory or model sustained resource restoration.
+- Resonance Cascade and Resonance Performance remain unsupported: there is no linked construct graph, audience response, or mental/emotional condition.
+- Resonant Fortune remains unsupported: no authoritative divination/prediction result exists.
+- Ribbon Calligraphy Dance remains unsupported: no persistent formation construction or selectable trap/deflect/enhance stance exists.
+- Rune of Ignition remains unsupported: no triggerable surface/object trap or variable Qi-investment state exists.
+- Runic Weapon Empowerment remains unsupported: inventory has no unique mutable weapon instance for a permanent multi-rune upgrade.
+- Saber Art - Cleaving Horizon remains unsupported: a wide multi-opponent arc and burning trail cannot be represented by one local strike.
+- Sacred Demon Art First Gate Hunger, Seventh Gate Sovereignty, and Third Gate Laughter remain unsupported: no deprivation scaling, external-law override, temporary power/stress aura, or escalating laughter state exists.
+- Sacred Formation Override remains unsupported: no enemy formation ownership or Heaven-Sealing Formation deterioration state exists.
+- Sealing Art - Crack Stabilization and Sealing Art - Layered Lock Formation remain unsupported: no seal/crack, keyed lock, or persistent time/blood/phrase gate state exists.
+- Seduction - Distracting Presence, Seduction - Heart's Desire, and Seduction - Qi Charm remain unsupported: no concentration, formation-awareness, motive, receptiveness, or suspicion state exists.
+- Sensory Art Listening Stone remains unsupported: no validated terrain-vibration/sound information result exists.
+- Shadow Doppelganger, Shadow Escape, and Shadow Slip remain unsupported: no autonomous copy, attack-triggered evasion, or tactical shadow-teleport state exists.
+- Shaolin Echoing Palm Sutra remains unsupported: no queued three-impact sequence or Qi cycle-point disruption exists.
+- Shaolin Vajra Rebirth remains unsupported: no death-triggered one-use rebirth or permanent attribute loss exists.
+- Sheng Harmonic Network remains unsupported: no group/ally graph or shared-damage reducer exists.
+- Shield Art - Aegis of the Ten Thousand remains unsupported: wards are self-only and there is no rank-wide protection/morale state.
+- Shield-Spear Combination remains unsupported: no staged shield-bash/spear hit, stagger, or formation follow-up exists.
+- Siege Engineering - Counterweight Mastery and Siege Engineering - Wall-Breaker Doctrine remain unsupported: no validated siege-physics/structural-analysis result exists.
+- Siege Volley remains unsupported: no siege engine, Qi-artillery ammunition, or structure target exists.
+- Silence Bow - Muted Death Arrow code commit `619be9b` maps one normal local Qi strike (source bonus 10, Bow Art mastery, 30 Qi, cooldown 5); silent flight/impact and area hush are omitted. AC1-100 was RED before implementation and passes; the focused catalog/repository/RPG command passed **117/117** (100 + 4 + 13). Coverage is 113 new / 502 unsupported; full suite and typecheck were not rerun for this JS-only slice.
+- Silver Marrow Cleansing Rite remains unsupported: no full-night mineral bath/body-tempering process, ingredient state, or week-long joint condition exists.
+- Sinew Locking Grip is the next sorted unmapped candidate to screen; movement/combat has no maintained grip or pry/throw contest state.
 - Battlefield Dirge remains unsupported: it applies an area debuff to enemy morale/Qi capacity and increases the Qi cost of their techniques, but the effect schema has no morale, hostile Qi-capacity, or technique-cost multiplier state, and an ability cast selects one actor rather than all enemies in range. Qi silence prevents technique use entirely instead of increasing costs. RPG Willpower is player-owned, not a hostile morale channel, so generic silence or Willpower loss would change the source behavior.
 - Axe Art - Thundersplit remains unsupported: its source describes a ground-launched line discharge that stuns targets, while the ability resolver targets one local actor and typed status supports only burn/frost. Movement bind and Qi silence do not reproduce stun; a generic lightning HP strike would replace, not preserve, its core behavior.
 - Alchemy Sovereign Transformation remains unsupported: its temporary living-cauldron/domain converts poison to medicine, incoming attacks to Qi, and wounds to power. The ability ledger has no transformation/domain state, poison channel, attack-to-resource conversion, or ability-driven Qi-refinement loop; generic restore or strike effects would not preserve its core behavior.
