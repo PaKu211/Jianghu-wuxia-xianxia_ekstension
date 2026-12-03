@@ -41,6 +41,7 @@ function effect(kind,options){return Object.freeze({kind,target:'self',duration:
 const ABYSS_BLADE_QI_TRANSFER_PER_HIT=5;
 const HARVEST_STRIKE_QI_TRANSFER_PER_HIT=3;
 const CRIMSON_PETALS_VITALITY_TRANSFER_PER_HIT=8;
+const BLOOD_BLADE_CRIMSON_DRAIN_VITALITY_TRANSFER_PER_HIT=11;
 /** Every number that is not a source prerequisite, cooldown, or strike bonus is
  * local balance for this immutable v1 policy. Scope omissions are user-visible.
  * @type {Record<string,AbilityEffect>} */
@@ -88,6 +89,7 @@ const mapped={
  'Abyss Blade - Qi Devour Slash':effect('strike',{target:'enemy',bonus:10,qiTransferPerHit:ABYSS_BLADE_QI_TRANSFER_PER_HIT,masterySkill:'Sword Art',scope:'One local target: a damaging strike transfers up to 5 Qi to the wielder',limits:['5 Qi per landed strike is local balance; source specifies no amount','Transfer is limited by target Qi and wielder max Qi','Misses and strikes dealing zero HP damage transfer no Qi']}),
  'Harvest Strike':effect('strike',{target:'enemy',bonus:7,qiTransferPerHit:HARVEST_STRIKE_QI_TRANSFER_PER_HIT,masterySkill:'Spirit Farming',scope:'One local target: a damaging harvest strike transfers up to 3 Qi to the wielder',limits:['3 Qi per landed strike is local balance; source specifies no amount','Transfer is limited by target Qi and wielder max Qi','Misses and strikes dealing zero HP damage transfer no Qi','No crop growth, harvest yield, or terrain effects']}),
  'Blood Art Crimson Petals':effect('strike',{target:'enemy',bonus:8,damageType:'physical',vitalityTransferPerHit:CRIMSON_PETALS_VITALITY_TRANSFER_PER_HIT,masterySkill:'Sword Art',scope:'One local target: one crystallized-blood blade strike transfers up to 8 Vitality to the caster',limits:['8 Vitality per landed damaging hit is local balance derived from source bonus','Transfer is bounded by actual HP damage and caster max HP headroom','No multi-petal volley, homing, or ranged targeting is modeled']}),
+ 'Blood Blade - Crimson Drain':effect('strike',{target:'enemy',bonus:11,damageType:'physical',vitalityTransferPerHit:BLOOD_BLADE_CRIMSON_DRAIN_VITALITY_TRANSFER_PER_HIT,masterySkill:'Sword Art',scope:'One local target: one blood-threaded sword slash transfers up to 11 Vitality to the wielder',limits:['11 HP per landed damaging hit is local balance derived from source bonus','Transfer is bounded by actual HP damage and caster max HP headroom','No escalating next-slash damage or wound-dependent targeting is modeled','No extended blood-thread reach or repeated slashes are modeled']}),
  'Meteor Hammer Crash':effect('strike',{target:'enemy',bonus:10,masterySkill:'Chain Fighting',scope:'One local target: direct overhead physical impact',limits:['No Qi-barrier bypass, ground shockwave, area damage, knockback, or extended chain reach']}),
  'Axe Art - Titan Split':effect('strike',{target:'enemy',bonus:4,masterySkill:'Axe Art',scope:'One local target: overhead axe strike',limits:['Does not split formation barriers or Qi constructs; no terrain effects']}),
  // shortcut: charge distance is not tracked; upgrade when distance becomes a journaled combat input.
