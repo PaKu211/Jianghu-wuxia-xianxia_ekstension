@@ -248,6 +248,7 @@ This addendum supersedes only the workspace and execution-state snapshot above. 
 - Qi Absorption Ward was selected because the self-protection portion fits the existing one-hit ward; its Qi-type selection and resource conversion are unsupported.
 - Tribulation Shield remains unsupported: it protects selectively against tribulation lightning and divine-Qi attacks, while `absorbAbilityDefense` mitigates hits without filtering by `damageType`. A generic ward/resistance would overgrant defense.
 - Spirit Tide Enhancement remains unsupported: its effect is shared Qi recovery and resistance to spiritual attacks for nearby allies; current ability restore is single-target HP/meridian, has no ally/group selection, and hit resistance cannot filter spiritual damage.
+- Qi Mind Palace remains unsupported: it shelters its user from mental attacks, illusions, and mind-altering effects while preventing outside action; the runtime has no mental-effect channel or general action-block state. Movement bind and Qi silence do not represent this behavior, and a generic ward would absorb ordinary hits.
 - The current Flowing Water Cut mapping is a bounded offensive slice; it does not change the prior defensive-candidate screening result or claim sustained defense erosion.
 
 ### Continuing gates and worktree care
