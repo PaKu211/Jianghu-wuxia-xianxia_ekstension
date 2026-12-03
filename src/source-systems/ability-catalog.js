@@ -179,7 +179,9 @@ const mapped={
   // shortcut: map the ally's wound-healing portion; Qi transfer and ally-only selection are unsupported.
   'Qi Pulse Heal':effect('restore',{target:'living',amount:5,scope:'One living local target: restores up to 5 HP',limits:['5 HP is a local cap derived from source bonus; source gives no healing amount','No target Qi restoration is modeled','No faction/ally distinction; any valid living local target is eligible']}),
   // shortcut: retain single-hit absorption as a self ward; Qi filtering/refund and overload aren't modeled.
-  'Qi Absorption Ward':effect('ward',{target:'self',duration:1,amount:7,hits:1,scope:'Self only: one incoming hit absorbs up to 7 damage for 1 tick',limits:['7 absorption and 1-tick duration are local choices based on source bonus and ward resolution','No Qi-only filter or Qi conversion is modeled; any hit can consume the ward','No meridian overload or strain is modeled']})
+  'Qi Absorption Ward':effect('ward',{target:'self',duration:1,amount:7,hits:1,scope:'Self only: one incoming hit absorbs up to 7 damage for 1 tick',limits:['7 absorption and 1-tick duration are local choices based on source bonus and ward resolution','No Qi-only filter or Qi conversion is modeled; any hit can consume the ward','No meridian overload or strain is modeled']}),
+  // shortcut: retain the companion-healing portion; Qi transfer and bond checks have no target-state route.
+  'Qi Transfer to Companion':effect('restore',{target:'living',amount:6,scope:'One living local target: restores up to 6 HP',limits:['6 HP is a local cap derived from source bonus; source gives no healing amount','No target Qi transfer or bonded-companion validation is modeled','Any living local target is eligible; no beast/faction distinction is enforced']})
 };
 for(const [name,e] of Object.entries(mapped)){
  const source=REGISTRY.abilities[name];
