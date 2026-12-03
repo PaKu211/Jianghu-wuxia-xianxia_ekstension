@@ -232,6 +232,7 @@ This addendum supersedes only the workspace and execution-state snapshot above. 
 - Plum Blossom Fourth Form Winter Endurance was selected because the defensive core maps to existing self-resistance; its named parry arcs, counters, and morale effects have no current runtime representation.
 - Ironwood Guard code commit `1cbea12` and handoff/roadmap commit `0a7bb4f` have been pushed to `origin/multihog-jianghu`. It maps puppet interposition to a one-hit self ward (local cap 3); puppet entity, interception movement, and higher-skill blade parry are omitted. AC1-69 passed 69/69; RPG/catalog integration passed 17/17.
 - Ironwood Guard was selected because its single incoming-hit protection maps to the existing ward reducer; puppet movement, puppet durability, and skill-scaled parrying are not represented.
+- Venom-Slowing Blood remains unsupported: the effect delays poison progression, but the typed combat runtime currently models only burn and frost statuses. Generic resistance or healing would not preserve the source's poison-specific timing behavior.
 - The current Flowing Water Cut mapping is a bounded offensive slice; it does not change the prior defensive-candidate screening result or claim sustained defense erosion.
 
 ### Continuing gates and worktree care
