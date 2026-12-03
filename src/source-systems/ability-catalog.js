@@ -171,7 +171,9 @@ const mapped={
   // shortcut: represent the puppet's one-hit protection as a self ward; no puppet actor is spawned.
   'Ironwood Guard':effect('ward',{target:'self',duration:1,amount:3,hits:1,scope:'Self only: one incoming hit absorbs up to 3 damage for 1 tick',limits:['3 absorption and 1-tick duration are local choices based on source bonus and next-hit resolution','No puppet entity, interception movement, or higher-skill blade parry is modeled']}),
   // shortcut: retain the avatar's protective function as one ward; autonomous attacks are omitted.
-  'Dao Guardian Avatar':effect('ward',{target:'self',duration:2,amount:13,hits:1,scope:'Self only: one incoming hit absorbs up to 13 damage for 2 ticks',limits:['13 absorption and 2-tick duration are local choices based on source bonus and ward expiry','No guardian avatar, autonomous action, or counterattack is modeled']})
+  'Dao Guardian Avatar':effect('ward',{target:'self',duration:2,amount:13,hits:1,scope:'Self only: one incoming hit absorbs up to 13 damage for 2 ticks',limits:['13 absorption and 2-tick duration are local choices based on source bonus and ward expiry','No guardian avatar, autonomous action, or counterattack is modeled']}),
+  // shortcut: retain the wound-sealing portion as capped HP restoration; no pill or Qi refill is created.
+  'Emergency Qi Pill Synthesis':effect('restore',{target:'self',amount:7,scope:'Self: immediately restores up to 7 HP',limits:['7 HP is a local cap derived from source bonus; source gives no healing amount','No pill item is created and no Qi is restored']})
 };
 for(const [name,e] of Object.entries(mapped)){
  const source=REGISTRY.abilities[name];
