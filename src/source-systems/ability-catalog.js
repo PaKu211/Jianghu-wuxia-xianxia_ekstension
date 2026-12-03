@@ -104,6 +104,8 @@ const mapped={
  'Spear Art - Serpent Coil':effect('strike',{target:'enemy',bonus:9,armorPierce:4,damageType:'physical',masterySkill:'Spear Art',scope:'One local target: precise spear thrust through a guard gap',limits:['Armor pierce 4 is local balance; no guaranteed hit or full defense bypass']}),
  // shortcut: six armor points model a limited shield split; stance and injury rules aren't represented.
  'Axe Art - Mountain-Splitting Arc':effect('strike',{target:'enemy',bonus:18,armorPierce:6,damageType:'physical',masterySkill:'Axe Art',scope:'One local target: committed overhead axe arc',limits:['Armor pierce 6 is local balance; no guaranteed hit, stance collapse, bone injury, or total shield destruction']}),
+ // shortcut: one arriving verdict is actionable; height/weight scaling and formation cleaving aren't simulated.
+ 'Axe Art - Timberfall Guillotine':effect('strike',{target:'enemy',bonus:32,damageType:'physical',masterySkill:'Axe Art',scope:'One local target: leaping descending axe strike',limits:['One normally resolved hit only; no formation cleave or terrain effects','No height, body-weight, or Qi-conversion scaling; no guaranteed hit']}),
  // shortcut: the dome is self-only and single-hit; no ally protection or defensive retaliation.
  'Qi Shield Dome':effect('ward',{target:'self',duration:4,amount:4,hits:1,scope:'Self only: one hit absorbs up to 4 damage',limits:['No nearby allies, focus lock, or attack restriction','No adaptive defense, reflection, or retaliation']}),
  // shortcut: local cap3/duration2; dimensional force routing is not modeled.
