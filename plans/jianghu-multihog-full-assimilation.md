@@ -190,7 +190,7 @@ This addendum supersedes only the workspace and execution-state snapshot above. 
 
 ### Implemented status and evidence
 
-- Ability catalog coverage: 98 bounded mappings +17 legacy /517 unsupported out of 632 source abilities. These are explicit bounded adaptations, not full source parity.
+- Ability catalog coverage: 99 bounded mappings +17 legacy /516 unsupported out of 632 source abilities. These are explicit bounded adaptations, not full source parity.
 - Latest remote delivery: Blood Blade - Crimson Drain code `5805ff6`, recorded in handoff/roadmap commit `d7767c5`.
 - Flowing Water Cut source/test commit `d7456b8` and handoff/roadmap commit `641a2da` have been pushed to `origin/multihog-jianghu`. AC1-47 passed 47/47 and the focused RPG/catalog integration set passed 17/17. Full suite, TypeScript, native host, and live-provider gates remain unverified for this slice.
 - Staff Art - Sweeping River source/test commit `42b3fc8` and handoff/roadmap commit `9decbfa` have been pushed to `origin/multihog-jianghu`. AC1-48 passed 48/48 and RPG/catalog integration passed 17/17. The mapping deliberately omits knockdown, forced movement, area sweep, and sustained pressure.
@@ -292,7 +292,25 @@ This addendum supersedes only the workspace and execution-state snapshot above. 
 - Blood Curse Transmission remains unsupported: it requires an open wound and causes Qi corruption, technique weakening, gradual demonic cultivation conversion, and possible madness (Blood Qi Cultivation 16, Soul Cultivation 12, 40 Qi). Temporary combat `weaken` modifiers do not represent wound state, corruption, cultivation conversion, or madness; mapping only a penalty would lose the curse's central behavior.
 - Blood Mirror Counter remains unsupported: it reacts to an incoming hit, reflects that attack to its source with damage scaled by pain, and adds blood-curse properties. `absorbAbilityDefense` gets no attacker/return target and only mitigates incoming damage; ability execution has no reaction window or reflected-damage/curse route.
 - Blood Oath Resonance remains unsupported: it requires a genuine blood oath/life debt/blood bond, then grants both cultivators temporary attribute bonuses and shared condition awareness. Ability effects have no bond validation, paired-target duration, attribute modifier, or shared-perception channel.
-- Blood Pact - Oath of Mutual Aid is the next sorted unmapped candidate to screen.
+- Blood Pact - Oath of Mutual Aid remains unsupported: it bonds willing parties to share Qi recovery until the bond is broken or completed. Timed ability advancement supports bounded target Qi drain but not shared recovery, consent, pair state, or bond lifecycle.
+- Blood Pact - Vengeance Contract remains unsupported: an oath against a specific wrong should boost combat against its target while penalizing Qi until fulfillment. No wrong/oath/fulfillment state or target-specific self-buff/Qi penalty exists.
+- Blood Pact Crafting - Binding of Equals remains unsupported: consensual pact terms, mutual breach consequences, and proximity strength bonuses have no pact or paired-buff ledger.
+- Blood Pact Crafting - Debt Made Flesh remains unsupported: a unilateral debtor-creditor binding transfers strength and burns near betrayal, but no contract, strength-transfer, or proximity-triggered mark state exists.
+- Blood Pact Enhancement remains unsupported: a Vitality sacrifice powers a scaled buff and increases the next pact's cost; the effect runtime has no self-stat buff, demonic-interest, or future-cost modifier.
+- Blood Qi - Blood Oath Binding remains unsupported: a willing, long-distance oath with betrayal consequences has no participant-consent or oath-enforcement state.
+- Blood Qi Eruption remains unsupported: its permanent Vitality loss, timed Body/Agility boost, and visible aging are not represented by the ability effects.
+- Body Burst Overdrive remains unsupported: timed physical-attribute doubling followed by Qi exhaustion and injury has no matching buff/aftermath channel.
+- Body Flicker remains unsupported: the source's combat blink/evade has no tactical position or attack-avoidance reaction; `MOVE_AREA` is authored area traversal, not combat teleportation.
+- Bone Blade - Skeletal Extension remains unsupported: independent curved bone attacks and persistent growing wound fragments lack an actor/action or wound-status representation.
+- Bow Art - Charged Piercing Ray remains unsupported: no held-draw timing/scaling, line-of-fire, multi-target piercing, or hundreds-of-meters range exists.
+- Bow Art - Piercing Star Shot remains unsupported: the effect runtime cannot represent a woundless projectile piercing multiple targets in a line.
+- Bow Art - Rain of a Thousand Arrows remains unsupported: area fragments and multi-target tracking/convergence exceed one-actor targeting.
+- Bow Art - Spirit Tracking Arrow remains unsupported: no persistent projectile, obstacle/flee tracking, focus maintenance, or extended range exists.
+- Bow Art - Starfall Judgment remains unsupported: delayed tracking, guaranteed impact, and area detonation are not modeled by ordinary strike rolls.
+- Bow Art - Trinity Shot remains unsupported: one strike cannot represent three simultaneous targets, triple convergence, or linked damage.
+- Bow Art - Void Arrow remains unsupported: no phased path, Qi-core target, defense-type filtering, or meridian injury is represented.
+- Bow Art - Lightning Call Arrow code commit `32f0d87` maps one local arrow-delivered lightning strike (source bonus 7, Bow Art mastery, 20 Qi, cooldown 3). It omits arrow trajectory, launch delay, and area lightning. The combined focused catalog/repository/RPG command passed 102/102; coverage is 99 new / 516 unsupported. The full suite and typecheck were not run for this JS-only slice.
+- Brew Comprehension Tea is the next sorted unmapped catalog candidate to screen.
 - Battlefield Dirge remains unsupported: it applies an area debuff to enemy morale/Qi capacity and increases the Qi cost of their techniques, but the effect schema has no morale, hostile Qi-capacity, or technique-cost multiplier state, and an ability cast selects one actor rather than all enemies in range. Qi silence prevents technique use entirely instead of increasing costs. RPG Willpower is player-owned, not a hostile morale channel, so generic silence or Willpower loss would change the source behavior.
 - Axe Art - Thundersplit remains unsupported: its source describes a ground-launched line discharge that stuns targets, while the ability resolver targets one local actor and typed status supports only burn/frost. Movement bind and Qi silence do not reproduce stun; a generic lightning HP strike would replace, not preserve, its core behavior.
 - Alchemy Sovereign Transformation remains unsupported: its temporary living-cauldron/domain converts poison to medicine, incoming attacks to Qi, and wounds to power. The ability ledger has no transformation/domain state, poison channel, attack-to-resource conversion, or ability-driven Qi-refinement loop; generic restore or strike effects would not preserve its core behavior.
