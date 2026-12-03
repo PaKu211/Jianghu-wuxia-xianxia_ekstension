@@ -190,7 +190,7 @@ This addendum supersedes only the workspace and execution-state snapshot above. 
 
 ### Implemented status and evidence
 
-- Ability catalog coverage: 75 bounded mappings +17 legacy /540 unsupported out of 632 source abilities. These are explicit bounded adaptations, not full source parity.
+- Ability catalog coverage: 76 bounded mappings +17 legacy /539 unsupported out of 632 source abilities. These are explicit bounded adaptations, not full source parity.
 - Latest remote deliveries: Blood Qi Regeneration `86e611c`; Meridian Restoration Art `47b370b`; Iron Forearm Block `021899d`.
 - Flowing Water Cut source/test commit `d7456b8` and handoff/roadmap commit `641a2da` have been pushed to `origin/multihog-jianghu`. AC1-47 passed 47/47 and the focused RPG/catalog integration set passed 17/17. Full suite, TypeScript, native host, and live-provider gates remain unverified for this slice.
 - Staff Art - Sweeping River source/test commit `42b3fc8` and handoff/roadmap commit `9decbfa` have been pushed to `origin/multihog-jianghu`. AC1-48 passed 48/48 and RPG/catalog integration passed 17/17. The mapping deliberately omits knockdown, forced movement, area sweep, and sustained pressure.
@@ -209,10 +209,12 @@ This addendum supersedes only the workspace and execution-state snapshot above. 
 - Demonic Soul Shield code commit `e4a229d` and handoff/roadmap commit `577cd51` have been pushed to `origin/multihog-jianghu`. It maps a self-only one-hit ward (local cap 10/duration 2). Reflection, spiritual-damage filtering, heart-demon scaling, and corruption are omitted. AC1-59 passed 59/59; RPG/catalog integration passed 17/17.
 - Corrupted Healing Light code commit `aceb884` and handoff/roadmap commit `feae145` have been pushed to `origin/multihog-jianghu`. It maps the ally-healing core to the existing living-target restore effect (local cap 8 HP). Qi restoration, demonic corruption, and faction/ally validation are unsupported. AC1-60 passed 60/60; RPG/catalog integration passed 17/17.
 - Demonic Body Hardening code commit `f7b2474` and handoff/roadmap commit `f7ec24b` have been pushed to `origin/multihog-jianghu`. It maps to self-only repeated hit reduction (local cap 10/duration 3); demonic meridian corruption and harder purification are omitted. AC1-61 passed 61/61; RPG/catalog integration passed 17/17.
+- Phoenix Rebirth Flames code commit `330c7a7` maps to immediate self HP restoration (local cap 14); ongoing tissue regeneration and stronger-flesh durability are unsupported. AC1-62 passed 62/62; RPG/catalog integration passed 17/17. Handoff/roadmap commit and push status pending.
+- Formation Shield remains unsupported because Qi-only filtering and adaptive resistance based on previously blocked attacks are not represented by the current ward effect.
 - Screening declined Shaolin Mountain Does Not Move (realm-based knockback immunity) and Shield Art - Wall of Resolve (stationary protection for allies behind the caster): neither core behavior is represented by the current bounded effect runtime.
 - Soul Ward Ritual remains unsupported: its central protection targets soul/identity intrusions rather than damage the current ward runtime can absorb.
 - Immovable Gate AC1-44 focused suite passed 44/44; RPG/catalog integration passed 17/17. The full suite and typecheck were not rerun for that slice. Historical full-suite verification timed out at test945/900s; the typecheck wrapper timed out at 900s across 54 serial `tsc` fixtures.
-- Candidate screening remains bounded: Soul Ward Ritual's protection from soul intrusions is unsupported; Corrupted Healing Light and Demonic Body Hardening were selected because their central direct-healing and damage-mitigation effects map to existing components, while their secondary resource, corruption, and targeting details remain unsupported.
+- Candidate screening remains bounded: Soul Ward Ritual's protection from soul intrusions and Formation Shield's adaptive Qi-only barrier remain unsupported; Phoenix Rebirth Flames was selected because its central direct-healing effect maps to existing capped HP restoration, while its lasting tissue effects remain unsupported.
 - The current Flowing Water Cut mapping is a bounded offensive slice; it does not change the prior defensive-candidate screening result or claim sustained defense erosion.
 
 ### Continuing gates and worktree care
