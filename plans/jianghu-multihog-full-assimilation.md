@@ -190,8 +190,8 @@ This addendum supersedes only the workspace and execution-state snapshot above. 
 
 ### Implemented status and evidence
 
-- Ability catalog coverage: 67 bounded mappings +17 legacy /548 unsupported out of 632 source abilities. These are explicit bounded adaptations, not full source parity.
-- Latest remote deliveries: Serpent Coil Bind `120ddfd`; Wind Severing Blade `f77d205`; Abyssal Chains `6892c0b`.
+- Ability catalog coverage: 68 bounded mappings +17 legacy /547 unsupported out of 632 source abilities. These are explicit bounded adaptations, not full source parity.
+- Latest remote deliveries: Wind Severing Blade `f77d205`; Abyssal Chains `6892c0b`; Wrathful Edict `8495520`.
 - Flowing Water Cut source/test commit `d7456b8` and handoff/roadmap commit `641a2da` have been pushed to `origin/multihog-jianghu`. AC1-47 passed 47/47 and the focused RPG/catalog integration set passed 17/17. Full suite, TypeScript, native host, and live-provider gates remain unverified for this slice.
 - Staff Art - Sweeping River source/test commit `42b3fc8` and handoff/roadmap commit `9decbfa` have been pushed to `origin/multihog-jianghu`. AC1-48 passed 48/48 and RPG/catalog integration passed 17/17. The mapping deliberately omits knockdown, forced movement, area sweep, and sustained pressure.
 - Rune of Warding source/test commit `82226a6` and handoff/roadmap commit `f4814da` have been pushed to `origin/multihog-jianghu`. AC1-49 passed 49/49 and RPG/catalog integration passed 17/17. The self-ward adaptation explicitly omits source-surface placement and Qi-only filtering.
@@ -200,6 +200,7 @@ This addendum supersedes only the workspace and execution-state snapshot above. 
 - Abyssal Chains of Torment code commit `6892c0b` and handoff/roadmap commit `7b76d1c` have been pushed to `origin/multihog-jianghu`. The mapping is one local movement bind (three-tick duration is local); source spiritual torment, realm scaling, soul binding, and Qi escape remain unsupported. AC1-52 passed 52/52 and RPG/catalog integration passed 17/17.
 - Divine Qi - Wrathful Edict code commit `8495520` and handoff/roadmap commit `f8861c9` have been pushed to `origin/multihog-jianghu`. It maps to a normal one-target Qi strike using source gates/cost/cooldown; sealed-power attention is not simulated. AC1-53 passed 53/53 and RPG/catalog integration 17/17.
 - Screening rejected Abyssal Grasp because dimensional reach through barriers and forced pull are unsupported. Plum Blossom First Form Morning Dew is already a legacy component and was not counted twice.
+- Blood Qi Regeneration is adapted to a local capped immediate self-restore (9 HP, based on source bonus); ongoing regeneration, anatomical repair, blood-loss reversal, and source vulnerability are omitted. AC1-54 passed 54/54; RPG/catalog integration passed 17/17. Code commit `86e611c`; handoff/roadmap commit and push status pending.
 - Immovable Gate AC1-44 focused suite passed 44/44; RPG/catalog integration passed 17/17. The full suite and typecheck were not rerun for that slice. Historical full-suite verification timed out at test945/900s; the typecheck wrapper timed out at 900s across 54 serial `tsc` fixtures.
 - Candidate screening found no additional defensive source ability whose core behavior maps honestly to the existing bounded runtime. Continue data-only screening and add new mappings only when the central behavior is supported; explicitly record omitted mechanics and local balance choices.
 - The current Flowing Water Cut mapping is a bounded offensive slice; it does not change the prior defensive-candidate screening result or claim sustained defense erosion.
