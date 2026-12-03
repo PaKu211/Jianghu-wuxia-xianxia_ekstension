@@ -190,8 +190,8 @@ This addendum supersedes only the workspace and execution-state snapshot above. 
 
 ### Implemented status and evidence
 
-- Ability catalog coverage: 120 bounded mappings +17 legacy /495 unsupported out of 632 source abilities. These are explicit bounded adaptations, not full source parity.
-- Latest code delivery: bounded staff, spear, and sword strikes code `9c61bbb`.
+- Ability catalog coverage: 123 bounded mappings +17 legacy /492 unsupported out of 632 source abilities. These are explicit bounded adaptations, not full source parity.
+- Latest code delivery: bounded Tidal Wave, Thundercrack, and Zephyr strikes code `f087e62`.
 - Flowing Water Cut source/test commit `d7456b8` and handoff/roadmap commit `641a2da` have been pushed to `origin/multihog-jianghu`. AC1-47 passed 47/47 and the focused RPG/catalog integration set passed 17/17. Full suite, TypeScript, native host, and live-provider gates remain unverified for this slice.
 - Staff Art - Sweeping River source/test commit `42b3fc8` and handoff/roadmap commit `9decbfa` have been pushed to `origin/multihog-jianghu`. AC1-48 passed 48/48 and RPG/catalog integration passed 17/17. The mapping deliberately omits knockdown, forced movement, area sweep, and sustained pressure.
 - Rune of Warding source/test commit `82226a6` and handoff/roadmap commit `f4814da` have been pushed to `origin/multihog-jianghu`. AC1-49 passed 49/49 and RPG/catalog integration passed 17/17. The self-ward adaptation explicitly omits source-surface placement and Qi-only filtering.
@@ -642,7 +642,42 @@ This addendum supersedes only the workspace and execution-state snapshot above. 
 - Sword Intent Condensation remains unsupported: no persistent weaponless Qi blade exists.
 - Sword Intent Release remains unsupported: no persistent area blade field or domain trap exists.
 - Talisman Craft - Double-Layer Script remains unsupported: inventory has no unique mutable talisman or hidden trigger script.
-- Sword Intent Condensation is the next sorted unmapped candidate not already screened.
+- Talisman Craft - Instant Ward Deployment remains unsupported: its choices are deployable area structures, with no talisman-instance validation or area/structure state.
+- Tea Ceremony - Calming Brew, Tea Ceremony Calm, and Tea Ceremony Heart-Settling Pour remain unsupported: no ceremony progress, group condition, Qi deviation, heart-demon, or honesty state exists.
+- Terrain Reading - Ambush Sense and Terrain Reading - General's Ground remain unsupported: no validated terrain/ambush/tactical prediction result exists.
+- Thorn Whip - Barb Lash remains unsupported: no embedded-thorn status, removal action, or localized Qi-suppression state exists.
+- Thousand Li Voice and Thousand Pound Gravity Stance remain unsupported: no distance-aware sound delivery or forced-displacement immunity/ongoing Qi upkeep exists.
+- Thousand Strings Unbound and Thousand-Link Storm remain unsupported: no independently acting puppets, multi-action controller, or area target set exists.
+- Thousand-Pound Frame Carry remains unsupported: no burden/carry-capacity state exists.
+- Thunder Chain Lightning and Thunder Dash remain unsupported: no multi-target chain selection or path hitbox/scorched trail exists.
+- Time Hammer - Temporal Ripple Slam, Time Sense - Accelerated Reaction, and Time Sense - Temporal Warning remain unsupported: no temporal status, extra action, or forecast/reaction state exists.
+- Torture Art - Pain Harvest remains unsupported: Qi transfer only follows landed damage, with no pain extraction/emotional residue channel.
+- Training Clarity Meditation remains unsupported: no training-session or ability-driven curriculum-XP modifier exists.
+- Tribulation Absorption remains unsupported: no tribulation event, hazardous absorption outcome, or permanent advancement route exists.
+- Twin Soul Resonance remains unsupported: no consensual shared-sense/Qi link or severe-wound break state exists.
+- Vajra's Last Mortgage remains unsupported: no lifespan debit or irreversible aging/body-advancement operation exists.
+- Vine Binding Field remains unsupported: no area vegetation, multi-target bind/Qi drain, or soil-enrichment reducer exists.
+- Vitality Conversion remains unsupported: no ability-driven Qi gain, lifespan, or conversion-injury state exists.
+- Void Corruption Spread, Void Qi - Dimensional Anchor, Void Qi - Hollow Step, and Void Qi - Hungry Palm remain unsupported: no meridian corruption/conversion, dimensional weakpoint, invisibility/intangibility, or space-subtraction defense bypass exists.
+- Void Qi - Severed Space Prison, Void Slash, and Void Step remain unsupported: no pocket-region containment, persistent Qi/foundation link, or nonlocal movement effect exists.
+- Void Walking - Between Worlds, Void Walking - Dimensional Step, Void Walking - Doorway Between Breaths, and Void Walking - Fold-Step Ambush remain unsupported: no dual-plane interaction, teleport, persistent party portal, or positional teleport-strike route exists.
+- Void Walking - Pocket Access remains unsupported: inventory has no personal dimensional storage/capacity.
+- War Drum Heartbeat remains unsupported: no reaction/attack-speed, ability-driven Qi recovery, or heart-strain modifier exists.
+- Water Dao - Tidal Devastation, Water Flow Deflection, and Water Walk Technique remain unsupported: no area displacement/Qi silence, reaction-timed force redirection, or water-surface traversal exists.
+- Weighted Frame Drill remains unsupported: no equipment-bound season-long training or delayed body adaptation exists.
+- Whip Art - Thousand Lash Domain and Whip Art - Void Rip Crack remain unsupported: no multi-direction area targeting or rift targets for armor/formations/techniques exist.
+- Whirlpool Spear - Vortex Pull Thrust remains unsupported: no forced-displacement or pull-resistance contest exists.
+- Will Breaker Pressure and Willpower Fortress remain unsupported: no mental/social pressure, honesty, or mental-intrusion condition exists.
+- Wind Dao - Severing Calm remains unsupported: no charge-up or variable release-power state exists.
+- Wind Qi - Gale Corridor, Wind Qi - Sky-Riding Zephyr Lord, and Wind Rider Gale remain unsupported: no persistent area wind modifier, projectile redirection, flight, or altitude state exists.
+- Wind Rider Step remains unsupported: movement has no action-speed or distance-scaling component.
+- Wine Qi Circulation remains unsupported: no alcohol condition or ability-driven Qi/speed buff exists.
+- Wood Qi - Verdant Sanctuary remains unsupported: no constructed grove, area membership, environmental provisioning, or concealment state exists.
+- World-Bearing Carry remains unsupported: no carried-weight state exists.
+- Wudang Primordial Unity, Wudang Returning Wave, and Wudang Still Water Heart remain unsupported: no unlimited Qi exchange, reactive force counter, or mind-defense/precognition channel exists.
+- Yin-Yang Reversal Strike and Yin-Yang Synchronization remain unsupported: no temporary elemental conversion or consensual shared-Qi state exists.
+- Tidal Wave Slash, Whip Art - Thundercrack Lash, and Wind Blade - Zephyr Cut code commit `f087e62` maps one local Qi hit each. AC1-108–110 were RED before implementation; `node --test tests/ability-catalog-v1.test.js tests/ability-catalog-integration.test.js tests/rpg-core-integration.test.js` passed **127/127** (110 + 4 + 13). Coverage is 123 new / 492 unsupported. Omitted: water-proximity scaling/formation clearing; sonic boom/area disorientation/Qi-enabled armor bypass; extended reach/near-undodgeable accuracy/multiple cuts. Full suite and typecheck were not rerun for these JS-only mappings.
+- Sorted screening is complete through the final registry entry, Yin-Yang Synchronization. Every unsupported ability effect is now individually named in the handoff screening ledger. Continue only with a different parity domain or after a demonstrated runtime capability gap is implemented.
 - Battlefield Dirge remains unsupported: it applies an area debuff to enemy morale/Qi capacity and increases the Qi cost of their techniques, but the effect schema has no morale, hostile Qi-capacity, or technique-cost multiplier state, and an ability cast selects one actor rather than all enemies in range. Qi silence prevents technique use entirely instead of increasing costs. RPG Willpower is player-owned, not a hostile morale channel, so generic silence or Willpower loss would change the source behavior.
 - Axe Art - Thundersplit remains unsupported: its source describes a ground-launched line discharge that stuns targets, while the ability resolver targets one local actor and typed status supports only burn/frost. Movement bind and Qi silence do not reproduce stun; a generic lightning HP strike would replace, not preserve, its core behavior.
 - Alchemy Sovereign Transformation remains unsupported: its temporary living-cauldron/domain converts poison to medicine, incoming attacks to Qi, and wounds to power. The ability ledger has no transformation/domain state, poison channel, attack-to-resource conversion, or ability-driven Qi-refinement loop; generic restore or strike effects would not preserve its core behavior.
