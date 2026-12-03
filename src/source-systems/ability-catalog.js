@@ -137,7 +137,9 @@ const mapped={
  // shortcut: preserve movement restraint only; soul binding and realm-scaled torment are unsupported.
  'Abyssal Chains of Torment':effect('bind',{target:'enemy',duration:3,scope:'One local target: movement restrained by abyssal chains',limits:['Three-tick duration is a local balance choice','No spiritual agony, HP damage, or realm-scaled suffering','No body-and-soul binding or Qi-based escape mechanic']}),
  // shortcut: model only the single-target divine-Qi impact; sealed-power attention is narrative.
- 'Divine Qi - Wrathful Edict':effect('strike',{target:'enemy',bonus:34,damageType:'qi',masterySkill:'Divine Qi Cultivation',scope:'One local target: a spoken divine-Qi edict strikes with force',limits:['No sealed-power attention or narrative retaliation is simulated','No area effect or automatic hit']})
+ 'Divine Qi - Wrathful Edict':effect('strike',{target:'enemy',bonus:34,damageType:'qi',masterySkill:'Divine Qi Cultivation',scope:'One local target: a spoken divine-Qi edict strikes with force',limits:['No sealed-power attention or narrative retaliation is simulated','No area effect or automatic hit']}),
+ // shortcut: use source bonus 9 as a local immediate-recovery cap; blood-specific drawbacks are unsupported.
+ 'Blood Qi Regeneration':effect('restore',{target:'self',amount:9,scope:'Self: immediately restores up to 9 HP',limits:['9 HP is a local cap derived from source bonus; source gives no healing amount','No regeneration over time, tendon reconstruction, or blood-loss reversal','No vulnerability to blood-attuned attacks is simulated']})
 };
 for(const [name,e] of Object.entries(mapped)){
  const source=REGISTRY.abilities[name];
