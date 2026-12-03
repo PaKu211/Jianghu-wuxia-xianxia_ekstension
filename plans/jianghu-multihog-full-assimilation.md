@@ -190,7 +190,7 @@ This addendum supersedes only the workspace and execution-state snapshot above. 
 
 ### Implemented status and evidence
 
-- Ability catalog coverage: 83 bounded mappings +17 legacy /532 unsupported out of 632 source abilities. These are explicit bounded adaptations, not full source parity.
+- Ability catalog coverage: 84 bounded mappings +17 legacy /531 unsupported out of 632 source abilities. These are explicit bounded adaptations, not full source parity.
 - Latest remote deliveries: Blood Qi Regeneration `86e611c`; Meridian Restoration Art `47b370b`; Iron Forearm Block `021899d`.
 - Flowing Water Cut source/test commit `d7456b8` and handoff/roadmap commit `641a2da` have been pushed to `origin/multihog-jianghu`. AC1-47 passed 47/47 and the focused RPG/catalog integration set passed 17/17. Full suite, TypeScript, native host, and live-provider gates remain unverified for this slice.
 - Staff Art - Sweeping River source/test commit `42b3fc8` and handoff/roadmap commit `9decbfa` have been pushed to `origin/multihog-jianghu`. AC1-48 passed 48/48 and RPG/catalog integration passed 17/17. The mapping deliberately omits knockdown, forced movement, area sweep, and sustained pressure.
@@ -234,6 +234,8 @@ This addendum supersedes only the workspace and execution-state snapshot above. 
 - Ironwood Guard was selected because its single incoming-hit protection maps to the existing ward reducer; puppet movement, puppet durability, and skill-scaled parrying are not represented.
 - Venom-Slowing Blood remains unsupported: the effect delays poison progression, but the typed combat runtime currently models only burn and frost statuses. Generic resistance or healing would not preserve the source's poison-specific timing behavior.
 - Brew Warming Tonic remains unsupported: its selective six-turn ice/cold and Qi-suppression protection cannot be represented by generic hit resistance, which has no damage-type filter, frost prevention, environmental hazard channel, or Qi-suppression immunity.
+- Dao Guardian Avatar code commit `e427051` maps its protective interception to a one-hit self ward (local cap 13, two-tick duration). Autonomous avatar actions and counters are omitted. AC1-70 passed 70/70; RPG/catalog integration passed 17/17. Handoff/roadmap commit and push status pending.
+- Dao Guardian Avatar was selected because interception and shielding fit the existing ward; the runtime does not support a semi-autonomous guardian or its attacks.
 - The current Flowing Water Cut mapping is a bounded offensive slice; it does not change the prior defensive-candidate screening result or claim sustained defense erosion.
 
 ### Continuing gates and worktree care
