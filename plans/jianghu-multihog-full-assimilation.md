@@ -190,7 +190,7 @@ This addendum supersedes only the workspace and execution-state snapshot above. 
 
 ### Implemented status and evidence
 
-- Ability catalog coverage: 89 bounded mappings +17 legacy /526 unsupported out of 632 source abilities. These are explicit bounded adaptations, not full source parity.
+- Ability catalog coverage: 90 bounded mappings +17 legacy /525 unsupported out of 632 source abilities. These are explicit bounded adaptations, not full source parity.
 - Latest remote deliveries: Blood Qi Regeneration `86e611c`; Meridian Restoration Art `47b370b`; Iron Forearm Block `021899d`.
 - Flowing Water Cut source/test commit `d7456b8` and handoff/roadmap commit `641a2da` have been pushed to `origin/multihog-jianghu`. AC1-47 passed 47/47 and the focused RPG/catalog integration set passed 17/17. Full suite, TypeScript, native host, and live-provider gates remain unverified for this slice.
 - Staff Art - Sweeping River source/test commit `42b3fc8` and handoff/roadmap commit `9decbfa` have been pushed to `origin/multihog-jianghu`. AC1-48 passed 48/48 and RPG/catalog integration passed 17/17. The mapping deliberately omits knockdown, forced movement, area sweep, and sustained pressure.
@@ -254,6 +254,8 @@ This addendum supersedes only the workspace and execution-state snapshot above. 
 - Qi Absorption Field remains unsupported: it continuously restores the caster's Qi by absorbing ambient energy and incoming enemy techniques. Existing timed ability advancement only drains Qi for a bound target, while ordinary passive/rest recovery has no ability-driven rate modifier or environmental/technique absorption state.
 - Qi Restoration Circle remains unsupported: its placed formation continuously restores Qi to every actor standing inside until depleted or destroyed. The ability restore route selects one local target and changes only HP/meridian; timed ability settlement currently supports a bound-target Qi drain, not area recovery, formation membership, or a finite circle Qi pool.
 - Qi Vein Tap remains unsupported: it accelerates self-Qi recovery only where spirit-vein/Qi density is high; no such location-state field exists, and current ability restore cannot change Qi or alter the fixed passive/rest recovery rate.
+- Beast Bond Shared Vitality code commit `2e68760` has been pushed to `origin/multihog-jianghu`. It maps tamer-to-recipient wound healing to one living-target HP restore (local cap 12) while paying its source 30 Vitality cost. Bond validation and reciprocal beast-to-tamer transfer are omitted. AC1-76 passed 76/76; RPG/catalog integration passed 17/17.
+- Beast Bond Shared Vitality was selected because actor HP serves as Vitality and the existing restore effect can heal one local living target; the engine has no bond graph or reciprocal two-way transfer.
 - The current Flowing Water Cut mapping is a bounded offensive slice; it does not change the prior defensive-candidate screening result or claim sustained defense erosion.
 
 ### Continuing gates and worktree care
