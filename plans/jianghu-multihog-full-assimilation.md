@@ -190,8 +190,8 @@ This addendum supersedes only the workspace and execution-state snapshot above. 
 
 ### Implemented status and evidence
 
-- Ability catalog coverage: 70 bounded mappings +17 legacy /545 unsupported out of 632 source abilities. These are explicit bounded adaptations, not full source parity.
-- Latest remote deliveries: Wrathful Edict `8495520`; Blood Qi Regeneration `86e611c`; Meridian Restoration Art `47b370b`.
+- Ability catalog coverage: 71 bounded mappings +17 legacy /544 unsupported out of 632 source abilities. These are explicit bounded adaptations, not full source parity.
+- Latest remote deliveries: Blood Qi Regeneration `86e611c`; Meridian Restoration Art `47b370b`; Iron Forearm Block `021899d`.
 - Flowing Water Cut source/test commit `d7456b8` and handoff/roadmap commit `641a2da` have been pushed to `origin/multihog-jianghu`. AC1-47 passed 47/47 and the focused RPG/catalog integration set passed 17/17. Full suite, TypeScript, native host, and live-provider gates remain unverified for this slice.
 - Staff Art - Sweeping River source/test commit `42b3fc8` and handoff/roadmap commit `9decbfa` have been pushed to `origin/multihog-jianghu`. AC1-48 passed 48/48 and RPG/catalog integration passed 17/17. The mapping deliberately omits knockdown, forced movement, area sweep, and sustained pressure.
 - Rune of Warding source/test commit `82226a6` and handoff/roadmap commit `f4814da` have been pushed to `origin/multihog-jianghu`. AC1-49 passed 49/49 and RPG/catalog integration passed 17/17. The self-ward adaptation explicitly omits source-surface placement and Qi-only filtering.
@@ -204,6 +204,7 @@ This addendum supersedes only the workspace and execution-state snapshot above. 
 - Meridian Restoration Art code commit `47b370b` and handoff/roadmap commit `5aa5a51` have been pushed to `origin/multihog-jianghu`. It maps meridian-only recovery for one local living target, with a local 11-point cap based on source bonus. AC1-55 passed 55/55; RPG/catalog integration passed 17/17. This also fixes restore no-op validation so a cast is denied only when neither HP nor meridian can be restored.
 - Iron Forearm Block code commit `021899d` and handoff/roadmap commit `788730d` have been pushed to `origin/multihog-jianghu`. It maps to a one-hit self ward with local cap 9 and duration 1. AC1-56 passed 56/56; RPG/catalog integration passed 17/17. No attack-type filtering, limb injury, or counterattack is simulated.
 - Qi Pulse Heal, Victory Qi Absorption, and Spring Recovery Soak were screened but not mapped: they respectively require Qi restoration, an enemy-defeat trigger, and environmental location context not present in the bounded effect route.
+- Iron Silk Weave code commit `6d74f5e` maps to repeated damage reduction (local cap 7 for 3 ticks); projectile deflection and cutting-specific filtering are not simulated. AC1-57 passed 57/57; RPG/catalog integration passed 17/17. Handoff/roadmap commit and push status pending.
 - Immovable Gate AC1-44 focused suite passed 44/44; RPG/catalog integration passed 17/17. The full suite and typecheck were not rerun for that slice. Historical full-suite verification timed out at test945/900s; the typecheck wrapper timed out at 900s across 54 serial `tsc` fixtures.
 - Candidate screening found no additional defensive source ability whose core behavior maps honestly to the existing bounded runtime. Continue data-only screening and add new mappings only when the central behavior is supported; explicitly record omitted mechanics and local balance choices.
 - The current Flowing Water Cut mapping is a bounded offensive slice; it does not change the prior defensive-candidate screening result or claim sustained defense erosion.
