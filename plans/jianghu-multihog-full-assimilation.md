@@ -190,7 +190,7 @@ This addendum supersedes only the workspace and execution-state snapshot above. 
 
 ### Implemented status and evidence
 
-- Ability catalog coverage: 77 bounded mappings +17 legacy /538 unsupported out of 632 source abilities. These are explicit bounded adaptations, not full source parity.
+- Ability catalog coverage: 78 bounded mappings +17 legacy /537 unsupported out of 632 source abilities. These are explicit bounded adaptations, not full source parity.
 - Latest remote deliveries: Blood Qi Regeneration `86e611c`; Meridian Restoration Art `47b370b`; Iron Forearm Block `021899d`.
 - Flowing Water Cut source/test commit `d7456b8` and handoff/roadmap commit `641a2da` have been pushed to `origin/multihog-jianghu`. AC1-47 passed 47/47 and the focused RPG/catalog integration set passed 17/17. Full suite, TypeScript, native host, and live-provider gates remain unverified for this slice.
 - Staff Art - Sweeping River source/test commit `42b3fc8` and handoff/roadmap commit `9decbfa` have been pushed to `origin/multihog-jianghu`. AC1-48 passed 48/48 and RPG/catalog integration passed 17/17. The mapping deliberately omits knockdown, forced movement, area sweep, and sustained pressure.
@@ -211,6 +211,7 @@ This addendum supersedes only the workspace and execution-state snapshot above. 
 - Demonic Body Hardening code commit `f7b2474` and handoff/roadmap commit `f7ec24b` have been pushed to `origin/multihog-jianghu`. It maps to self-only repeated hit reduction (local cap 10/duration 3); demonic meridian corruption and harder purification are omitted. AC1-61 passed 61/61; RPG/catalog integration passed 17/17.
 - Phoenix Rebirth Flames code commit `330c7a7` and handoff/roadmap commit `62da861` have been pushed to `origin/multihog-jianghu`. It maps to immediate self HP restoration (local cap 14); ongoing tissue regeneration and stronger-flesh durability are unsupported. AC1-62 passed 62/62; RPG/catalog integration passed 17/17.
 - Demonic Regeneration code commit `946cb4f` and handoff/roadmap commit `131119a` have been pushed to `origin/multihog-jianghu`. It maps to immediate capped self HP restoration (local cap 9); ongoing tissue regrowth and demonic taint are unsupported. AC1-63 passed 63/63; RPG/catalog integration passed 17/17.
+- Staff Art - Spinning Wind Defense code commit `905a1f7` maps to the existing self-resistance reducer for one tick (local cap 7). Force redirection, projectile deflection, and rhythm-break interruption are omitted. AC1-64 passed 64/64; RPG/catalog integration passed 17/17. Handoff/roadmap commit and push status pending.
 - Formation Shield remains unsupported because Qi-only filtering and adaptive resistance based on previously blocked attacks are not represented by the current ward effect.
 - Frost and Flame Ward remains unsupported: its scope is environmental heat/cold protection and it explicitly excludes blades and poison, while the existing resistance reducer only mitigates hits with no damage-type filtering or environmental-hazard channel. Reusing it would overgrant combat protection.
 - Screening declined Shaolin Mountain Does Not Move (realm-based knockback immunity) and Shield Art - Wall of Resolve (stationary protection for allies behind the caster): neither core behavior is represented by the current bounded effect runtime.
@@ -218,6 +219,7 @@ This addendum supersedes only the workspace and execution-state snapshot above. 
 - Immovable Gate AC1-44 focused suite passed 44/44; RPG/catalog integration passed 17/17. The full suite and typecheck were not rerun for that slice. Historical full-suite verification timed out at test945/900s; the typecheck wrapper timed out at 900s across 54 serial `tsc` fixtures.
 - Candidate screening remains bounded: Soul Ward Ritual's protection from soul intrusions and Formation Shield's adaptive Qi-only barrier remain unsupported; Demonic Regeneration was selected because its central self-healing effect maps to existing capped HP restoration, while persistent taint and lasting tissue effects remain unsupported.
 - Frost and Flame Ward was screened and declined for now because its environmental hazard protection has no faithful runtime effect.
+- Staff Art - Spinning Wind Defense was selected because its general self-protection maps to existing repeated hit reduction; the runtime cannot model redirected attacks or interruption when the spin breaks.
 - The current Flowing Water Cut mapping is a bounded offensive slice; it does not change the prior defensive-candidate screening result or claim sustained defense erosion.
 
 ### Continuing gates and worktree care
