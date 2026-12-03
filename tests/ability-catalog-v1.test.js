@@ -40,7 +40,7 @@ test('AC1-01 all 632 requirements and 311 item bonus records match independent r
   const compiled=ABILITY_CATALOG[name];assert.equal(compiled.bonus,a.bonus,name);assert.equal(compiled.cooldown,a.cooldown,name);assert.deepEqual(compiled.requirements,a.requirements,name);assert.ok(Object.isFrozen(compiled));assert.ok(Object.isFrozen(compiled.requirements));
  }
  let bonuses=0;for(const [name,x] of Object.entries(source.itemTypes)){assert.deepEqual(ITEM_CATALOG[name].bonuses,x.bonuses,name);bonuses+=x.bonuses.length;assert.ok(Object.isFrozen(ITEM_CATALOG[name].bonuses));}
- assert.equal(bonuses,307);assert.deepEqual(LEGACY_ABILITY_NAMES,CURRENT_COMBAT_ABILITIES);assert.equal(LEGACY_ABILITY_NAMES.length,17);assert.equal(NEW_ABILITY_NAMES.length,94);
+ assert.equal(bonuses,307);assert.deepEqual(LEGACY_ABILITY_NAMES,CURRENT_COMBAT_ABILITIES);assert.equal(LEGACY_ABILITY_NAMES.length,17);assert.equal(NEW_ABILITY_NAMES.length,95);
 });
 
 test('AC1-02 catalog compilation stays lazy on kernel import and never interprets arbitrary names',()=>{
@@ -65,7 +65,7 @@ test('AC1-03 every catalog ability has independent resource totals and exact coo
 });
 
 test('AC1-04 coverage separates catalog, prerequisite, concrete component, and full narrative semantics',()=>{
- const c=implementationCoverage();assert.deepEqual(c.counts,{abilities:632,items:311,legacyAbilityComponents:17,newAbilityComponents:94,unsupportedAbilityEffects:521,itemBonusEntries:307,legacyConsumables:3});
+ const c=implementationCoverage();assert.deepEqual(c.counts,{abilities:632,items:311,legacyAbilityComponents:17,newAbilityComponents:95,unsupportedAbilityEffects:520,itemBonusEntries:307,legacyConsumables:3});
  assert.equal(c.abilities.filter(a=>a.fullSourceEffect).length,0);assert.equal(c.items.filter(a=>a.fullSourceEffect).length,0);
  assert.equal(c.abilities.find(a=>a.name==='Architecture - Fortress Doctrine').effectRoute,'unsupported');
  assert.equal(ITEM_CATALOG['Beast Healing Pill'].legacyConsumable,false);assert.equal(ITEM_CATALOG['Meditation Cushion'].legacyConsumable,false);
@@ -81,7 +81,7 @@ test('AC1-05 explicit opt-in is one-time and grants no resources, skills, or inv
  deny(s,command('ABILITY_EXECUTE',{name:'Bruise-Fading Breath'}),'ABILITY_EFFECTS_NOT_ENABLED');
 });
 
-test('AC1-06 each of 94 curated names has an executable state component and pays source costs',async()=>{
+test('AC1-06 each of 95 curated names has an executable state component and pays source costs',async()=>{
  for(const name of NEW_ABILITY_NAMES){
   const s=await enabled(),p=payload(name),a=source.abilities[name],e=ABILITY_EFFECTS[name];
   if(a.requirements.some(q=>q.type==='resource'&&q.variable==='Willpower'))s.rpgProgression={willpower:100,earnedTraits:{}};
@@ -167,7 +167,7 @@ test('AC1-14 forged ledger state is rejected; death removes every temporary comp
 
 test('AC1-15 UI options and coverage views remain pure and disclose omitted semantics',async()=>{
  const s=await enabled(),before=canonical(s),opts=abilityEffectOptions(s),view=abilityEffectsView(s);
- assert.equal(opts.length,94);assert.equal(view.enabled,true);assert.equal(view.uses,0);assert.ok(opts.every(x=>x.scope&&x.limits.length));assert.equal(canonical(s),before);
+ assert.equal(opts.length,95);assert.equal(view.enabled,true);assert.equal(view.uses,0);assert.ok(opts.every(x=>x.scope&&x.limits.length));assert.equal(canonical(s),before);
  const learned=clone(s);learned.sourceSystems.learnedAbilities=['Bruise-Fading Breath'];assert.deepEqual(abilityEffectOptions(learned).map(x=>x.name),['Bruise-Fading Breath']);
 });
 
@@ -1542,4 +1542,29 @@ test('AC1-80 Beast Bond Strike resolves one synchronized local hit without a sep
  const guarded=await enabled();guarded.actors.npc_001.defenseRating=100000;
  const miss=act(guarded,'ABILITY_EXECUTE',payload,1);
  assert.match(miss.summary,/missed/);assert.equal(miss.state.actors.npc_001.hp,guarded.actors.npc_001.hp);
+ });
+
+test('AC1-81 Beast Riding - Aerial Dodge applies a bounded next-hit ward',async()=>{
+ const name='Beast Riding - Aerial Dodge',sourceAbility=source.abilities[name],effect=ABILITY_EFFECTS[name];
+ assert.equal(sourceAbility.bonus,2);assert.equal(sourceAbility.cooldown,1);
+ assert.deepEqual(sourceAbility.requirements,[{type:'skill',amount:3,variable:'Beast Riding'}]);
+ assert.ok(effect,name);assert.equal(effect.kind,'ward');assert.equal(effect.target,'self');
+ assert.equal(effect.amount,2);assert.equal(effect.duration,1);assert.equal(effect.hits,1);
+ assert.equal(effect.scope,'Self: one incoming hit absorbs up to 2 damage for 1 tick');
+ assert.ok(effect.limits.includes('2 absorption and 1-tick duration are local choices based on source bonus and next-hit resolution'));
+ assert.ok(effect.limits.includes('No mount state or mount/Qi-sail identity validation; the ability can be cast unmounted'));
+ assert.ok(effect.limits.includes('No mount Qi expenditure or guaranteed evasion/full attack deflection is modeled'));
+ const s=await enabled(),noRiding=clone(s);
+ noRiding.sourceSystems.selectedSkills=noRiding.sourceSystems.selectedSkills.filter(skill=>skill!=='Beast Riding');
+ deny(noRiding,command('ABILITY_EXECUTE',{name}),'ABILITY_REQUIREMENT_UNMET');
+ const qi=s.actors.pc_001.qi,cast=act(s,'ABILITY_EXECUTE',{name});
+ assert.deepEqual(cast.gate.costs,{});
+ assert.equal(cast.state.actors.pc_001.qi,qi);
+ const ward=cast.state.abilityEffects.active.ward;
+ assert.equal(ward.name,name);assert.equal(ward.targetId,'pc_001');assert.equal(ward.hitsRemaining,1);
+ assert.equal(ward.expiresAt,ward.castTick+1);
+ const impact=clone(cast.state),first=absorbAbilityDefense(impact,'pc_001',8,impact.logicalTick+1,'physical');
+ assert.deepEqual(first,{damage:6,absorbed:2,reduced:0});
+ assert.equal(impact.abilityEffects.active.ward,undefined);
+ assert.deepEqual(absorbAbilityDefense(impact,'pc_001',8,impact.logicalTick+1,'physical'),{damage:8,absorbed:0,reduced:0});
  });
