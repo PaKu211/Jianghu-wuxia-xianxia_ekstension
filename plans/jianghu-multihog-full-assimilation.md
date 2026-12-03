@@ -190,8 +190,8 @@ This addendum supersedes only the workspace and execution-state snapshot above. 
 
 ### Implemented status and evidence
 
-- Ability catalog coverage: 111 bounded mappings +17 legacy /504 unsupported out of 632 source abilities. These are explicit bounded adaptations, not full source parity.
-- Latest code delivery: Pill Throw Detonation code `8ab1706`.
+- Ability catalog coverage: 112 bounded mappings +17 legacy /503 unsupported out of 632 source abilities. These are explicit bounded adaptations, not full source parity.
+- Latest code delivery: Qi Ink Binding code `223e07e`.
 - Flowing Water Cut source/test commit `d7456b8` and handoff/roadmap commit `641a2da` have been pushed to `origin/multihog-jianghu`. AC1-47 passed 47/47 and the focused RPG/catalog integration set passed 17/17. Full suite, TypeScript, native host, and live-provider gates remain unverified for this slice.
 - Staff Art - Sweeping River source/test commit `42b3fc8` and handoff/roadmap commit `9decbfa` have been pushed to `origin/multihog-jianghu`. AC1-48 passed 48/48 and RPG/catalog integration passed 17/17. The mapping deliberately omits knockdown, forced movement, area sweep, and sustained pressure.
 - Rune of Warding source/test commit `82226a6` and handoff/roadmap commit `f4814da` have been pushed to `origin/multihog-jianghu`. AC1-49 passed 49/49 and RPG/catalog integration passed 17/17. The self-ward adaptation explicitly omits source-surface placement and Qi-only filtering.
@@ -546,7 +546,27 @@ This addendum supersedes only the workspace and execution-state snapshot above. 
 - Phantom Trace remains unsupported: it combines positional misdirection, an independently intercepting decoy, and a blind-side strike; the runtime cannot represent the combined effect.
 - Pill Fire Ninefold Refinement remains unsupported: no mutable pill batch, cauldron, hours-long interruption-sensitive process, or grade upgrade exists.
 - Pill Throw Detonation code commit `8ab1706` maps one normal local Qi strike (source bonus 5, Alchemy mastery, 10 Qi, cooldown 2); blast radius, multi-target damage, pill-grade scaling, and inventory consumption are omitted. AC1-98 was RED before the mapping and passes; the focused catalog/repository/RPG command passed **115/115** (98 + 4 + 13). Coverage is 111 new / 504 unsupported; full suite and typecheck were not rerun for this JS-only slice.
-- Pipa Barrage is the next sorted unmapped candidate to screen.
+- Pipa Barrage remains unsupported: it destroys Qi barriers/defensive formations by repeated resonance targeting, but no generic barrier/formation target or multi-note sequence exists.
+- Plum Blossom Fifth Form Spring Returns remains unsupported: it needs force stored from earlier Winter Endurance deflections and a preceding-form state gate.
+- Plum Blossom Final Form One Hundred Petals Fall and Plum Blossom Third Form Falling Petal remain unsupported: their independent multi-cut/petal hits cannot be represented by one strike.
+- Poison Dagger - Venom Fang Strike, Poison Dao - Thousand Venoms Requiem, Poison Mist Cloud, and Poison Palm remain unsupported: there is no poison/Qi-corruption status, cultivation erosion, meridian inflammation, or persistent area miasma channel.
+- Presence Suppression and Presence Suppression Field remain unsupported: no visibility/perception state or ally-wide presence field exists.
+- Pressure Point Strike remains unsupported: no body-region targeting or meridian disable status exists.
+- Puppet Craft - Combat String Mastery and Puppet Craft - Hundred-Puppet Theater remain unsupported: no autonomous puppet actors, independent actions, or concealment state exists.
+- Qi Alchemy - Crisis Pill remains unsupported: ability execution cannot create an item or restore Qi; the fixed pill recipe does not model instant synthesis.
+- Qi Alchemy - Divine Qi Extraction remains unsupported: no material extraction, temporary divine-Qi infusion, or formation-stability state exists.
+- Qi Alchemy - Meridian Purification remains unsupported: divine/demonic meridian contamination is not represented.
+- Qi Bloodline Ignition remains unsupported: no bloodline/form state or exhaustion modifier exists.
+- Qi Body Surge remains unsupported: no temporary all-output/realm buff or meridian strain state exists.
+- Qi Combustion remains unsupported: source damage scales with variable Qi sacrifice, while abilities use fixed costs and cannot validate a chosen Qi-to-force conversion.
+- Qi Decoy remains unsupported: no false-signature perception bait or enemy target redirection exists.
+- Qi Domain Expansion remains unsupported: no area membership, faction affiliation, technique-power debuff, or ally Qi-cost multiplier exists.
+- Qi Purification Flame remains unsupported: there is no poison/corruption cleanse, formation destruction, or Qi-defense-specific interaction.
+- Qi Sense Expansion remains unsupported: no distant perception-result channel or sustained Qi upkeep exists.
+- Qi Siphon Field remains unsupported: no non-damaging area drain/transfer over a mixed ally/enemy group exists.
+- Qi Soil Reading remains unsupported: no authoritative soil/root/contamination/underground-threat data exists.
+- Qi Ink Binding code commit `223e07e` maps one local movement bind with 2 Qi drain per tick for a local three-tick duration (Formation Mastery 10, 25 Qi, source bonus 8, cooldown 5). AC1-99 was RED before implementation and passes; the focused catalog/repository/RPG command passed **116/116** (99 + 4 + 13). Coverage is 112 new / 503 unsupported. The duration/drain are local bounds; struggle scaling and multi-target chains are omitted. Full suite and typecheck were not rerun for this JS-only slice.
+- Qi Purification Flame is the next unmapped candidate not already screened in the sorted source list.
 - Battlefield Dirge remains unsupported: it applies an area debuff to enemy morale/Qi capacity and increases the Qi cost of their techniques, but the effect schema has no morale, hostile Qi-capacity, or technique-cost multiplier state, and an ability cast selects one actor rather than all enemies in range. Qi silence prevents technique use entirely instead of increasing costs. RPG Willpower is player-owned, not a hostile morale channel, so generic silence or Willpower loss would change the source behavior.
 - Axe Art - Thundersplit remains unsupported: its source describes a ground-launched line discharge that stuns targets, while the ability resolver targets one local actor and typed status supports only burn/frost. Movement bind and Qi silence do not reproduce stun; a generic lightning HP strike would replace, not preserve, its core behavior.
 - Alchemy Sovereign Transformation remains unsupported: its temporary living-cauldron/domain converts poison to medicine, incoming attacks to Qi, and wounds to power. The ability ledger has no transformation/domain state, poison channel, attack-to-resource conversion, or ability-driven Qi-refinement loop; generic restore or strike effects would not preserve its core behavior.
