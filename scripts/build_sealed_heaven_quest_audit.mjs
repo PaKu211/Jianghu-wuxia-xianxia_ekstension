@@ -99,7 +99,7 @@ const mechanicNotes = {
   'The First Lesson': 'Existing first-lesson tutorial; do not duplicate.',
   [FOUNDATION_QUEST]: 'Actual breakthrough milestone is recorded; this chapter does not cover all source preparation objectives.',
   [BLIGHT_QUEST]: 'Local inspection and bounded crop trial only; basin-wide crisis remains unresolved.',
-  [MINERAL_QUEST]: 'Miner consultation, decision, and sealed reference-sample handover/return; no sale, exposure, or faction-wide acceptance.',
+  [MINERAL_QUEST]: 'Verified local chapter preserves both source objective IDs: post-acceptance Gwang-Dol consultation and a committed Alliance report, Remnant Hand research, or black-market-plan decision; the mechanic records only a sealed reference sample and optional local handover/return. Black-market is plan-only: no sale, exposure, payout, transformation, or faction-wide acceptance. This is bounded local coverage, not full source-quest parity.',
   [ANTIDOTE_QUEST]: 'Supervised local gather/brew/treatment pilot; does not create a global poison condition or cure.',
   [WARD_QUEST]: 'Exterior ward inspection only; no entry, breach, diagnosis, or imprisoned-master fate.',
   [FORT_QUEST]: 'One scenario vanguard, verified gate watch, and local seal observation/choice; not a full siege or seal repair.',
@@ -109,9 +109,9 @@ const mechanicNotes = {
 
 function disposition(id) {
   const present = new Set(tags(id).split(','));
-  const result = [];
+  const result = [],chapter = present.has('J') ? journeyByQuest.get(id) : null;
+  const verifiedChapter = chapter?.scope === 'verified-chapter';
   if (present.has('J')) {
-    const chapter = journeyByQuest.get(id);
     if (mechanicNotes[id]) result.push(mechanicNotes[id]);
     else if (chapter.scope === 'preparation') {
       result.push('Journey ledger records preparation evidence only; authored story remains unresolved.');
@@ -123,8 +123,8 @@ function disposition(id) {
     const event = eventByQuest.get(id);
     result.push(`Canonical event ${event.eventId}; mapped objective IDs ${event.objectives.join(', ')}; behavior is owned by its event-specific reducer, with no automatic authored rewards.`);
   }
-  if (present.has('T')) result.push('Optional trigger offer and contact/survey preparation only; not source objective completion.');
-  if (present.has('R')) result.push('Ordered resolution slot exists; generic objective receipt is player-attested, not mechanical proof.');
+  if (present.has('T') && !verifiedChapter) result.push('Optional trigger offer and contact/survey preparation only; not source objective completion.');
+  if (present.has('R') && !verifiedChapter) result.push('Ordered resolution slot exists; generic objective receipt is player-attested, not mechanical proof.');
   if (present.has('M') && mechanicNotes[id] && !result.includes(mechanicNotes[id])) {
     result.push(mechanicNotes[id]);
   }
@@ -195,7 +195,7 @@ ${rows.join('\n')}
 
 Other excluded examples: **Imperial Road Crisis** has General Kwon Taehyung indexed at Iron Gate Fortress, not Boundary Waystation, and no corridor/sabotage/civilian state; **Beast Bond - The First Meeting** overlaps the existing canonical beast-bond trial but its source requires Khen's Sanctuary meadow/trust/trial sequence, so do not create a parallel bond/reward flow; **The River's Warning** has no river-channel anomaly evidence. Already-supported dedicated event/quest routes remain valid existing coverage, not new slices.
 
-**Next bounded work:** integrate the existing \`Spirit Vein Divine Stone\` miner-hearing and decision receipts into an opt-in chapter, preserving the sealed-sample policy and explicitly omitting actual black-market sale, exposure, or faction-wide acceptance. Verify both authored objective IDs from committed commands; do not treat a plan-only sale as a completed transaction. If the reducer cannot support either objective as written, stop and implement the missing mechanic first rather than adding a title-only quest or promoting attestations to proof.
+**Next bounded work:** integrate the existing \`Poison Antidote Emergency\` gather/brew/treatment receipts into an opt-in chapter only if each authored objective can be tied to its committed reducer evidence. Keep the supervised local-pilot boundary; do not imply a global poison condition or cure. If any objective lacks mechanical support, implement the missing domain behavior first rather than adding a title-only quest or promoting attestations to proof.
 `;
 
 await writeFile('plans/jianghu-sealed-heaven-quest-audit.md', report, 'utf8');
