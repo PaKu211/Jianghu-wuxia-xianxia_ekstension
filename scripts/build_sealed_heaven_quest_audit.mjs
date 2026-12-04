@@ -56,6 +56,7 @@ const categories = {
     WARD_QUEST,
     FORT_QUEST,
     BLIGHT_QUEST,
+    'First Deployment',
   ]),
   N: new Set(Object.keys(PUBLIC_QUEST_CONDITION_TYPES)),
   L: new Set(Object.keys(LIFE_QUEST_LEADS)),
@@ -93,6 +94,7 @@ const tags = id => Object.entries(categories)
 
 const mechanicNotes = {
   'The Secluded Path': 'Verified two-step adaptation: enter a mapped meditation cave, then emerge alive from that same cave at depth 3+; no authored reward or story script.',
+  'First Deployment': 'Verified local event preserves both source objective IDs: Jin’s two named formation drills; coordinated multi-species threat and demonic-corruption evidence; formation break; explicit orders/independent choice; deterministic casualties, survival, Jin judgment, and insignia/go-own-way path. Local policy uses a four-person squad and three nonpersistent threat fronts; beasts are not targetable NPC actors, and no physical insignia, faction membership, or reward is granted. This is bounded local coverage, not full source-event parity.',
   'The First Lesson': 'Existing first-lesson tutorial; do not duplicate.',
   [FOUNDATION_QUEST]: 'Actual breakthrough milestone is recorded; this chapter does not cover all source preparation objectives.',
   [BLIGHT_QUEST]: 'Local inspection and bounded crop trial only; basin-wide crisis remains unresolved.',
@@ -186,11 +188,11 @@ ${rows.join('\n')}
 
 ## Candidate decision
 
-No new quest is selected for implementation from this audit alone. The closest obvious candidate, **First Deployment**, has only a life-quest lead and condition-type entry, not a current quest reducer/event. Its first objective could be confused with generic Formation Tactics training, but the source asks for Sergeant Jin's specific drills; the second requires a real beast deployment and a consequential choice between orders and independent action. The current location has no local beast combat roster or \`nq_first_deployment\` event reducer. A training session, survey, generic combat, or story attestation would not prove those objectives. Do not adapt it until both objectives have source-faithful evidence.
+**First Deployment** is now adapted as a bounded local event with both authored objective IDs and command-backed receipts. The drill reducer requires Sergeant Jin contact and the two source-named formations; the field event records coordinated threat/corruption evidence, formation failure, an explicit tactical choice, casualties, survival, Jin's judgment, and the player's final path. See the disposition for local balance choices and omitted persistent beast actors, physical insignia, faction membership, and rewards; this is not full source-event parity.
 
 Other excluded examples: **Imperial Road Crisis** has General Kwon Taehyung indexed at Iron Gate Fortress, not Boundary Waystation, and no corridor/sabotage/civilian state; **Beast Bond - The First Meeting** overlaps the existing canonical beast-bond trial but its source requires Khen's Sanctuary meadow/trust/trial sequence, so do not create a parallel bond/reward flow; **The River's Warning** has no river-channel anomaly evidence. Already-supported dedicated event/quest routes remain valid existing coverage, not new slices.
 
-**Next bounded work:** use this matrix to select one quest only after identifying a complete set of command-backed objective receipts. If no current receipts preserve all objectives, implement the missing domain mechanic first rather than adding a title-only quest or promoting attestations to proof.
+**Next bounded work:** use this matrix to select one quest only after identifying a complete set of command-backed objective receipts. Where receipts are incomplete, implement the missing domain mechanic first rather than adding a title-only quest or promoting attestations to proof.
 `;
 
 await writeFile('plans/jianghu-sealed-heaven-quest-audit.md', report, 'utf8');
