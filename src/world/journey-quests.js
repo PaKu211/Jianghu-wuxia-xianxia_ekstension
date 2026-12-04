@@ -12,7 +12,7 @@ import {manualOrReviewedV3} from '../ai/reviewed-actions-v3.js';
 export const JOURNEY_QUEST_KINDS=Object.freeze(['JOURNEY_QUESTS_ENABLE','JOURNEY_QUEST_ACCEPT','JOURNEY_QUEST_CLAIM']);
 export const JOURNEY_QUEST_FORMAT='jianghu-journey-quests-v1';
 export const JOURNEY_QUEST_POLICY='committed-evidence-chapters-v1';
-/** @typedef {{id:string,label:string,type:'contact'|'survey'|'training'|'gather'|'craft'|'lesson'|'foundation'|'seclusion-entry'|'seclusion',target:number,name?:string,location?:string,area?:string,locationId?:string,minimumDepth?:number}} JourneyObjective */
+/** @typedef {{id:string,label:string,type:'contact'|'survey'|'training'|'gather'|'craft'|'lesson'|'foundation'|'seclusion-entry'|'seclusion'|'deployment-drill'|'deployment-event',target:number,name?:string,location?:string,area?:string,locationId?:string,minimumDepth?:number}} JourneyObjective */
 /** @typedef {{id:string,label:string,sourceQuest:string,scope:'verified-chapter'|'preparation',location:string,story?:string,objectives:readonly JourneyObjective[]}} JourneyDefinition */
 /** @param {JourneyDefinition} definition */
 function definition(definition){return Object.freeze({...definition,objectives:Object.freeze(definition.objectives.map(row=>Object.freeze({...row})))});}
@@ -47,8 +47,11 @@ export const JOURNEY_QUESTS=Object.freeze(Object.fromEntries([
   {id:'city',label:'Survey Vermilion Square.',type:'survey',target:1,location:'Jade Throne City',area:'Vermilion Square'}]}),
  definition({id:'secluded-path',label:'The Secluded Path: emerge from Dao Step Three',sourceQuest:'The Secluded Path',scope:'verified-chapter',location:'Cloud Recess Tavern',objectives:[
   {id:'find_a_cave',label:'Enter one of the mapped secluded meditation caves.',type:'seclusion-entry',target:1},
-  {id:'walk_the_dao_steps',label:'Reach Meditation Depth 3 in that cave, then emerge alive.',type:'seclusion',target:1,minimumDepth:3}]})
- ].map(row=>[row.id,row])));
+  {id:'walk_the_dao_steps',label:'Reach Meditation Depth 3 in that cave, then emerge alive.',type:'seclusion',target:1,minimumDepth:3}]}),
+ definition({id:'first-deployment',label:'First Deployment: drill and field decision',sourceQuest:'First Deployment',scope:'verified-chapter',location:'Iron Gate Fortress',objectives:[
+  {id:'finish_the_drill',label:"Complete Sergeant Jin's Spear Wall and Shield-Spear Combination drills.",type:'deployment-drill',target:1},
+  {id:'hold_or_break',label:"Survive the coordinated-beast deployment, choose a response, and resolve Jin's judgment.",type:'deployment-event',target:1}]})
+].map(row=>[row.id,row])));
 // The Secluded Path is a public non-starter quest, so it is intentionally absent
 // from the generated starter-quest projection; its source identity is tested against
 // the supplied JSON data without importing or executing any authored scripts.
@@ -76,10 +79,12 @@ function kindsFor(objective){
   case 'foundation':return ['BREAKTHROUGH'];
   case 'seclusion-entry':return ['SECLUSION_ENTER'];
   case 'seclusion':return ['SECLUSION_EMERGE'];
+  case 'deployment-drill':return ['FIRST_DEPLOYMENT_DRILL'];
+  case 'deployment-event':return ['FIRST_DEPLOYMENT_JUDGMENT'];
  }
 }
 /** @param {string} kind */
-const minimumTicks=kind=>trainingKinds.includes(kind)||kind==='PILL_CRAFT'?8:kind==='HERB_GATHER'||kind==='EXPEDITION_SURVEY'||kind==='WORLD_EXPEDITION_SURVEY'?4:1;
+const minimumTicks=kind=>trainingKinds.includes(kind)||kind==='PILL_CRAFT'||kind==='FIRST_DEPLOYMENT_DRILL'?8:kind==='HERB_GATHER'||kind==='EXPEDITION_SURVEY'||kind==='WORLD_EXPEDITION_SURVEY'?4:1;
 /** @param {JourneyDefinition} def */
 function expandedObjectives(def){return def.objectives.flatMap(objective=>Array.from({length:objective.target},()=>objective));}
 /** @param {JourneyQuestState} state */
@@ -118,6 +123,8 @@ export function assertJourneyQuests(state){
    if(objective.type==='seclusion-entry'&&evidence.some(e=>e.kind!=='SECLUSION_ENTER'||!Object.hasOwn(RPG_SECLUSION_AREAS,e.locationId??'')))fail('JOURNEY_QUEST_STATE_INVALID');
    if(objective.type==='seclusion'&&evidence.some(e=>e.kind!=='SECLUSION_EMERGE'||!Object.hasOwn(RPG_SECLUSION_AREAS,e.locationId??'')||!int(e.depth,objective.minimumDepth??1,5)||e.result!=='emerged'))fail('JOURNEY_QUEST_STATE_INVALID');
    if(objective.type==='seclusion'&&evidence.some(e=>e.locationId!==row.evidence.find(x=>x.objectiveId==='find_a_cave')?.locationId))fail('JOURNEY_QUEST_STATE_INVALID');
+   if(objective.type==='deployment-drill'&&evidence.some(e=>e.kind!=='FIRST_DEPLOYMENT_DRILL'||state.firstDeployment?.drillCompleted?.revision!==e.revision||state.firstDeployment.drills.length!==2))fail('JOURNEY_QUEST_STATE_INVALID');
+   if(objective.type==='deployment-event'&&evidence.some(e=>e.kind!=='FIRST_DEPLOYMENT_JUDGMENT'||state.firstDeployment?.run?.terminal?.revision!==e.revision||state.firstDeployment.run.terminal.eventId!=='nq_first_deployment'))fail('JOURNEY_QUEST_STATE_INVALID');
   }
   if(row.evidence.length===objectives.length){
    if(row.completedRevision!==revision||row.completedTick!==tick)fail('JOURNEY_QUEST_STATE_INVALID');
@@ -205,6 +212,11 @@ function matches(before,after,command,objective,priorEvidence=[]){
     before.rpgProgression?.meditationDepth>=(objective.minimumDepth??1)&&session.deepestStep>=(objective.minimumDepth??1)&&
     exit?.revision===before.revision+1&&exit.tick===after.logicalTick&&exit.depth>=(objective.minimumDepth??1)&&exit.result==='emerged';
   }
+  if(objective.type==='deployment-drill')return command.kind==='FIRST_DEPLOYMENT_DRILL'&&!before.firstDeployment?.drillCompleted&&
+   after.firstDeployment?.drillCompleted?.revision===before.revision+1&&after.firstDeployment.drillCompleted.tick===after.logicalTick;
+  if(objective.type==='deployment-event')return command.kind==='FIRST_DEPLOYMENT_JUDGMENT'&&
+   after.firstDeployment?.run?.terminal?.revision===before.revision+1&&after.firstDeployment.run.terminal.tick===after.logicalTick&&
+   after.firstDeployment.run.terminal.eventId==='nq_first_deployment'&&after.firstDeployment.run.terminal.survived;
   return before.actors.pc_001.realmId==='Qi Condensation'&&after.actors.pc_001.realmId==='Foundation Establishment';
 }
 /** Called after authoritative action effects, before the kernel's final state assertion.

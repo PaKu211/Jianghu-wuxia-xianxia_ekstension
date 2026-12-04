@@ -11,6 +11,7 @@ import {effectiveSkillNames} from '../source-systems/skill-access.js';
 import {TRAINABLE_SKILLS,EXTENDED_SKILLS} from '../source-systems/training.js';
 import {REGISTRY} from '../source-systems/data/public-registry.js';
 import {JOURNEY_QUESTS,journeyQuestView} from '../world/journey-quests.js';
+import {firstDeploymentView,FIRST_DEPLOYMENT_SERGEANT,FIRST_DEPLOYMENT_SITE} from '../world/first-deployment.js';
 import {EXPLORATION_LOCATIONS,explorationView,planExpedition} from '../world/exploration.js';
 import {WORLD_EXPEDITION_LOCATIONS,worldExplorationView,planWorldExpedition,worldRealmAdmission} from '../world/world-exploration.js';
 import {gameModeView} from '../world/game-modes.js';
@@ -211,6 +212,7 @@ export function mountRpgAdventure(root,ui){
   const title=document.createElement('h4');title.textContent=def.label;const status=document.createElement('p'),objectives=document.createElement('p'),note=document.createElement('p');note.className='jh-muted';
   const source=document.createElement('p');source.className='jh-muted';source.textContent=`Source: ${def.sourceQuest}. ${def.scope==='preparation'?'Preparation chapter; the authored story stays unresolved.':'Records an existing verified mechanical outcome.'}`;
   const actions=document.createElement('div');actions.className='jh-btns';for(const suffix of ['step','next']){const button=document.createElement('button');button.type='button';button.dataset.rpgAction=`quest-${def.id}-${suffix}`;actions.append(button);}
+  if(def.id==='first-deployment')for(const suffix of ['obey','independent','insignia','depart']){const button=document.createElement('button');button.type='button';button.dataset.rpgAction=`deployment-${suffix}`;actions.append(button);}
   if(def.id==='academy-first-lesson'){const jump=document.createElement('button');jump.type='button';jump.dataset.jump='jh-adventure-panel';jump.textContent='Open Your adventure';actions.append(jump);}
   card.append(title,status,source,objectives,actions,note);part('chapters').append(card);chapters.set(def.id,{root:card,status,objectives,note});
  }
@@ -267,23 +269,50 @@ export function mountRpgAdventure(root,ui){
    return {action:{kind:objective.type==='gather'?'HERB_GATHER':'PILL_CRAFT',payload:{}},label:objective.type==='gather'?'Gather herbs · 5 Qi · 4 ticks':'Refine practice pill · 10 Qi · 8 ticks',note:nav.text};
   }
   if(objective.type==='foundation')return {action:{kind:'BREAKTHROUGH',payload:{}},label:'Attempt Foundation breakthrough · 1 tick',note:'Prepare Qi, meridians, cultivation progress and the required spirit pill in RPG actions. The result is not guaranteed.'};
-  if(objective.type==='seclusion-entry'||objective.type==='seclusion'){
-   if(!s.rpgProgression)return {action:{kind:'RPG_ENABLE',payload:{}},label:'Enable RPG seclusion',note:'Secluded Path is proven only by the existing RPG emergence receipt.'};
-   const depth=objective.minimumDepth??1,session=s.rpgProgression.seclusion;
-   if(session)return s.rpgProgression.meditationDepth<depth
-    ?{action:{kind:'SECLUSION_ADVANCE',payload:{}},label:`Advance meditation depth · ${s.rpgProgression.meditationDepth} → ${s.rpgProgression.meditationDepth+1}`,note:`Reach depth ${depth}; a faltering attempt does not count.`}
-    :{action:{kind:'SECLUSION_EMERGE',payload:{}},label:'Emerge alive from the cave · 1 tick',note:`The source outcome requires a successful emergence at depth ${depth} or higher.`};
-   const cave=objective.locationId&&Object.hasOwn(RPG_SECLUSION_AREAS,objective.locationId)
-    ?[objective.locationId,RPG_SECLUSION_AREAS[objective.locationId]]
-    :Object.entries(RPG_SECLUSION_AREAS).find(([location])=>!!EXPLORATION_LOCATIONS[location]);
-   if(!cave)return {action:null,label:'',note:'No mapped seclusion cave is reachable through the current expedition map.'};
-   if(!s.worldExploration&&!planExpedition(s.actors.pc_001.locationId,cave[0])&&planWorldExpedition(s.actors.pc_001.locationId,cave[0]))
-    return {action:{kind:'WORLD_EXPEDITION_ENABLE',payload:{}},label:'Enable the mapped world route',note:'The local expedition graph has no route to this cave; the existing public world map does.'};
-   const nav=nextRpgTravelStep(s,cave[0],cave[1]);if(nav.action)return {action:nav.action,label:nav.label,note:nav.text};
-   if(s.actors.pc_001.locationId!==cave[0]||s.actors.pc_001.areaId!==cave[1])return {action:null,label:'',note:nav.text};
-   return {action:{kind:'SECLUSION_ENTER',payload:{}},label:'Enter secluded meditation · 1 tick',note:`Begin in ${cave[0]} / ${cave[1]}; the chapter accepts any mapped cave.`};
-  }
-  return {action:null,label:'',note:'Continue the teacher, study and sparring steps in Your adventure, then return here to file the chapter.'};
+   if(objective.type==='seclusion-entry'||objective.type==='seclusion'){
+    if(!s.rpgProgression)return {action:{kind:'RPG_ENABLE',payload:{}},label:'Enable RPG seclusion',note:'Secluded Path is proven only by the existing RPG emergence receipt.'};
+    const depth=objective.minimumDepth??1,session=s.rpgProgression.seclusion;
+    if(session)return s.rpgProgression.meditationDepth<depth
+     ?{action:{kind:'SECLUSION_ADVANCE',payload:{}},label:`Advance meditation depth · ${s.rpgProgression.meditationDepth} → ${s.rpgProgression.meditationDepth+1}`,note:`Reach depth ${depth}; a faltering attempt does not count.`}
+     :{action:{kind:'SECLUSION_EMERGE',payload:{}},label:'Emerge alive from the cave · 1 tick',note:`The source outcome requires a successful emergence at depth ${depth} or higher.`};
+    const cave=objective.locationId&&Object.hasOwn(RPG_SECLUSION_AREAS,objective.locationId)
+     ?[objective.locationId,RPG_SECLUSION_AREAS[objective.locationId]]
+     :Object.entries(RPG_SECLUSION_AREAS).find(([location])=>!!EXPLORATION_LOCATIONS[location]);
+    if(!cave)return {action:null,label:'',note:'No mapped seclusion cave is reachable through the current expedition map.'};
+    if(!s.worldExploration&&!planExpedition(s.actors.pc_001.locationId,cave[0])&&planWorldExpedition(s.actors.pc_001.locationId,cave[0]))
+     return {action:{kind:'WORLD_EXPEDITION_ENABLE',payload:{}},label:'Enable the mapped world route',note:'The local expedition graph has no route to this cave; the existing public world map does.'};
+    const nav=nextRpgTravelStep(s,cave[0],cave[1]);if(nav.action)return {action:nav.action,label:nav.label,note:nav.text};
+    if(s.actors.pc_001.locationId!==cave[0]||s.actors.pc_001.areaId!==cave[1])return {action:null,label:'',note:nav.text};
+    return {action:{kind:'SECLUSION_ENTER',payload:{}},label:'Enter secluded meditation · 1 tick',note:`Begin in ${cave[0]} / ${cave[1]}; the chapter accepts any mapped cave.`};
+   }
+   if(objective.type==='deployment-drill'){
+    const accepted=s.journeyQuests?.records['first-deployment'],contact=s.npcMemory?.contacts?.[FIRST_DEPLOYMENT_SERGEANT];
+    if(!contact||contact.lastSeenTick<=accepted?.acceptedTick){
+     const npc=npcPositionAt(FIRST_DEPLOYMENT_SERGEANT,s.logicalTick,{seed:s.seed});
+     if(!npc?.areaId)return {action:null,label:'',note:'Sergeant Jin has no mapped public presence.'};
+     const nav=nextRpgTravelStep(s,npc.locationId,npc.areaId);
+     return nav.action?{action:nav.action,label:nav.label,note:nav.text}:{action:{kind:'MEET_NPC',payload:{name:FIRST_DEPLOYMENT_SERGEANT}},label:'Meet Sergeant Jin · 1 tick',note:nav.text};
+    }
+    const nav=nextRpgTravelStep(s,'Iron Gate Fortress','Drill Ground');
+    if(nav.action)return {action:nav.action,label:nav.label,note:nav.text};
+    const drill=firstDeploymentView(s).nextDrill;
+    return drill?{action:{kind:'FIRST_DEPLOYMENT_DRILL',payload:{formation:drill}},label:`Drill ${drill.replaceAll('-',' ')} · 8 ticks`,note:'Both source-named formation exercises are required; practice grants no skill level or equipment.'}:{action:null,label:'',note:'The formation drills are recorded.'};
+   }
+   if(objective.type==='deployment-event'){
+    if(!s.worldExploration)return {action:{kind:'WORLD_EXPEDITION_ENABLE',payload:{}},label:'Enable the public-world route',note:'The deployment takes place at the Central Plains grain fields.'};
+    const event=firstDeploymentView(s);
+    if(event.phase==='ready-to-deploy'){
+     const nav=nextRpgTravelStep(s,FIRST_DEPLOYMENT_SITE.location,FIRST_DEPLOYMENT_SITE.area);
+     return nav.action?{action:nav.action,label:nav.label,note:nav.text}:{action:{kind:'FIRST_DEPLOYMENT_START',payload:{}},label:'Deploy with the Vanguard · 1 tick',note:nav.text};
+    }
+    if(event.phase==='deployed')return {action:{kind:'FIRST_DEPLOYMENT_RECON',payload:{}},label:'Read the beasts’ movement · 1 tick',note:'Only committed coordination and corruption evidence advances the event.'};
+    if(event.phase==='recon')return {action:{kind:'FIRST_DEPLOYMENT_HOLD',payload:{}},label:'Hold the formation · 4 ticks',note:'The Spear Wall takes pressure and breaks; this costs 2 HP.'};
+    if(event.phase==='decision')return {action:null,label:'',note:'The line has broken. Choose whether to obey Jin’s orders or act independently; the choices have different HP and squad-casualty costs.'};
+    if(event.phase==='judgment')return {action:null,label:'',note:'Jin’s judgment is recorded. Accept the insignia path if you obeyed orders, or choose to leave Vanguard service.'};
+    if(event.phase==='failed')return {action:null,label:'',note:'You were incapacitated in the deployment. No source objective or completion receipt was issued.'};
+    return {action:null,label:'',note:event.phase==='completed'?'The deployment event is complete; file its journey receipt.':''};
+   }
+   return {action:null,label:'',note:'Continue the teacher, study and sparring steps in Your adventure, then return here to file the chapter.'};
  }
  function render(){
   if(disposed)return;
@@ -403,8 +432,15 @@ export function mountRpgAdventure(root,ui){
    let next={action:/** @type {RpgManualAction|null} */(null),label:'',note:''};
    if(q.phase==='AVAILABLE'&&q.reason==='JOURNEY_QUEST_LOCATION_REQUIRED'){const nav=nextRpgTravelStep(s,def.location,EXPLORATION_LOCATIONS[def.location]?.entryArea);next={action:nav.action,label:nav.label,note:nav.text};}
     if(q.phase==='ACTIVE'){const currentObjective=q.objectives.find(o=>o.completed<o.target),objective=def.objectives.find(o=>o.id===currentObjective?.id);if(objective)next=objectiveStep(s,currentObjective?.locationId?{...objective,locationId:currentObjective.locationId}:objective);}
-   const nextReason=button(`quest-${id}-next`,next.action,next.label);card.note.textContent=[stepReason,next.note,nextReason].filter(Boolean).join(' ');
-  }
+    const nextReason=button(`quest-${id}-next`,next.action,next.label);card.note.textContent=[stepReason,next.note,nextReason].filter(Boolean).join(' ');
+    if(id==='first-deployment'){
+     const event=firstDeploymentView(s);
+     button('deployment-obey',event.phase==='decision'?{kind:'FIRST_DEPLOYMENT_DECIDE',payload:{choice:'obey-orders'}}:null,'Obey Jin’s orders · 4 HP · 2 casualties');
+     button('deployment-independent',event.phase==='decision'?{kind:'FIRST_DEPLOYMENT_DECIDE',payload:{choice:'independent-action'}}:null,'Act independently · 8 HP · 1 casualty');
+     button('deployment-insignia',event.phase==='judgment'&&event.choice==='obey-orders'?{kind:'FIRST_DEPLOYMENT_JUDGMENT',payload:{path:'accept-insignia'}}:null,'Accept the insignia path');
+     button('deployment-depart',event.phase==='judgment'?{kind:'FIRST_DEPLOYMENT_JUDGMENT',payload:{path:'go-own-way'}}:null,'Go your own way');
+    }
+   }
   for(const node of selects.values())node.disabled=current.busy||inFlight||!pc.alive||!node.options.length;
   if(work.active)select('work-job').disabled=true;
  }
