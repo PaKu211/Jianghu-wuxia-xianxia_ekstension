@@ -110,7 +110,7 @@ with sync_playwright() as p:
             action(page, name)
         state = read(page)
         assert all(name in state for name in ['rpgProgression', 'skillCurriculum', 'abilityEffects', 'journeyQuests', 'exploration'])
-        assert page.locator('[data-journey-chapter]').count() == 10
+        assert page.locator('[data-journey-chapter]').count() == 11
         assert 'Preparation chapter; the authored story stays unresolved.' in page.locator('[data-journey-chapter=brewing-preparation]').inner_text()
         assert page.locator('[data-rpg-action=enable-higher]').is_disabled()
         assert 'Dao Seeking Peak' in page.locator('[data-rpg-part=higher-note]').inner_text()
@@ -233,7 +233,40 @@ with sync_playwright() as p:
         assert after_mode['actors'] == before_mode['actors']
         assert after_mode['gameMode']['name'] == page.locator('[data-rpg-select=game-mode]').input_value()
         assert page.locator('[data-rpg-action=mode-select]').is_disabled()
-        print(json.dumps({'width': width, 'progress': 'curriculum, chapter, ability, academy return, cave seclusion, surveys'}), flush=True)
+
+        # Fading Soil is completed only by the real, ordered local investigation
+        # and one explicit policy choice at the Irrigation Hub.
+        world_travel(page, 'Spirit Grain Farmlands', 'Golden Fields')
+        action(page, 'quest-fading-soil-step')
+        moved_away_for_response = False
+        for _ in range(80):
+            card = page.locator('[data-journey-chapter=fading-soil]')
+            if 'ready to file' in card.inner_text():
+                break
+            state = read(page)
+            if state.get('fadingSoil', {}).get('study') and not state['fadingSoil'].get('response') and not moved_away_for_response:
+                world_travel(page, 'Spirit Grain Farmlands', 'Golden Fields')
+                moved_away_for_response = True
+            if page.locator('[data-rpg-action=soil-sustainable]:visible:enabled').count():
+                action(page, 'soil-sustainable')
+                continue
+            action(page, 'quest-fading-soil-next')
+        else:
+            raise AssertionError('Fading Soil did not complete through the player UI')
+        state = read(page)
+        soil = state['fadingSoil']
+        evidence = {row['objectiveId']: row for row in state['journeyQuests']['records']['fading-soil']['evidence']}
+        assert evidence['trace_the_soil']['kind'] == 'FADING_SOIL_STUDY'
+        assert soil['trace']['areaId'] == 'Depleted Zone'
+        assert soil['study']['areaId'] == 'Irrigation Hub'
+        assert soil['response']['choice'] == 'sustainable-farming'
+        before_claim = state
+        action(page, 'quest-fading-soil-step')
+        state = read(page)
+        assert 'filed' in page.locator('[data-journey-chapter=fading-soil]').inner_text()
+        assert state['wallets'] == before_claim['wallets']
+        assert state['sourceSystems']['inventory'] == before_claim['sourceSystems']['inventory']
+        print(json.dumps({'width': width, 'progress': 'Fading Soil, RPG chapters, ability, seclusion, world routes'}), flush=True)
 
         # Host generation makes command controls inert, then restores readiness.
         before = read(page)

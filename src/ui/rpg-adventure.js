@@ -12,6 +12,7 @@ import {TRAINABLE_SKILLS,EXTENDED_SKILLS} from '../source-systems/training.js';
 import {REGISTRY} from '../source-systems/data/public-registry.js';
 import {JOURNEY_QUESTS,journeyQuestView} from '../world/journey-quests.js';
 import {firstDeploymentView,FIRST_DEPLOYMENT_SERGEANT,FIRST_DEPLOYMENT_SITE} from '../world/first-deployment.js';
+import {fadingSoilView,FADING_SOIL_GRAIN_MASTER,FADING_SOIL_SITE} from '../world/fading-soil.js';
 import {EXPLORATION_LOCATIONS,explorationView,planExpedition} from '../world/exploration.js';
 import {WORLD_EXPEDITION_LOCATIONS,worldExplorationView,planWorldExpedition,worldRealmAdmission} from '../world/world-exploration.js';
 import {gameModeView} from '../world/game-modes.js';
@@ -285,6 +286,31 @@ export function mountRpgAdventure(root,ui){
     if(s.actors.pc_001.locationId!==cave[0]||s.actors.pc_001.areaId!==cave[1])return {action:null,label:'',note:nav.text};
     return {action:{kind:'SECLUSION_ENTER',payload:{}},label:'Enter secluded meditation · 1 tick',note:`Begin in ${cave[0]} / ${cave[1]}; the chapter accepts any mapped cave.`};
    }
+   if(objective.type==='fading-soil-study'){
+    if(!s.worldExploration)return {action:{kind:'WORLD_EXPEDITION_ENABLE',payload:{}},label:'Enable the public-world route',note:'The soil investigation uses the mapped Central Plains sites.'};
+    const accepted=s.journeyQuests?.records['fading-soil'],contact=s.npcMemory?.contacts?.[FADING_SOIL_GRAIN_MASTER];
+    if(!contact||contact.lastSeenTick<=accepted?.acceptedTick){
+     const npc=npcPositionAt(FADING_SOIL_GRAIN_MASTER,s.logicalTick,{seed:s.seed});
+     if(!npc?.areaId)return {action:null,label:'',note:'Grain Master Bo-Ri has no mapped public presence.'};
+     const nav=nextRpgTravelStep(s,npc.locationId,npc.areaId);
+     return nav.action?{action:nav.action,label:nav.label,note:nav.text}:{action:{kind:'MEET_NPC',payload:{name:FADING_SOIL_GRAIN_MASTER}},label:'Meet Grain Master Bo-Ri · 1 tick',note:nav.text};
+    }
+    const event=fadingSoilView(s),area=event.phase==='investigate'?FADING_SOIL_SITE.traceArea:FADING_SOIL_SITE.hubArea;
+    const nav=nextRpgTravelStep(s,FADING_SOIL_SITE.location,area);
+    if(nav.action)return {action:nav.action,label:nav.label,note:nav.text};
+    if(s.actors.pc_001.locationId!==FADING_SOIL_SITE.location||s.actors.pc_001.areaId!==area)return {action:null,label:'',note:nav.text};
+    if(event.phase==='investigate')return {action:{kind:'FADING_SOIL_TRACE',payload:{}},label:'Trace the depleted soil · 4 ticks',note:'Use the Depleted Zone evidence to follow the decline to the irrigation network.'};
+    if(event.phase==='study')return {action:{kind:'FADING_SOIL_STUDY',payload:{}},label:'Study channels and formation lines · 4 ticks',note:'The Irrigation Hub study records only the local subsurface-flow finding.'};
+    return {action:null,label:'',note:'The Irrigation Hub investigation is recorded.'};
+   }
+   if(objective.type==='fading-soil-response'){
+    const event=fadingSoilView(s);
+    if(event.phase!=='response')return {action:null,label:'',note:'The local soil response is recorded; file the journey receipt.'};
+    const nav=nextRpgTravelStep(s,FADING_SOIL_SITE.location,FADING_SOIL_SITE.hubArea);
+    if(nav.action)return {action:nav.action,label:nav.label,note:nav.text};
+    if(s.actors.pc_001.locationId!==FADING_SOIL_SITE.location||s.actors.pc_001.areaId!==FADING_SOIL_SITE.hubArea)return {action:null,label:'',note:nav.text};
+    return {action:null,label:'',note:'At the Irrigation Hub, choose sustainable farming or direct spirit-vein access. This local policy does not change basin-wide yields or the Mandate Seal.'};
+   }
    if(objective.type==='deployment-drill'){
     const accepted=s.journeyQuests?.records['first-deployment'],contact=s.npcMemory?.contacts?.[FIRST_DEPLOYMENT_SERGEANT];
     if(!contact||contact.lastSeenTick<=accepted?.acceptedTick){
@@ -439,6 +465,11 @@ export function mountRpgAdventure(root,ui){
      button('deployment-independent',event.phase==='decision'?{kind:'FIRST_DEPLOYMENT_DECIDE',payload:{choice:'independent-action'}}:null,'Act independently · 8 HP · 1 casualty');
      button('deployment-insignia',event.phase==='judgment'&&event.choice==='obey-orders'?{kind:'FIRST_DEPLOYMENT_JUDGMENT',payload:{path:'accept-insignia'}}:null,'Accept the insignia path');
      button('deployment-depart',event.phase==='judgment'?{kind:'FIRST_DEPLOYMENT_JUDGMENT',payload:{path:'go-own-way'}}:null,'Go your own way');
+    }
+    if(id==='fading-soil'){
+     const event=fadingSoilView(s);
+     button('soil-sustainable',event.phase==='response'?{kind:'FADING_SOIL_RESPONSE',payload:{choice:'sustainable-farming'}}:null,'Commit sustainable farming');
+     button('soil-direct-vein',event.phase==='response'?{kind:'FADING_SOIL_RESPONSE',payload:{choice:'direct-spirit-vein-access'}}:null,'Commit direct spirit-vein access');
     }
    }
   for(const node of selects.values())node.disabled=current.busy||inFlight||!pc.alive||!node.options.length;

@@ -6,6 +6,7 @@ import {ALPHA_KINDS,assertAlpha,previewAlpha,applyAlpha,advanceAlpha} from '../w
 import {DEN_KINDS,assertDen,previewDen,applyDen,advanceDen} from '../world/corrupted-den.js';
 import {FIRST_WAVE_KINDS,assertFirstWave,previewFirstWave,applyFirstWave,advanceFirstWave} from '../world/first-wave.js';
 import {FIRST_DEPLOYMENT_KINDS,assertFirstDeployment,previewFirstDeployment,applyFirstDeployment} from '../world/first-deployment.js';
+import {FADING_SOIL_KINDS,assertFadingSoil,previewFadingSoil,applyFadingSoil} from '../world/fading-soil.js';
 import {PROGRESSION_KINDS,assertCanonicalProgression,previewCanonicalProgression,applyCanonicalProgression,advanceCanonicalProgression} from '../world/canonical-progression.js';
 import {STORY_KINDS,assertProceduralStory,previewProceduralStory,applyProceduralStory,advanceProceduralStory} from '../world/procedural-story.js';
 import {MARKET_KINDS,assertRegionalMarket,previewRegionalMarket,applyRegionalMarket,advanceRegionalMarket} from '../world/regional-market.js';
@@ -81,6 +82,8 @@ import {NPC_COMBAT_KINDS,assertNpcCombat,guardNpcCombat,previewNpcCombat,applyNp
 
 const COMMANDS = new Set([HUA_CULTIVATION_ENABLE,...HUA_RESPONSE_KINDS,...SEAL_FIELD_KINDS,...CLEANSING_KINDS,...ALPHA_KINDS,...DEN_KINDS,...FIRST_WAVE_KINDS,...FIRST_DEPLOYMENT_KINDS,...PROGRESSION_KINDS,...STORY_KINDS,...MARKET_KINDS,...AGRICULTURE_KINDS,...RESOLUTION_KINDS,...TRIGGER_QUEST_KINDS,...AUTHORED_EVENT_KINDS,...OPPORTUNITY_KINDS,...NPC_COMBAT_KINDS,...CREATOR_KINDS,...QUEST_STUDIO_KINDS,...STUDIO_KINDS,...RPG_KINDS,...CURRICULUM_KINDS,...ABILITY_KINDS,...JOURNEY_QUEST_KINDS,...EXPLORATION_KINDS,...RESOURCE_RECOVERY_KINDS,...HIGHER_CULTIVATION_KINDS,...GAME_MODE_KINDS,...WORLD_EXPEDITION_KINDS,...NPC_NETWORK_KINDS,...WORLD_WORK_KINDS,'CHARACTER_CREATE','CHARACTER_CREATE_V2','CHARACTER_DEPART','REST_RECOVER','SPAR_TRAINING','WALK_LOCATION','SKILL_LEARN',...FIRST_LESSON_KINDS,...PRODUCTION_KINDS,...RELATION_KINDS,...NARRATIVE_KINDS,'WORLD_EVENTS_ENABLE',...QUEST_KINDS,...CONTRACT_KINDS,'SHOP_RESTOCK_ENABLE','SHOP_LEDGER_COMPACT','TRAVEL_LOCATION','WORLD_LIFE_ENABLE','WORLD_LIFE_OBSERVE','COMBAT_DISCIPLINE_ENABLE','COMBAT_POWER_ENABLE','CULTIVATION_BEGIN','CULTIVATION_ADVANCE','SOURCE_PURCHASE_ITEM','COMBAT_EQUIPPED_ATTACK','SOURCE_CONSUME_ITEM','COMBAT_CAST','WAIT','MEDITATE','ATTACK','BREAKTHROUGH','PURCHASE','USE_ITEM','ADMIN_GRANT','MOVE_AREA','MEET_NPC','GIFT_SPIRIT_STONES','SOCIAL_APPROACH','SHARE_PUBLIC_REPORT','NEGOTIATE_TRADE',...SOURCE_KINDS]);
 const OWNED_PATHS = new Set(['huaCultivation','huaResponse','sealField','cleansing','alphaPlea','corruptedDen','firstWave','firstDeployment','eventProgression','proceduralStory','regionalMarket','regionalAgriculture','questResolution','antidoteCase','localQuestWork','triggerQuests','authoredEventRuntime','worldOpportunities','npcCombat','creatorTools','questStudio','worldStudio','worldWork','worldExploration','gameMode','resourceRecovery','higherCultivation','rpgProgression','skillCurriculum','abilityEffects','journeyQuests','exploration','characterStart','characterJourney','restRecovery','trainingSpar','worldWalking','skillLearning','firstLesson','actors','wallets','inventories','logicalTick','worldPulse','npcMemory','economyLedger','factionPatronage','socialEvidence','informationEvidence','negotiationEvidence','sourceSystems','sourceCombat','sourceConsumables','sourceAcquisition','sourceCultivation','sourcePower','sourceStatuses','worldLife','worldTravel','worldContracts','sourceShopRestock','canonicalQuest','ambientEvents','narrativeAdjudication','npcRelationships','productionEconomy','factionTreasury']);
+for(const kind of FADING_SOIL_KINDS)COMMANDS.add(kind);
+OWNED_PATHS.add('fadingSoil');
 /** @template S @param {string} code @param {S & {revision:number}} state */
 const failure = (code, state) => ({ok:/** @type {const} */(false),code,revision:state.revision,events:[],nextState:state,receipt:null});
 
@@ -93,7 +96,7 @@ function ensureActor(state, id) { const a=Object.hasOwn(state.actors,id)?state.a
 /** @param {import('./event-contracts.js').InventoryState} inv */
 function itemsCount(inv) {return Object.values(inv.items).reduce((a,v)=>safeAdd(a,number(v)),0);}
 /** Combined state projection for the engine's validated ledgers.
- * @typedef {import('../ai/gm-contracts.js').GMState & import('../source-systems/gameplay-contracts.js').StatusState & import('../source-systems/gameplay-contracts.js').ConsumableState & import('../source-systems/acquisition.js').ShopState & import('../world/training-spar.js').TrainingSparState & import('../world/walking.js').WalkingState & import('../world/first-lesson.js').FirstLessonState & {huaCultivation?:import('../world/mount-hua-cultivation.js').HuaCultivationLedger,huaResponse?:import('../world/mount-hua-response.js').HuaResponseLedger,sealField?:import('../world/seal-field.js').SealFieldLedger,cleansing?:import('../world/cleansing.js').CleansingLedger,alphaPlea?:import('../world/alpha-plea.js').AlphaLedger,corruptedDen?:import('../world/corrupted-den.js').DenLedger,firstWave?:import('../world/first-wave.js').FirstWaveLedger,firstDeployment?:import('../world/first-deployment.js').FirstDeploymentLedger,eventProgression?:import('../world/canonical-progression.js').ProgressionLedger,proceduralStory?:import('../world/procedural-story.js').StoryLedger,regionalMarket?:import('../world/regional-market.js').MarketLedger,regionalAgriculture?:import('../world/regional-agriculture.js').AgricultureLedger,questResolution?:import('../world/quest-resolution.js').ResolutionLedger,antidoteCase?:import('../world/quest-resolution.js').AntidoteCase,localQuestWork?:import('../world/quest-resolution.js').LocalWorkLedger,triggerQuests?:import('../world/trigger-quests.js').TriggerQuestLedger,characterStart?:import('../source-systems/character-creation.js').CharacterStartReceipt,characterJourney?:import('../world/character-journey.js').CharacterJourneyReceipt}} KernelState */
+ * @typedef {import('../ai/gm-contracts.js').GMState & import('../source-systems/gameplay-contracts.js').StatusState & import('../source-systems/gameplay-contracts.js').ConsumableState & import('../source-systems/acquisition.js').ShopState & import('../world/training-spar.js').TrainingSparState & import('../world/walking.js').WalkingState & import('../world/first-lesson.js').FirstLessonState & {huaCultivation?:import('../world/mount-hua-cultivation.js').HuaCultivationLedger,huaResponse?:import('../world/mount-hua-response.js').HuaResponseLedger,sealField?:import('../world/seal-field.js').SealFieldLedger,cleansing?:import('../world/cleansing.js').CleansingLedger,alphaPlea?:import('../world/alpha-plea.js').AlphaLedger,corruptedDen?:import('../world/corrupted-den.js').DenLedger,firstWave?:import('../world/first-wave.js').FirstWaveLedger,firstDeployment?:import('../world/first-deployment.js').FirstDeploymentLedger,fadingSoil?:import('../world/fading-soil.js').FadingSoilLedger,eventProgression?:import('../world/canonical-progression.js').ProgressionLedger,proceduralStory?:import('../world/procedural-story.js').StoryLedger,regionalMarket?:import('../world/regional-market.js').MarketLedger,regionalAgriculture?:import('../world/regional-agriculture.js').AgricultureLedger,questResolution?:import('../world/quest-resolution.js').ResolutionLedger,antidoteCase?:import('../world/quest-resolution.js').AntidoteCase,localQuestWork?:import('../world/quest-resolution.js').LocalWorkLedger,triggerQuests?:import('../world/trigger-quests.js').TriggerQuestLedger,characterStart?:import('../source-systems/character-creation.js').CharacterStartReceipt,characterJourney?:import('../world/character-journey.js').CharacterJourneyReceipt}} KernelState */
 /** @typedef {import('./event-contracts.js').GameCommand} GameCommand */
 /** @param {KernelState} state */
 export function assertState(state) {
@@ -132,6 +135,7 @@ export function assertState(state) {
   assertAbilityEffects(state);
   assertJourneyQuests(state);
   assertFirstDeployment(state);
+  assertFadingSoil(state);
   assertExploration(state);
   assertCharacterCreation(state);
   assertCharacterJourney(state);
@@ -197,6 +201,7 @@ export function preview(state, command){
     if(DEN_KINDS.includes(command.kind))previewDen(state,command);
     if(FIRST_WAVE_KINDS.includes(command.kind))previewFirstWave(state,command);
     if(FIRST_DEPLOYMENT_KINDS.includes(command.kind))previewFirstDeployment(state,command);
+    if(FADING_SOIL_KINDS.includes(command.kind))previewFadingSoil(state,command);
     if(PROGRESSION_KINDS.includes(command.kind))previewCanonicalProgression(state,command);
     if(STORY_KINDS.includes(command.kind))previewProceduralStory(state,command);
     if(MARKET_KINDS.includes(command.kind))previewRegionalMarket(state,command);
@@ -352,6 +357,7 @@ export async function apply(state,command){
     else if(DEN_KINDS.includes(command.kind)){summary=applyDen(draft,command);}
     else if(FIRST_WAVE_KINDS.includes(command.kind)){summary=applyFirstWave(draft,command);}
     else if(FIRST_DEPLOYMENT_KINDS.includes(command.kind)){summary=applyFirstDeployment(draft,command);}
+    else if(FADING_SOIL_KINDS.includes(command.kind)){summary=applyFadingSoil(draft,command);}
     else if(PROGRESSION_KINDS.includes(command.kind)){summary=applyCanonicalProgression(draft,command);}
     else if(STORY_KINDS.includes(command.kind)){summary=applyProceduralStory(draft,command);}
     else if(MARKET_KINDS.includes(command.kind)){summary=applyRegionalMarket(draft,command);}
