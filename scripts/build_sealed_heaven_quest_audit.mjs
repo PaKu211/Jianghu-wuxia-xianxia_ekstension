@@ -100,7 +100,7 @@ const mechanicNotes = {
   [FOUNDATION_QUEST]: 'Actual breakthrough milestone is recorded; this chapter does not cover all source preparation objectives.',
   [BLIGHT_QUEST]: 'Local inspection and bounded crop trial only; basin-wide crisis remains unresolved.',
   [MINERAL_QUEST]: 'Verified local chapter preserves both source objective IDs: post-acceptance Gwang-Dol consultation and a committed Alliance report, Remnant Hand research, or black-market-plan decision; the mechanic records only a sealed reference sample and optional local handover/return. Black-market is plan-only: no sale, exposure, payout, transformation, or faction-wide acceptance. This is bounded local coverage, not full source-quest parity.',
-  [ANTIDOTE_QUEST]: 'Supervised local gather/brew/treatment pilot; does not create a global poison condition or cure.',
+  [ANTIDOTE_QUEST]: 'Verified bounded chapter preserves both source objective IDs: a committed receipt for all three sealed collection lots, then a committed local treatment receipt after Poison Sage Mu supervises brewing and dose administration. This is a case-specific fictional pilot only; it creates no generic antidote item, global poison condition, verified cure, patient recovery/survival, or authored reward. This is not full source-quest parity.',
   [WARD_QUEST]: 'Exterior ward inspection only; no entry, breach, diagnosis, or imprisoned-master fate.',
   [FORT_QUEST]: 'One scenario vanguard, verified gate watch, and local seal observation/choice; not a full siege or seal repair.',
   [PERMAFROST_QUEST]: 'Bounded expedition receipts for explore/deeper/escape phases; no authored story/reward execution.',

@@ -13,7 +13,7 @@ import {REGISTRY} from '../source-systems/data/public-registry.js';
 import {JOURNEY_QUESTS,journeyQuestView} from '../world/journey-quests.js';
 import {firstDeploymentView,FIRST_DEPLOYMENT_SERGEANT,FIRST_DEPLOYMENT_SITE} from '../world/first-deployment.js';
 import {fadingSoilView,FADING_SOIL_GRAIN_MASTER,FADING_SOIL_SITE} from '../world/fading-soil.js';
-import {mineralQuestView,MINERAL_AREA,MINERAL_LOCATION,MINERAL_MINER,MINERAL_ROUTES} from '../world/quest-resolution.js';
+import {mineralQuestView,MINERAL_AREA,MINERAL_LOCATION,MINERAL_MINER,MINERAL_ROUTES,antidoteQuestView,ANTIDOTE_HQ,ANTIDOTE_CHAMBER,ANTIDOTE_SAGE,ANTIDOTE_LOTS} from '../world/quest-resolution.js';
 import {EXPLORATION_LOCATIONS,explorationView,planExpedition} from '../world/exploration.js';
 import {WORLD_EXPEDITION_LOCATIONS,worldExplorationView,planWorldExpedition,worldRealmAdmission} from '../world/world-exploration.js';
 import {gameModeView} from '../world/game-modes.js';
@@ -216,6 +216,7 @@ export function mountRpgAdventure(root,ui){
   const actions=document.createElement('div');actions.className='jh-btns';for(const suffix of ['step','next']){const button=document.createElement('button');button.type='button';button.dataset.rpgAction=`quest-${def.id}-${suffix}`;actions.append(button);}
   if(def.id==='first-deployment')for(const suffix of ['obey','independent','insignia','depart']){const button=document.createElement('button');button.type='button';button.dataset.rpgAction=`deployment-${suffix}`;actions.append(button);}
   if(def.id==='spirit-vein-divine-stone')for(const suffix of ['alliance','research','blackmarket']){const button=document.createElement('button');button.type='button';button.dataset.rpgAction=`mineral-${suffix}`;actions.append(button);}
+  if(def.id==='poison-antidote-emergency')for(const suffix of ['consult','gardenA','gardenB','marsh','brew','treat']){const button=document.createElement('button');button.type='button';button.dataset.rpgAction=`antidote-${suffix}`;actions.append(button);}
   if(def.id==='academy-first-lesson'){const jump=document.createElement('button');jump.type='button';jump.dataset.jump='jh-adventure-panel';jump.textContent='Open Your adventure';actions.append(jump);}
   card.append(title,status,source,objectives,actions,note);part('chapters').append(card);chapters.set(def.id,{root:card,status,objectives,note});
  }
@@ -312,6 +313,36 @@ export function mountRpgAdventure(root,ui){
     if(nav.action)return {action:nav.action,label:nav.label,note:nav.text};
     if(s.actors.pc_001.locationId!==FADING_SOIL_SITE.location||s.actors.pc_001.areaId!==FADING_SOIL_SITE.hubArea)return {action:null,label:'',note:nav.text};
     return {action:null,label:'',note:'At the Irrigation Hub, choose sustainable farming or direct spirit-vein access. This local policy does not change basin-wide yields or the Mandate Seal.'};
+   }
+   if(objective.type==='antidote-gathering'||objective.type==='antidote-treatment'){
+    const event=antidoteQuestView(s);
+    if(!event)return {action:null,label:'',note:'Prepare Poison Antidote Emergency through the existing World Director first. The chapter accepts only new sealed-lot, brewing and treatment receipts.'};
+    const sagePresent=()=>{const sage=npcPositionAt(ANTIDOTE_SAGE,s.logicalTick,{seed:s.seed});return sage?.locationId===ANTIDOTE_HQ&&sage?.areaId===ANTIDOTE_CHAMBER;};
+    if(objective.type==='antidote-gathering'&&event.phase==='available'){
+     const nav=nextRpgTravelStep(s,ANTIDOTE_HQ,ANTIDOTE_CHAMBER);
+     if(nav.action)return {action:nav.action,label:nav.label,note:nav.text};
+     if(s.actors.pc_001.locationId!==ANTIDOTE_HQ||s.actors.pc_001.areaId!==ANTIDOTE_CHAMBER)return {action:null,label:'',note:nav.text};
+     if(!sagePresent())return {action:{kind:'WAIT',payload:{ticks:1}},label:'Wait for Poison Sage Mu · 1 tick',note:'Consultation requires Mu in the Alchemy Chamber.'};
+     return {action:{kind:'QUEST_ANTIDOTE_CONSULT',payload:{}},label:'Consult Poison Sage Mu · 4 ticks',note:'This opens one supervised local case; no global poison status or cure is created.'};
+    }
+    if(objective.type==='antidote-gathering'&&event.phase==='collecting'){
+     const next=Object.entries(ANTIDOTE_LOTS).find(([lot])=>!event.lots.includes(lot));
+     if(!next)return {action:null,label:'',note:'All three sealed lots are recorded; return to Poison Sage Mu.'};
+     const [lot,rule]=next,nav=nextRpgTravelStep(s,rule.location,rule.area);
+     if(nav.action)return {action:nav.action,label:nav.label,note:nav.text};
+     if(s.actors.pc_001.locationId!==rule.location||(s.actors.pc_001.areaId??null)!==rule.area)return {action:null,label:'',note:nav.text};
+     return {action:{kind:'QUEST_ANTIDOTE_GATHER',payload:{lot}},label:`Collect ${rule.label} · ${rule.hp} HP · ${rule.ticks} ticks`,note:'Sealed local sample only; exposure costs HP and creates no ordinary inventory ingredient.'};
+    }
+    if(objective.type==='antidote-treatment'&&(event.phase==='gathered'||event.phase==='brewed')){
+     const nav=nextRpgTravelStep(s,ANTIDOTE_HQ,ANTIDOTE_CHAMBER);
+     if(nav.action)return {action:nav.action,label:nav.label,note:nav.text};
+     if(s.actors.pc_001.locationId!==ANTIDOTE_HQ||s.actors.pc_001.areaId!==ANTIDOTE_CHAMBER)return {action:null,label:'',note:nav.text};
+     if(!sagePresent())return {action:{kind:'WAIT',payload:{ticks:1}},label:'Wait for Poison Sage Mu · 1 tick',note:'Brewing and treatment require Mu in the Alchemy Chamber.'};
+     return event.phase==='gathered'
+      ?{action:{kind:'QUEST_ANTIDOTE_BREW',payload:{}},label:'Assist Mu with supervised brewing · 24 ticks',note:'Consumes the three sealed lots into one case-specific dose, not a generic recipe.'}
+      :{action:{kind:'QUEST_ANTIDOTE_TREAT',payload:{}},label:'Assist the local treatment · 4 ticks',note:'Treatment is recorded; patient recovery, cure and survival are not established.'};
+    }
+    return {action:null,label:'',note:event.phase==='treated'?'Local treatment is recorded; file the Journey receipt. No cure or patient outcome is inferred.':'Continue the supervised local case using the existing World Director actions.'};
    }
    if(objective.type==='mineral-hearing'||objective.type==='mineral-decision'){
     const event=mineralQuestView(s);
@@ -494,6 +525,16 @@ export function mountRpgAdventure(root,ui){
      button('mineral-alliance',event?.phase==='heard'?{kind:'QUEST_MINERAL_DECIDE',payload:{route:'alliance'}}:null,MINERAL_ROUTES.alliance.label);
      button('mineral-research',event?.phase==='heard'?{kind:'QUEST_MINERAL_DECIDE',payload:{route:'research'}}:null,MINERAL_ROUTES.research.label);
      button('mineral-blackmarket',event?.phase==='heard'?{kind:'QUEST_MINERAL_DECIDE',payload:{route:'blackmarket'}}:null,MINERAL_ROUTES.blackmarket.label);
+    }
+    if(id==='poison-antidote-emergency'){
+     const event=antidoteQuestView(s);
+     button('antidote-consult',event?.phase==='available'?{kind:'QUEST_ANTIDOTE_CONSULT',payload:{}}:null,'Consult Poison Sage Mu · 4 ticks');
+     for(const [lot,rule] of Object.entries(ANTIDOTE_LOTS)){
+      const key=`antidote-${lot}`;
+      button(key,event?.phase==='collecting'&&!event.lots.includes(lot)?{kind:'QUEST_ANTIDOTE_GATHER',payload:{lot}}:null,`Collect ${rule.label} · ${rule.hp} HP · ${rule.ticks} ticks`);
+     }
+     button('antidote-brew',event?.phase==='gathered'?{kind:'QUEST_ANTIDOTE_BREW',payload:{}}:null,'Assist supervised brewing · 24 ticks');
+     button('antidote-treat',event?.phase==='brewed'?{kind:'QUEST_ANTIDOTE_TREAT',payload:{}}:null,'Assist local treatment · 4 ticks');
     }
    }
   for(const node of selects.values())node.disabled=current.busy||inFlight||!pc.alive||!node.options.length;

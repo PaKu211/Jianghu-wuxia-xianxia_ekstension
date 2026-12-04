@@ -41,10 +41,10 @@ async function enable(f){await f.run('JOURNEY_QUESTS_ENABLE');await f.run('EXPED
 async function file(f,id){const before=f.state;await f.run('JOURNEY_QUEST_CLAIM',{questId:id});assert.deepEqual(f.state.wallets,before.wallets);assert.deepEqual(f.state.sourceSystems,before.sourceSystems);assert.equal(row(f,id).phase,'FILED');assertState(f.state);}
 async function winningId(state,wanted){for(let i=0;i<200;i++){const commandId=`journey_roll_${state.revision}_${i}`,r=await roll({seed:state.seed,branchId:state.branchId,commandId});if((r.face>=11)===wanted)return commandId;}throw Error('No bounded roll fixture');}
 
-test('JQ-01 chapter mappings exist in source and distinguish six preparations from six verified outcomes',async()=>{
+test('JQ-01 chapter mappings exist in source and distinguish six preparations from seven verified outcomes',async()=>{
  const source=JSON.parse(await readFile(new URL('../worldpack/New World.json',import.meta.url),'utf8'));
- assert.equal(Object.keys(JOURNEY_QUESTS).length,12);assert.equal(Object.values(JOURNEY_QUESTS).filter(q=>q.scope==='preparation').length,6);
- assert.equal(Object.values(JOURNEY_QUESTS).filter(q=>q.scope==='verified-chapter').length,6);
+ assert.equal(Object.keys(JOURNEY_QUESTS).length,13);assert.equal(Object.values(JOURNEY_QUESTS).filter(q=>q.scope==='preparation').length,6);
+ assert.equal(Object.values(JOURNEY_QUESTS).filter(q=>q.scope==='verified-chapter').length,7);
  for(const def of Object.values(JOURNEY_QUESTS)){
   assert.ok(source.quests[def.sourceQuest]);assert.ok(Object.isFrozen(def));assert.ok(Object.isFrozen(def.objectives));assert.equal(def.reward,undefined);
   for(const objective of def.objectives){assert.ok(Object.isFrozen(objective));if(objective.type==='contact')assert.ok(source.npcs[objective.name]);if(objective.type==='training')assert.ok(source.skills[objective.name]);if(objective.type==='survey')assert.ok(source.locations[objective.location].areas[objective.area]);}
@@ -52,6 +52,9 @@ test('JQ-01 chapter mappings exist in source and distinguish six preparations fr
  const mineral=source.quests['Spirit Vein Divine Stone'];
  assert.deepEqual(Object.keys(mineral.objectives),['hear_gwang_dol','decide_the_stones']);
  assert.deepEqual(JOURNEY_QUESTS['spirit-vein-divine-stone'].objectives.map(o=>o.id),Object.keys(mineral.objectives));
+ const antidote=source.quests['Poison Antidote Emergency'];
+ assert.deepEqual(Object.keys(antidote.objectives),['gather_ingredients','brew_and_treat']);
+ assert.deepEqual(JOURNEY_QUESTS['poison-antidote-emergency'].objectives.map(o=>o.id),Object.keys(antidote.objectives));
 });
 
 test('JQ-02 opt-in and strict authority gates preserve old campaigns and caller payloads',async()=>{

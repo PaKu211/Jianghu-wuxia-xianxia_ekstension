@@ -17,6 +17,7 @@ import {localScheduledNPCs} from '../src/world/npc-autonomy.js';
 import {worldDirectorView,worldDirectorHints} from '../src/world/world-director.js';
 import {composeNarratorContext} from '../src/world/context.js';
 import {parseGMJSON} from '../src/ai/gm-orchestrator.js';
+import {journeyQuestView} from '../src/world/journey-quests.js';
 const FARM='Spirit Grain Blight',TOURN='Tournament Champion Road',EXAM='Jade Throne Imperial Exam',RUMOR='Alliance Conspiracy - The Whisper in the Tavern',TEA='The Tea That Remembers',PETAL='The Thirteenth Petal';
 const seed='0123456789abcdef0123456789abcdef';
 const cmd=(s,kind,payload={},extra={})=>({commandId:`trigger_${s.revision}_${kind}`,actorId:'pc_001',origin:'manual-ui',campaignId:s.campaignId,branchId:s.branchId,expectedRevision:s.revision,kind,payload,...extra});
@@ -51,3 +52,39 @@ test('ANT-06 two deterministic long-lived completed cases, no duplicate collecti
 
 import {npcCombatCandidates} from '../src/world/npc-combat.js';
 test('ANT-07 unavailable or hostile sage blocks local brewing and treatment; collected lots preserved',async()=>{const f=await fixture();await prepare(f);await consult(f);await allLots(f);await move(f,'Inner Garden');await deny(f.s,'QUEST_ANTIDOTE_BREW',{},'QUEST_MINERAL_LOCATION_REQUIRED');await present(f);await brew(f);await f.go('COMBAT_POWER_ENABLE');await f.go('NPC_COMBAT_ENABLE');await f.go('NPC_TACTICS_ENABLE');const n=npcCombatCandidates(f.s).find(r=>r.name===MU);assert.ok(n);await f.go('NPC_COMBAT_BEGIN',{npcId:n.id,stakes:'hostile'});await deny(f.s,'QUEST_ANTIDOTE_TREAT',{},'NPC_COMBAT_FINISH_OR_RETREAT');await f.go('NPC_COMBAT_RETREAT');await present(f);await deny(f.s,'QUEST_ANTIDOTE_TREAT',{},'QUEST_MINERAL_HOSTILITY');await f.go('CREATOR_NPC_VITALS',{npcId:n.id,hp:0,qi:0});await deny(f.s,'QUEST_ANTIDOTE_TREAT',{},'QUEST_MINERAL_CONTACT_REQUIRED');assert.equal(v(f).dose,1);assert.equal(v(f).held,0);assert.deepEqual(await replay(f.genesis,f.events),f.s);});
+
+test('ANT-08 authored chapter follows both objective receipts, never attestations or retroactive case work',async()=>{
+ const id='poison-antidote-emergency',repo=new CampaignRepository(new MemoryStorage()),f=await fixture({repo});
+ await prepare(f);await f.go('JOURNEY_QUESTS_ENABLE');await f.go('JOURNEY_QUEST_ACCEPT',{questId:id});
+ assert.equal(journeyQuestView(f.s).find(x=>x.id===id).objectives[0].completed,0);
+ await deny(f.s,'QUEST_RESOLUTION_ATTEST',{questId:Q,objectiveId:'gather_ingredients'},'JOURNEY_QUEST_STATE_INVALID');
+ await consult(f);await gather(f,'gardenA');await gather(f,'gardenB');
+ assert.equal(journeyQuestView(f.s).find(x=>x.id===id).objectives[0].completed,0);
+ await gather(f,'marsh');
+ let chapter=journeyQuestView(f.s).find(x=>x.id===id);
+ assert.equal(chapter.objectives[0].completed,1);assert.equal(chapter.objectives[1].completed,0);
+ assert.equal(f.s.journeyQuests.records[id].evidence[0].revision,f.s.questResolution.records.find(x=>x.questId===Q).objectives[0].revision);
+ await travel(f,HQ);await present(f);await brew(f);
+ assert.equal(journeyQuestView(f.s).find(x=>x.id===id).objectives[1].completed,0);
+ await treat(f);
+ chapter=journeyQuestView(f.s).find(x=>x.id===id);
+ assert.equal(chapter.phase,'READY_TO_FILE');assert.equal(chapter.authoredStoryComplete,true);
+ assert.deepEqual(f.s.journeyQuests.records[id].evidence.map(x=>x.objectiveId),['gather_ingredients','brew_and_treat']);
+ assert.equal(f.s.journeyQuests.records[id].evidence[1].revision,f.s.questResolution.records.find(x=>x.questId===Q).objectives[1].revision);
+ const counterfeit=clone(f.s);counterfeit.journeyQuests.records[id].evidence[1].revision=counterfeit.journeyQuests.records[id].evidence[0].revision;
+ assert.throws(()=>assertState(counterfeit),/JOURNEY_QUEST_STATE_INVALID/);
+ const before=clone(f.s);await f.go('JOURNEY_QUEST_CLAIM',{questId:id});
+ assert.equal(journeyQuestView(f.s).find(x=>x.id===id).phase,'FILED');
+ assert.deepEqual(f.s.wallets,before.wallets);assert.deepEqual(f.s.sourceSystems.inventory,before.sourceSystems.inventory);
+ assert.equal((await repo.verifyReplay()).stateHash,(await repo.read()).stateHash);
+ for(const format of ['v1','v2']){const imported=new CampaignRepository(new MemoryStorage());assert.equal((await imported.importBundle(await repo.exportBundle('branch-main',{format}))).stateHash,(await repo.read()).stateHash);}
+ assert.deepEqual(await replay(f.genesis,f.events),f.s);
+});
+
+test('ANT-09 an in-progress supervised case cannot be accepted for retroactive chapter credit',async()=>{
+ const attested=await fixture();await prepare(attested);await attested.go('JOURNEY_QUESTS_ENABLE');
+ await attested.go('QUEST_RESOLUTION_ATTEST',{questId:Q,objectiveId:'gather_ingredients'});
+ await deny(attested.s,'JOURNEY_QUEST_ACCEPT',{questId:'poison-antidote-emergency'},'JOURNEY_QUEST_ALREADY_PASSED');
+ const f=await fixture();await prepare(f);await f.go('JOURNEY_QUESTS_ENABLE');await consult(f);await gather(f,'gardenA');await travel(f,HQ);
+ await deny(f.s,'JOURNEY_QUEST_ACCEPT',{questId:'poison-antidote-emergency'},'JOURNEY_QUEST_ALREADY_PASSED');
+});
