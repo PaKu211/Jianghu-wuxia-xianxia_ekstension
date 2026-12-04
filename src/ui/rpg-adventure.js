@@ -13,6 +13,7 @@ import {REGISTRY} from '../source-systems/data/public-registry.js';
 import {JOURNEY_QUESTS,journeyQuestView} from '../world/journey-quests.js';
 import {firstDeploymentView,FIRST_DEPLOYMENT_SERGEANT,FIRST_DEPLOYMENT_SITE} from '../world/first-deployment.js';
 import {fadingSoilView,FADING_SOIL_GRAIN_MASTER,FADING_SOIL_SITE} from '../world/fading-soil.js';
+import {mineralQuestView,MINERAL_AREA,MINERAL_LOCATION,MINERAL_MINER,MINERAL_ROUTES} from '../world/quest-resolution.js';
 import {EXPLORATION_LOCATIONS,explorationView,planExpedition} from '../world/exploration.js';
 import {WORLD_EXPEDITION_LOCATIONS,worldExplorationView,planWorldExpedition,worldRealmAdmission} from '../world/world-exploration.js';
 import {gameModeView} from '../world/game-modes.js';
@@ -214,6 +215,7 @@ export function mountRpgAdventure(root,ui){
   const source=document.createElement('p');source.className='jh-muted';source.textContent=`Source: ${def.sourceQuest}. ${def.scope==='preparation'?'Preparation chapter; the authored story stays unresolved.':'Records an existing verified mechanical outcome.'}`;
   const actions=document.createElement('div');actions.className='jh-btns';for(const suffix of ['step','next']){const button=document.createElement('button');button.type='button';button.dataset.rpgAction=`quest-${def.id}-${suffix}`;actions.append(button);}
   if(def.id==='first-deployment')for(const suffix of ['obey','independent','insignia','depart']){const button=document.createElement('button');button.type='button';button.dataset.rpgAction=`deployment-${suffix}`;actions.append(button);}
+  if(def.id==='spirit-vein-divine-stone')for(const suffix of ['alliance','research','blackmarket']){const button=document.createElement('button');button.type='button';button.dataset.rpgAction=`mineral-${suffix}`;actions.append(button);}
   if(def.id==='academy-first-lesson'){const jump=document.createElement('button');jump.type='button';jump.dataset.jump='jh-adventure-panel';jump.textContent='Open Your adventure';actions.append(jump);}
   card.append(title,status,source,objectives,actions,note);part('chapters').append(card);chapters.set(def.id,{root:card,status,objectives,note});
  }
@@ -310,6 +312,22 @@ export function mountRpgAdventure(root,ui){
     if(nav.action)return {action:nav.action,label:nav.label,note:nav.text};
     if(s.actors.pc_001.locationId!==FADING_SOIL_SITE.location||s.actors.pc_001.areaId!==FADING_SOIL_SITE.hubArea)return {action:null,label:'',note:nav.text};
     return {action:null,label:'',note:'At the Irrigation Hub, choose sustainable farming or direct spirit-vein access. This local policy does not change basin-wide yields or the Mandate Seal.'};
+   }
+   if(objective.type==='mineral-hearing'||objective.type==='mineral-decision'){
+    const event=mineralQuestView(s);
+    if(!event)return {action:null,label:'',note:'Prepare Spirit Vein Divine Stone through Creator Tools (meet Gwang-Dol and survey the mine), then return here. The chapter only accepts the existing mechanical hearing and decision receipts.'};
+    const nav=nextRpgTravelStep(s,MINERAL_LOCATION,MINERAL_AREA);
+    if(nav.action)return {action:nav.action,label:nav.label,note:nav.text};
+    if(s.actors.pc_001.locationId!==MINERAL_LOCATION||s.actors.pc_001.areaId!==MINERAL_AREA)return {action:null,label:'',note:nav.text};
+    const miner=npcPositionAt(MINERAL_MINER,s.logicalTick,{seed:s.seed});
+    if((event.phase==='available'||event.phase==='heard')&&miner?.areaId!==MINERAL_AREA)
+     return {action:{kind:'WAIT',payload:{ticks:1}},label:'Wait for Gwang-Dol · 1 tick',note:'The mine decision requires Gwang-Dol to be present in the Mining Shaft.'};
+    if(objective.type==='mineral-hearing')return event.phase==='available'
+     ?{action:{kind:'QUEST_MINERAL_HEAR',payload:{}},label:`Hear Miner Gwang-Dol · 4 ticks`,note:'The sealed reference sample remains in the miner’s custody; no loose stones or payout.'}
+     :{action:null,label:'',note:'The miner hearing has already been recorded; continue to the route decision if this chapter accepted it.'};
+    return event.phase==='heard'
+     ?{action:null,label:'',note:'Choose Alliance report, Remnant Hand research, or a black-market plan only. The existing reducer never performs an actual sale.'}
+     :{action:null,label:'',note:'The mineral decision is recorded; file the journey receipt. Sample custody and any later handover remain separate.'};
    }
    if(objective.type==='deployment-drill'){
     const accepted=s.journeyQuests?.records['first-deployment'],contact=s.npcMemory?.contacts?.[FIRST_DEPLOYMENT_SERGEANT];
@@ -470,6 +488,12 @@ export function mountRpgAdventure(root,ui){
      const event=fadingSoilView(s);
      button('soil-sustainable',event.phase==='response'?{kind:'FADING_SOIL_RESPONSE',payload:{choice:'sustainable-farming'}}:null,'Commit sustainable farming');
      button('soil-direct-vein',event.phase==='response'?{kind:'FADING_SOIL_RESPONSE',payload:{choice:'direct-spirit-vein-access'}}:null,'Commit direct spirit-vein access');
+    }
+    if(id==='spirit-vein-divine-stone'){
+     const event=mineralQuestView(s);
+     button('mineral-alliance',event?.phase==='heard'?{kind:'QUEST_MINERAL_DECIDE',payload:{route:'alliance'}}:null,MINERAL_ROUTES.alliance.label);
+     button('mineral-research',event?.phase==='heard'?{kind:'QUEST_MINERAL_DECIDE',payload:{route:'research'}}:null,MINERAL_ROUTES.research.label);
+     button('mineral-blackmarket',event?.phase==='heard'?{kind:'QUEST_MINERAL_DECIDE',payload:{route:'blackmarket'}}:null,MINERAL_ROUTES.blackmarket.label);
     }
    }
   for(const node of selects.values())node.disabled=current.busy||inFlight||!pc.alive||!node.options.length;

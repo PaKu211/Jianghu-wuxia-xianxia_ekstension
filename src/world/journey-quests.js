@@ -8,11 +8,12 @@ import {RPG_SECLUSION_AREAS} from '../source-systems/rpg-progression.js';
 import {AREA_RULES_SHA256} from './area-rules.js';
 import {exactKeys as exact,integer as int,plainRecord} from './world-contracts.js';
 import {manualOrReviewedV3} from '../ai/reviewed-actions-v3.js';
+import {MINERAL_QUEST,MINERAL_POLICY,MINERAL_ROUTES,MINERAL_HEAR_TICKS,MINERAL_DECIDE_TICKS} from './quest-resolution.js';
 
 export const JOURNEY_QUEST_KINDS=Object.freeze(['JOURNEY_QUESTS_ENABLE','JOURNEY_QUEST_ACCEPT','JOURNEY_QUEST_CLAIM']);
 export const JOURNEY_QUEST_FORMAT='jianghu-journey-quests-v1';
 export const JOURNEY_QUEST_POLICY='committed-evidence-chapters-v1';
-/** @typedef {{id:string,label:string,type:'contact'|'survey'|'training'|'gather'|'craft'|'lesson'|'foundation'|'seclusion-entry'|'seclusion'|'deployment-drill'|'deployment-event'|'fading-soil-study'|'fading-soil-response',target:number,name?:string,location?:string,area?:string,locationId?:string,minimumDepth?:number}} JourneyObjective */
+/** @typedef {{id:string,label:string,type:'contact'|'survey'|'training'|'gather'|'craft'|'lesson'|'foundation'|'seclusion-entry'|'seclusion'|'deployment-drill'|'deployment-event'|'fading-soil-study'|'fading-soil-response'|'mineral-hearing'|'mineral-decision',target:number,name?:string,location?:string,area?:string,locationId?:string,minimumDepth?:number}} JourneyObjective */
 /** @typedef {{id:string,label:string,sourceQuest:string,scope:'verified-chapter'|'preparation',location:string,story?:string,objectives:readonly JourneyObjective[]}} JourneyDefinition */
 /** @param {JourneyDefinition} definition */
 function definition(definition){return Object.freeze({...definition,objectives:Object.freeze(definition.objectives.map(row=>Object.freeze({...row})))});}
@@ -53,16 +54,19 @@ export const JOURNEY_QUESTS=Object.freeze(Object.fromEntries([
   {id:'hold_or_break',label:"Survive the coordinated-beast deployment, choose a response, and resolve Jin's judgment.",type:'deployment-event',target:1}]}),
  definition({id:'fading-soil',label:'Spirit Farming: trace the fading soil',sourceQuest:'Spirit Farming - The Fading Soil',scope:'verified-chapter',location:'Spirit Grain Farmlands',objectives:[
   {id:'trace_the_soil',label:'Trace the declining soil qi to the Irrigation Hub and study its channels and formation lines.',type:'fading-soil-study',target:1},
-  {id:'secure_a_response',label:'Secure a sustainable-farming or direct spirit-vein response with Grain Master Bo-Ri.',type:'fading-soil-response',target:1}]})
+  {id:'secure_a_response',label:'Secure a sustainable-farming or direct spirit-vein response with Grain Master Bo-Ri.',type:'fading-soil-response',target:1}]}),
+  definition({id:'spirit-vein-divine-stone',label:'Spirit Vein Divine Stone: decide the stones',sourceQuest:'Spirit Vein Divine Stone',scope:'verified-chapter',location:'Spirit Vein Mine',objectives:[
+   {id:'hear_gwang_dol',label:'Hear Miner Gwang-Dol out about the hidden divine-qi stone vein.',type:'mineral-hearing',target:1},
+   {id:'decide_the_stones',label:'Choose Alliance report, Remnant Hand research, or a black-market plan only.',type:'mineral-decision',target:1}]})
 ].map(row=>[row.id,row])));
 // These source quests are not part of the generated starter-quest projection;
 // their identities are checked against supplied JSON data, never authored scripts.
-const NON_STARTER_QUESTS=new Set(['secluded-path','fading-soil']);
+const NON_STARTER_QUESTS=new Set(['secluded-path','fading-soil','spirit-vein-divine-stone']);
 for(const row of Object.values(JOURNEY_QUESTS))if(!NON_STARTER_QUESTS.has(row.id)&&!Object.hasOwn(PUBLIC_START_QUESTS,row.sourceQuest))throw Error('JOURNEY_QUEST_MAPPING_DRIFT');
 /** @typedef {{objectiveId:string,kind:string,revision:number,tick:number,locationId?:string,depth?:number,result?:string}} JourneyEvidence */
 /** @typedef {{acceptedRevision:number,acceptedTick:number,evidence:JourneyEvidence[],completedRevision:number|null,completedTick:number|null,claimedRevision:number|null,claimedTick:number|null}} JourneyQuestRecord */
 /** @typedef {{format:string,policy:string,sourceHash:string,mapHash:string,enabledRevision:number,enabledTick:number,records:Record<string,JourneyQuestRecord>}} JourneyQuestLedger */
-/** @typedef {{revision:number,logicalTick:number,rulesetId:string,worldMapHash?:string,actors:Record<string,{alive:boolean,hp:number,realmId:string,locationId:string,areaId?:string}>,sourceSystems?:{format:string,storyStart:string,training?:Record<string,{sessions:number,lastTick:number}>},npcMemory?:{contacts:Record<string,{lastSeenTick:number}>},socialEvidence?:{contacts:Record<string,{lastTick:number}>},productionEconomy?:{gathered:number,crafted:number},firstLesson?:{completedRevision:number|null,completedTick:number|null},exploration?:{surveys:Record<string,{count:number,lastRevision:number,lastTick:number}>},worldExploration?:{surveys:Record<string,{count:number,lastRevision:number,lastTick:number}>},rpgProgression?:{meditationDepth:number,seclusion:{locationId:string,areaId:string,deepestStep:number,enteredRevision:number,enteredTick:number}|null,lastSeclusion:{revision:number,tick:number,depth:number,result:string}|null},fadingSoil?:import('./fading-soil.js').FadingSoilLedger,journeyQuests?:JourneyQuestLedger}} JourneyQuestState */
+/** @typedef {{revision:number,logicalTick:number,rulesetId:string,worldMapHash?:string,actors:Record<string,{alive:boolean,hp:number,realmId:string,locationId:string,areaId?:string}>,sourceSystems?:{format:string,storyStart:string,training?:Record<string,{sessions:number,lastTick:number}>},npcMemory?:{contacts:Record<string,{lastSeenTick:number}>},socialEvidence?:{contacts:Record<string,{lastTick:number}>},productionEconomy?:{gathered:number,crafted:number},firstLesson?:{completedRevision:number|null,completedTick:number|null},exploration?:{surveys:Record<string,{count:number,lastRevision:number,lastTick:number}>},worldExploration?:{surveys:Record<string,{count:number,lastRevision:number,lastTick:number}>},rpgProgression?:{meditationDepth:number,seclusion:{locationId:string,areaId:string,deepestStep:number,enteredRevision:number,enteredTick:number}|null,lastSeclusion:{revision:number,tick:number,depth:number,result:string}|null},fadingSoil?:import('./fading-soil.js').FadingSoilLedger,questResolution?:import('./quest-resolution.js').ResolutionLedger,journeyQuests?:JourneyQuestLedger}} JourneyQuestState */
 /** @typedef {{actorId:string,origin:string,kind:string,payload:Record<string,unknown>,gmSchema?:number}} JourneyQuestCommand */
 /** @typedef {{kind:string,questId:string|null,revision:number,tick:number}} JourneyQuestGate */
 /** @param {string} code @returns {never} */
@@ -86,10 +90,12 @@ function kindsFor(objective){
   case 'deployment-event':return ['FIRST_DEPLOYMENT_JUDGMENT'];
   case 'fading-soil-study':return ['FADING_SOIL_STUDY'];
   case 'fading-soil-response':return ['FADING_SOIL_RESPONSE'];
+  case 'mineral-hearing':return ['QUEST_MINERAL_HEAR'];
+  case 'mineral-decision':return ['QUEST_MINERAL_DECIDE'];
  }
 }
 /** @param {string} kind */
-const minimumTicks=kind=>trainingKinds.includes(kind)||kind==='PILL_CRAFT'||kind==='FIRST_DEPLOYMENT_DRILL'||kind==='FADING_SOIL_RESPONSE'?8:kind==='HERB_GATHER'||kind==='EXPEDITION_SURVEY'||kind==='WORLD_EXPEDITION_SURVEY'||kind==='FADING_SOIL_STUDY'?4:1;
+const minimumTicks=kind=>trainingKinds.includes(kind)||kind==='PILL_CRAFT'||kind==='FIRST_DEPLOYMENT_DRILL'||kind==='FADING_SOIL_RESPONSE'?8:kind==='QUEST_MINERAL_HEAR'?MINERAL_HEAR_TICKS:kind==='QUEST_MINERAL_DECIDE'?MINERAL_DECIDE_TICKS:kind==='HERB_GATHER'||kind==='EXPEDITION_SURVEY'||kind==='WORLD_EXPEDITION_SURVEY'||kind==='FADING_SOIL_STUDY'?4:1;
 /** @param {JourneyDefinition} def */
 function expandedObjectives(def){return def.objectives.flatMap(objective=>Array.from({length:objective.target},()=>objective));}
 /** @param {JourneyQuestState} state */
@@ -111,7 +117,7 @@ export function assertJourneyQuests(state){
   }
   for(const objective of def.objectives){
    const evidence=row.evidence.filter(e=>e.objectiveId===objective.id);if(!evidence.length)continue;
-   const last=evidence[evidence.length-1],name=objective.name??'';
+   const last=evidence[evidence.length-1],name=objective.name??'',mineral=state.questResolution?.records.find(r=>r.questId===MINERAL_QUEST);
    if(objective.type==='contact'&&(!state.npcMemory?.contacts?.[name]||(state.npcMemory.contacts[name].lastSeenTick<last.tick&&(state.socialEvidence?.contacts?.[name]?.lastTick??-1)<last.tick)))fail('JOURNEY_QUEST_STATE_INVALID');
    if(objective.type==='training'&&((state.sourceSystems.training?.[name]?.sessions??0)<evidence.length||(state.sourceSystems.training?.[name]?.lastTick??-1)<last.tick))fail('JOURNEY_QUEST_STATE_INVALID');
    if(objective.type==='gather'&&(state.productionEconomy?.gathered??0)<evidence.length)fail('JOURNEY_QUEST_STATE_INVALID');
@@ -132,6 +138,8 @@ export function assertJourneyQuests(state){
    if(objective.type==='deployment-event'&&evidence.some(e=>e.kind!=='FIRST_DEPLOYMENT_JUDGMENT'||state.firstDeployment?.run?.terminal?.revision!==e.revision||state.firstDeployment.run.terminal.eventId!=='nq_first_deployment'))fail('JOURNEY_QUEST_STATE_INVALID');
    if(objective.type==='fading-soil-study'&&evidence.some(e=>e.kind!=='FADING_SOIL_STUDY'||state.fadingSoil?.study?.revision!==e.revision))fail('JOURNEY_QUEST_STATE_INVALID');
    if(objective.type==='fading-soil-response'&&evidence.some(e=>e.kind!=='FADING_SOIL_RESPONSE'||state.fadingSoil?.response?.revision!==e.revision||state.fadingSoil.response.sourceQuest!=='Spirit Farming - The Fading Soil'))fail('JOURNEY_QUEST_STATE_INVALID');
+   if(objective.type==='mineral-hearing'&&evidence.some(e=>e.kind!=='QUEST_MINERAL_HEAR'||mineral?.objectives[0]?.objectiveId!=='hear_gwang_dol'||mineral?.objectives[0]?.revision!==e.revision||mineral?.objectives[0]?.kind!=='miner-consultation'||mineral?.mineral?.policy!==MINERAL_POLICY))fail('JOURNEY_QUEST_STATE_INVALID');
+   if(objective.type==='mineral-decision'&&evidence.some(e=>e.kind!=='QUEST_MINERAL_DECIDE'||mineral?.objectives[1]?.objectiveId!=='decide_the_stones'||mineral?.objectives[1]?.revision!==e.revision||mineral?.objectives[1]?.kind!=='mineral-decision'||mineral?.mineral?.decision?.revision!==e.revision||!Object.hasOwn(MINERAL_ROUTES,mineral?.mineral?.decision?.route??'')))fail('JOURNEY_QUEST_STATE_INVALID');
   }
   if(row.evidence.length===objectives.length){
    if(row.completedRevision!==revision||row.completedTick!==tick)fail('JOURNEY_QUEST_STATE_INVALID');
@@ -139,6 +147,8 @@ export function assertJourneyQuests(state){
   if(row.claimedRevision===null){if(row.claimedTick!==null)fail('JOURNEY_QUEST_STATE_INVALID');}
   else if(row.completedRevision===null||row.completedTick===null||!int(row.claimedRevision,row.completedRevision+1,state.revision)||!int(row.claimedTick,row.completedTick+1,state.logicalTick))fail('JOURNEY_QUEST_STATE_INVALID');
  }
+ const mineralChapter=ledger.records['spirit-vein-divine-stone'],mineralReceipt=state.questResolution?.records.find(r=>r.questId===MINERAL_QUEST);
+ if(mineralChapter?.completedRevision===null&&mineralReceipt?.objectives.some(e=>e.kind==='player-attested'))fail('JOURNEY_QUEST_STATE_INVALID');
 }
 /** @param {JourneyQuestState} state @param {JourneyQuestCommand} command @returns {JourneyQuestGate} */
 export function previewJourneyQuest(state,command){
@@ -160,6 +170,7 @@ export function previewJourneyQuest(state,command){
   if(row)fail('JOURNEY_QUEST_ALREADY_ACCEPTED');
   if(def.story&&state.sourceSystems.storyStart!==def.story)fail('JOURNEY_QUEST_STORY_REQUIRED');
   if(def.location&&state.actors.pc_001.locationId!==def.location)fail('JOURNEY_QUEST_LOCATION_REQUIRED');
+  if(questId==='spirit-vein-divine-stone'&&state.questResolution?.records.some(r=>r.questId===MINERAL_QUEST))fail('JOURNEY_QUEST_ALREADY_PASSED');
   if(questId==='academy-first-lesson'&&state.firstLesson?.completedRevision!=null)fail('JOURNEY_QUEST_ALREADY_PASSED');
   if(questId==='foundation-breakthrough'&&state.actors.pc_001.realmId!=='Qi Condensation')fail('JOURNEY_QUEST_REALM_REQUIRED');
  }else{
@@ -228,6 +239,19 @@ function matches(before,after,command,objective,priorEvidence=[]){
    after.fadingSoil?.study?.revision===before.revision+1&&after.fadingSoil.study.tick===after.logicalTick;
   if(objective.type==='fading-soil-response')return command.kind==='FADING_SOIL_RESPONSE'&&
    after.fadingSoil?.response?.revision===before.revision+1&&after.fadingSoil.response.tick===after.logicalTick;
+  if(objective.type==='mineral-hearing'){
+   const mineral=after.questResolution?.records.find(r=>r.questId===MINERAL_QUEST);
+   return command.kind==='QUEST_MINERAL_HEAR'&&mineral?.objectives[0]?.objectiveId==='hear_gwang_dol'&&
+    mineral?.objectives[0]?.kind==='miner-consultation'&&mineral?.objectives[0]?.revision===before.revision+1&&
+    mineral?.objectives[0]?.tick===after.logicalTick&&mineral?.mineral?.policy===MINERAL_POLICY;
+  }
+  if(objective.type==='mineral-decision'){
+   const beforeMineral=before.questResolution?.records.find(r=>r.questId===MINERAL_QUEST),mineral=after.questResolution?.records.find(r=>r.questId===MINERAL_QUEST);
+   return command.kind==='QUEST_MINERAL_DECIDE'&&beforeMineral?.objectives.length===1&&
+    mineral?.objectives[1]?.objectiveId==='decide_the_stones'&&mineral?.objectives[1]?.kind==='mineral-decision'&&
+    mineral?.objectives[1]?.revision===before.revision+1&&mineral?.objectives[1]?.tick===after.logicalTick&&
+    mineral?.mineral?.decision?.revision===before.revision+1&&Object.hasOwn(MINERAL_ROUTES,mineral?.mineral?.decision?.route??'');
+  }
   return before.actors.pc_001.realmId==='Qi Condensation'&&after.actors.pc_001.realmId==='Foundation Establishment';
 }
 /** Called after authoritative action effects, before the kernel's final state assertion.

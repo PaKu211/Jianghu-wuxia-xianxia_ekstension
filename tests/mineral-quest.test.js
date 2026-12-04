@@ -17,6 +17,7 @@ import {localScheduledNPCs} from '../src/world/npc-autonomy.js';
 import {worldDirectorView,worldDirectorHints} from '../src/world/world-director.js';
 import {composeNarratorContext} from '../src/world/context.js';
 import {parseGMJSON} from '../src/ai/gm-orchestrator.js';
+import {journeyQuestView} from '../src/world/journey-quests.js';
 const FARM='Spirit Grain Blight',TOURN='Tournament Champion Road',EXAM='Jade Throne Imperial Exam',RUMOR='Alliance Conspiracy - The Whisper in the Tavern',TEA='The Tea That Remembers',PETAL='The Thirteenth Petal';
 const seed='0123456789abcdef0123456789abcdef';
 const cmd=(s,kind,payload={},extra={})=>({commandId:`trigger_${s.revision}_${kind}`,actorId:'pc_001',origin:'manual-ui',campaignId:s.campaignId,branchId:s.branchId,expectedRevision:s.revision,kind,payload,...extra});
@@ -48,6 +49,71 @@ test('MIN-04 story-only path is unchanged; retraction does not rewrite a verifie
 test('MIN-05 guard locality, permissions, payloads, injury, and stale revision',async()=>{const f=await fixture();await deny(f.s,'QUEST_MINERAL_HEAR',{},'QUEST_RESOLUTION_PREPARATION_REQUIRED');await prepare(f);await move(f,'Guard Post');await deny(f.s,'QUEST_MINERAL_HEAR',{},'QUEST_MINERAL_LOCATION_REQUIRED');await present(f,MINER,'Mining Shaft');await deny(f.s,'QUEST_MINERAL_HEAR',{amount:999},'QUEST_RESOLUTION_PAYLOAD_INVALID');await deny(f.s,'QUEST_MINERAL_HEAR',{},'QUEST_RESOLUTION_PLAYER_REQUIRED',{origin:'model'});await deny(f.s,'QUEST_MINERAL_HEAR',{},undefined,{origin:'gm-reviewed',gmSchema:4});await f.go('CREATOR_RESOURCE',{resource:'hp',operation:'set',amount:1});await deny(f.s,'QUEST_MINERAL_HEAR',{},'QUEST_RESOLUTION_SCENE_BUSY');await f.go('CREATOR_RESTORE');await hear(f);await deny(f.s,'QUEST_MINERAL_DECIDE',{route:'__proto__'},'QUEST_MINERAL_ROUTE_INVALID');await deny(f.s,'QUEST_MINERAL_DECIDE',{route:'alliance',reward:999},'QUEST_RESOLUTION_PAYLOAD_INVALID');await deny(f.s,'QUEST_MINERAL_DECIDE',{route:'alliance'},'REVISION_CONFLICT',{expectedRevision:f.s.revision-1});for(const v of [2,3,4])assert.throws(()=>parseGMJSON(JSON.stringify({version:v,action:{kind:'QUEST_MINERAL_DECIDE',payload:{route:'alliance'}}})));});
 test('MIN-06 exact stamps, structural tamper and rehashed semantic replay',async()=>{const f=await fixture();await prepare(f);await hear(f);const prev=clone(f.s);await decide(f,'alliance');const ev=f.events.at(-1);const row=s=>s.questResolution.records.find(r=>r.questId===MINE);for(const mutate of [r=>delete r.mineral,r=>r.mineral.policy='other',r=>r.mineral.decision.route='invalid',r=>r.mineral.decision.tick--,r=>r.mineral.transfer={kind:'delivered',revision:r.mineral.decision.revision,tick:r.mineral.decision.tick},r=>r.objectives[0].kind='player-attested']){const x=clone(f.s);mutate(row(x));assert.throws(()=>assertState(x),/QUEST_RESOLUTION_STATE_INVALID/);}const x=clone(f.s);row(x).mineral.decision.route='research';assertState(x);const body=clone(ev);delete body.eventHash;body.payload.changes=changes(prev,x).filter(p=>!['revision','eventHeadHash'].includes(p.path[0]));await assert.rejects(replay(prev,[await sealEvent(body)]),/SEMANTIC_REPLAY_DRIFT/);assert.deepEqual(await replay(f.genesis,f.events),f.s);});
 test('MIN-07 actual repository fork, idempotency, V1/V2 imports, and both branches hold separate custody',async()=>{const repo=new CampaignRepository(new MemoryStorage()),f=await fixture({repo});await prepare(f);await hear(f);await decide(f,'research');const fork=(await repo.fork({fromRevision:f.s.revision,newBranchId:'sample-side'})).state;assert.equal(mineralQuestView(fork).custodian,'player');await present(f,MINER,'Mining Shaft');const {c}=await f.go('QUEST_MINERAL_RETURN');const head=(await repo.read('branch-main')).stateHash;assert.ok((await repo.dispatch(c)).ok);assert.equal((await repo.read('branch-main')).stateHash,head);assert.equal(mineralQuestView((await repo.read('sample-side')).state).custodian,'player');assert.equal((await repo.verifyReplay()).stateHash,head);for(const format of ['v1','v2']){const r=new CampaignRepository(new MemoryStorage());assert.equal((await r.importBundle(await repo.exportBundle('branch-main',{format}))).stateHash,head);assert.equal((await r.verifyReplay()).stateHash,head);}});
+test('MIN-10 authored miner objectives complete only from the accepted hearing and committed route decision',async()=>{
+ const id='spirit-vein-divine-stone';
+ for(const choice of ['alliance','research','blackmarket']){
+  const repo=choice==='alliance'?new CampaignRepository(new MemoryStorage()):null;
+  const f=await fixture({repo});
+  await f.go('JOURNEY_QUESTS_ENABLE');
+  await prepare(f);
+  await f.go('JOURNEY_QUEST_ACCEPT',{questId:id});
+  assert.equal(journeyQuestView(f.s).find(x=>x.id===id).objectives[0].completed,0);
+  await deny(f.s,'QUEST_RESOLUTION_ATTEST',{questId:MINE,objectiveId:'hear_gwang_dol'},'JOURNEY_QUEST_STATE_INVALID');
+  await hear(f);
+  let chapter=journeyQuestView(f.s).find(x=>x.id===id);
+  assert.equal(chapter.objectives[0].completed,1);
+  assert.equal(chapter.objectives[1].completed,0);
+  await deny(f.s,'QUEST_RESOLUTION_ATTEST',{questId:MINE,objectiveId:'decide_the_stones'},'JOURNEY_QUEST_STATE_INVALID');
+  const resolution=f.s.questResolution.records.find(x=>x.questId===MINE);
+  assert.equal(f.s.journeyQuests.records[id].evidence[0].revision,resolution.objectives[0].revision);
+  await decide(f,choice);
+  chapter=journeyQuestView(f.s).find(x=>x.id===id);
+  assert.equal(chapter.phase,'READY_TO_FILE');
+  assert.equal(chapter.authoredStoryComplete,true);
+  assert.deepEqual(f.s.journeyQuests.records[id].evidence.map(x=>x.objectiveId),['hear_gwang_dol','decide_the_stones']);
+  assert.equal(f.s.journeyQuests.records[id].evidence[1].revision,f.s.questResolution.records.find(x=>x.questId===MINE).objectives[1].revision);
+  assert.equal(f.s.questResolution.records.find(x=>x.questId===MINE).mineral.decision.route,choice);
+  const counterfeit=clone(f.s);
+  counterfeit.journeyQuests.records[id].evidence[1].revision=counterfeit.journeyQuests.records[id].evidence[0].revision;
+  assert.throws(()=>assertState(counterfeit),/JOURNEY_QUEST_STATE_INVALID/);
+  if(choice==='blackmarket'){
+   assert.equal(m(f).phase,'plan-only');
+   assert.equal(m(f).custodian,MINER);
+   assert.equal(m(f).contact,null);
+  }else{
+   assert.equal(m(f).phase,'carrying');
+   assert.equal(m(f).custodian,'player');
+   const evidence=clone(f.s.journeyQuests.records[id].evidence);
+   await recipient(f,choice);
+   await f.go('QUEST_MINERAL_DELIVER');
+   assert.deepEqual(f.s.journeyQuests.records[id].evidence,evidence);
+  }
+  const before=clone(f.s);
+  await f.go('JOURNEY_QUEST_CLAIM',{questId:id});
+  assert.equal(journeyQuestView(f.s).find(x=>x.id===id).phase,'FILED');
+  assert.deepEqual(f.s.wallets,before.wallets);
+  assert.deepEqual(f.s.sourceSystems.inventory,before.sourceSystems.inventory);
+  assertState(f.s);
+  assert.deepEqual(await replay(f.genesis,f.events),f.s);
+  if(repo){
+   assert.equal((await repo.verifyReplay()).stateHash,(await repo.read()).stateHash);
+   for(const format of ['v1','v2']){
+    const bundle=await repo.exportBundle('branch-main',{format});
+    const imported=new CampaignRepository(new MemoryStorage());
+    assert.equal((await imported.importBundle(bundle)).stateHash,(await repo.read()).stateHash);
+   }
+  }
+ }
+});
+
+test('MIN-11 hearing from before chapter acceptance cannot be retroactively credited',async()=>{
+ const f=await fixture();
+ await prepare(f);
+ await hear(f);
+ await f.go('JOURNEY_QUESTS_ENABLE');
+ await deny(f.s,'JOURNEY_QUEST_ACCEPT',{questId:'spirit-vein-divine-stone'},'JOURNEY_QUEST_ALREADY_PASSED');
+});
+
 import {npcCombatCandidates} from '../src/world/npc-combat.js';
 test('MIN-08 recipient combat, hostility and death deny handover; existing sample survives',async()=>{const f=await fixture();await prepare(f);await hear(f);await decide(f,'alliance');await recipient(f,'alliance');await f.go('COMBAT_POWER_ENABLE');await f.go('NPC_COMBAT_ENABLE');await f.go('NPC_TACTICS_ENABLE');const contact=MINERAL_ROUTES.alliance.contact;const n=npcCombatCandidates(f.s).find(r=>r.name===contact);assert.ok(n);await f.go('NPC_COMBAT_BEGIN',{npcId:n.id,stakes:'hostile'});await deny(f.s,'QUEST_MINERAL_DELIVER',{},'NPC_COMBAT_FINISH_OR_RETREAT');await f.go('NPC_COMBAT_RETREAT');await present(f,contact,npcPositionAt(contact,0).homeArea);await deny(f.s,'QUEST_MINERAL_DELIVER',{},'QUEST_MINERAL_HOSTILITY');await f.go('CREATOR_NPC_VITALS',{npcId:n.id,hp:0,qi:0});await deny(f.s,'QUEST_MINERAL_DELIVER',{},'QUEST_MINERAL_CONTACT_REQUIRED');assert.equal(m(f).custodian,'player');await travel(f,'Spirit Vein Mine');await present(f,MINER,'Mining Shaft');await f.go('QUEST_MINERAL_RETURN');assert.equal(m(f).custodian,MINER);assert.deepEqual(await replay(f.genesis,f.events),f.s);});
 test('MIN-09 two deterministic long-lived sample paths; no duplicate issue or delivery, bounded receipt',async()=>{async function run(){const f=await fixture();await prepare(f);await hear(f);await decide(f,'research');const before=canonical(f.s.questResolution);for(let i=0;i<120;i++){await wait(f,1+i%31);assert.equal(canonical(f.s.questResolution),before);assert.equal(m(f).custodian,'player');await deny(f.s,'QUEST_MINERAL_HEAR',{},'QUEST_MINERAL_ALREADY_HEARD');}await recipient(f,'research');await f.go('QUEST_MINERAL_DELIVER');const row=f.s.questResolution.records.find(r=>r.questId===MINE);const tampered=clone(f.s);tampered.questResolution.records.find(r=>r.questId===MINE).mineral.transfer.area='not a venue';assert.throws(()=>assertState(tampered),/QUEST_RESOLUTION_STATE_INVALID/);for(let i=0;i<40;i++){await wait(f,19);await deny(f.s,'QUEST_MINERAL_DELIVER',{},'QUEST_MINERAL_NO_CARGO');assert.equal(m(f).custodian,MINERAL_ROUTES.research.contact);assert.deepEqual(f.s.questResolution.records.find(r=>r.questId===MINE),row);}assert.deepEqual(await replay(f.genesis,f.events),f.s);return {commits:f.events.length,ticks:f.s.logicalTick,ledgerBytes:Buffer.byteLength(JSON.stringify(f.s.questResolution)),head:f.s.eventHeadHash};}const a=await run(),b=await run();assert.deepEqual(a,b);console.log(JSON.stringify({stressRuns:2,perRun:a}));});
