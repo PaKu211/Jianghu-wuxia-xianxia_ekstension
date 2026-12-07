@@ -110,8 +110,10 @@ with sync_playwright() as p:
             action(page, name)
         state = read(page)
         assert all(name in state for name in ['rpgProgression', 'skillCurriculum', 'abilityEffects', 'journeyQuests', 'exploration'])
-        assert page.locator('[data-journey-chapter]').count() == 13
+        assert page.locator('[data-journey-chapter]').count() == 14
         for action_name in ['antidote-consult', 'antidote-gardenA', 'antidote-gardenB', 'antidote-marsh', 'antidote-brew', 'antidote-treat']:
+            assert page.locator(f'[data-rpg-action="{action_name}"]').count() == 1
+        for action_name in ['frontier-begin', 'frontier-inspect', 'frontier-repair', 'frontier-report', 'frontier-conceal']:
             assert page.locator(f'[data-rpg-action="{action_name}"]').count() == 1
         assert 'Preparation chapter; the authored story stays unresolved.' in page.locator('[data-journey-chapter=brewing-preparation]').inner_text()
         assert page.locator('[data-rpg-action=enable-higher]').is_disabled()

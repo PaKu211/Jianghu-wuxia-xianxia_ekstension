@@ -560,7 +560,6 @@ export async function apply(state,command){
     summary+=advanceRpgProgression(state,draft,command);
     summary+=advanceAbilityEffects(state,draft);
     expireCombatEffects(draft);
-    summary+=advanceJourneyQuests(state,draft,command);
     summary+=advanceWorldStudio(state,draft,command);
     summary+=advanceQuestStudio(state,draft,command);
     summary+=advanceDormantNpcObjectives(draft);
@@ -581,6 +580,8 @@ export async function apply(state,command){
     summary+=advanceCleansing(state,draft,command);
     summary+=advanceSealField(state,draft,command);
     summary+=advanceHuaResponse(state,draft,command);
+    // Observe after event reducers that may commit receipts during time settlement.
+    summary+=advanceJourneyQuests(state,draft,command);
     assertState({...draft,revision:safeAdd(state.revision,1)});
     const patches=changes(state,draft).filter(p=>p.path[0]!=='eventHeadHash'&&p.path[0]!=='revision');
     const nextRevision=safeAdd(state.revision,1);

@@ -17,6 +17,7 @@ import {localScheduledNPCs} from '../src/world/npc-autonomy.js';
 import {worldDirectorView,worldDirectorHints} from '../src/world/world-director.js';
 import {composeNarratorContext} from '../src/world/context.js';
 import {parseGMJSON} from '../src/ai/gm-orchestrator.js';
+import {journeyQuestView} from '../src/world/journey-quests.js';
 const FARM='Spirit Grain Blight',TOURN='Tournament Champion Road',EXAM='Jade Throne Imperial Exam',RUMOR='Alliance Conspiracy - The Whisper in the Tavern',TEA='The Tea That Remembers',PETAL='The Thirteenth Petal';
 const seed='0123456789abcdef0123456789abcdef';
 const cmd=(s,kind,payload={},extra={})=>({commandId:`trigger_${s.revision}_${kind}`,actorId:'pc_001',origin:'manual-ui',campaignId:s.campaignId,branchId:s.branchId,expectedRevision:s.revision,kind,payload,...extra});
@@ -69,3 +70,44 @@ test('SEAL-07 structurally invalid and semantically forged evidence rejected',as
 test('SEAL-08 deterministic long-run bounded receipts and no repeat settlement',async()=>{async function run(){const f=await defended(await fixture({story:'Iron Body Acolyte'}));await inspect(f);await resolveSeal(f,'conceal');const ledger=canonical(seal(f));for(let i=0;i<40;i++){await wait(f,1+i%8);await deny(f.s,'QUEST_SEAL_RESOLVE',{choice:'conceal'},'QUEST_SEAL_ALREADY_RESOLVED_OR_RETRACT_STORY');assert.equal(canonical(seal(f)),ledger);}assert.deepEqual(await replay(f.genesis,f.events),f.s);return {commits:f.events.length,ticks:f.s.logicalTick,bytes:Buffer.byteLength(ledger),head:f.s.eventHeadHash};}const a=await run(),b=await run();assert.deepEqual(a,b);console.log(JSON.stringify({stressRuns:2,perRun:a}));});
 
 test('SEAL-09 captain in combat, hostile or dead cannot receive report; earlier reports remain historical',async()=>{const f=await defended(await fixture({story:'Iron Body Acolyte'}));await inspect(f);const n=npcCombatCandidates(f.s).find(r=>r.name===SEAL_CAPTAIN);assert.ok(n);await f.go('NPC_COMBAT_BEGIN',{npcId:n.id,stakes:'hostile'});await deny(f.s,'QUEST_SEAL_RESOLVE',{choice:'report'},'NPC_COMBAT_FINISH_OR_RETREAT');await f.go('NPC_COMBAT_RETREAT');await deny(f.s,'QUEST_SEAL_RESOLVE',{choice:'report'},'QUEST_MINERAL_HOSTILITY');await f.go('CREATOR_NPC_VITALS',{npcId:n.id,hp:0,qi:0});await deny(f.s,'QUEST_SEAL_RESOLVE',{choice:'report'},'QUEST_MINERAL_CONTACT_REQUIRED');await resolveSeal(f,'conceal');assert.deepEqual(await replay(f.genesis,f.events),f.s);const g=await defended(await fixture({story:'Iron Body Acolyte'}));await inspect(g);await resolveSeal(g,'report');const receipt=clone(seal(g)),m=npcCombatCandidates(g.s).find(r=>r.name===SEAL_CAPTAIN);assert.ok(m);await g.go('NPC_COMBAT_BEGIN',{npcId:m.id,stakes:'hostile'});await g.go('NPC_COMBAT_RETREAT');await g.go('CREATOR_NPC_VITALS',{npcId:m.id,hp:0,qi:0});assert.deepEqual(seal(g),receipt);assert.deepEqual(await replay(g.genesis,g.events),g.s);});
+
+test('SEAL-10 Journey chapter accepts only new held-wall and local seal-decision receipts',async()=>{
+ const id='frontier-siege',repo=new CampaignRepository(new MemoryStorage()),f=await readyFort(await fixture({repo,story:'Iron Body Acolyte'}));
+ await f.go('JOURNEY_QUESTS_ENABLE');await f.go('JOURNEY_QUEST_ACCEPT',{questId:id});
+ await begin(f);await fight(f,{forced:true});
+ assert.equal(journeyQuestView(f.s).find(x=>x.id===id).objectives[0].completed,0);
+ await watch(f);
+ let chapter=journeyQuestView(f.s).find(x=>x.id===id);
+ assert.equal(chapter.objectives[0].completed,1);assert.equal(chapter.objectives[1].completed,0);
+ assert.equal(f.s.journeyQuests.records[id].evidence[0].revision,f.s.questResolution.records.find(x=>x.questId===F).objectives[0].revision);
+ await deny(f.s,'QUEST_RESOLUTION_ATTEST',{questId:F,objectiveId:'resolve_the_seal_flaw'},'JOURNEY_QUEST_STATE_INVALID');
+ await inspect(f);
+ assert.equal(journeyQuestView(f.s).find(x=>x.id===id).objectives[1].completed,0);
+ await resolveSeal(f,'conceal');
+ chapter=journeyQuestView(f.s).find(x=>x.id===id);
+ assert.equal(chapter.phase,'READY_TO_FILE');assert.equal(chapter.authoredStoryComplete,true);
+ assert.deepEqual(f.s.journeyQuests.records[id].evidence.map(x=>x.objectiveId),['hold_the_wall','resolve_the_seal_flaw']);
+ assert.equal(f.s.journeyQuests.records[id].evidence[1].revision,f.s.questResolution.records.find(x=>x.questId===F).objectives[1].revision);
+ const counterfeit=clone(f.s);counterfeit.journeyQuests.records[id].evidence[1].revision=counterfeit.journeyQuests.records[id].evidence[0].revision;
+ assert.throws(()=>assertState(counterfeit),/JOURNEY_QUEST_STATE_INVALID/);
+ const before=clone(f.s);await f.go('JOURNEY_QUEST_CLAIM',{questId:id});
+ assert.equal(journeyQuestView(f.s).find(x=>x.id===id).phase,'FILED');
+ noAssets(f.s,before);assert.equal((await repo.verifyReplay()).stateHash,(await repo.read()).stateHash);
+ assert.deepEqual(await replay(f.genesis,f.events),f.s);
+});
+
+test('SEAL-11 an already-begun frontier watch cannot be accepted retroactively',async()=>{
+ const f=await readyFort(await fixture({story:'Iron Body Acolyte'}));await begin(f);await fight(f,{forced:true});
+ await f.go('JOURNEY_QUESTS_ENABLE');
+ await deny(f.s,'JOURNEY_QUEST_ACCEPT',{questId:'frontier-siege'},'JOURNEY_QUEST_ALREADY_PASSED');
+});
+
+test('SEAL-12 leaving the gate abandons the watch without Journey wall credit',async()=>{
+ const f=await readyFort(await fixture({story:'Iron Body Acolyte'}));
+ await f.go('JOURNEY_QUESTS_ENABLE');await f.go('JOURNEY_QUEST_ACCEPT',{questId:'frontier-siege'});
+ await begin(f);await fight(f,{forced:true});await move(f,'courtyard');
+ assert.equal(f.s.npcCombat.frontier.watch.status,'abandoned');
+ assert.equal(journeyQuestView(f.s).find(x=>x.id==='frontier-siege').objectives[0].completed,0);
+ assert.equal(f.s.questResolution?.records.some(r=>r.questId===F&&r.objectives.some(e=>e.kind==='frontier-defended'))??false,false);
+ assert.deepEqual(await replay(f.genesis,f.events),f.s);
+});

@@ -13,7 +13,7 @@ import {REGISTRY} from '../source-systems/data/public-registry.js';
 import {JOURNEY_QUESTS,journeyQuestView} from '../world/journey-quests.js';
 import {firstDeploymentView,FIRST_DEPLOYMENT_SERGEANT,FIRST_DEPLOYMENT_SITE} from '../world/first-deployment.js';
 import {fadingSoilView,FADING_SOIL_GRAIN_MASTER,FADING_SOIL_SITE} from '../world/fading-soil.js';
-import {mineralQuestView,MINERAL_AREA,MINERAL_LOCATION,MINERAL_MINER,MINERAL_ROUTES,antidoteQuestView,ANTIDOTE_HQ,ANTIDOTE_CHAMBER,ANTIDOTE_SAGE,ANTIDOTE_LOTS} from '../world/quest-resolution.js';
+import {mineralQuestView,MINERAL_AREA,MINERAL_LOCATION,MINERAL_MINER,MINERAL_ROUTES,antidoteQuestView,ANTIDOTE_HQ,ANTIDOTE_CHAMBER,ANTIDOTE_SAGE,ANTIDOTE_LOTS,frontierDefenseView,frontierSealView,SEAL_CHOICES} from '../world/quest-resolution.js';
 import {EXPLORATION_LOCATIONS,explorationView,planExpedition} from '../world/exploration.js';
 import {WORLD_EXPEDITION_LOCATIONS,worldExplorationView,planWorldExpedition,worldRealmAdmission} from '../world/world-exploration.js';
 import {gameModeView} from '../world/game-modes.js';
@@ -217,6 +217,7 @@ export function mountRpgAdventure(root,ui){
   if(def.id==='first-deployment')for(const suffix of ['obey','independent','insignia','depart']){const button=document.createElement('button');button.type='button';button.dataset.rpgAction=`deployment-${suffix}`;actions.append(button);}
   if(def.id==='spirit-vein-divine-stone')for(const suffix of ['alliance','research','blackmarket']){const button=document.createElement('button');button.type='button';button.dataset.rpgAction=`mineral-${suffix}`;actions.append(button);}
   if(def.id==='poison-antidote-emergency')for(const suffix of ['consult','gardenA','gardenB','marsh','brew','treat']){const button=document.createElement('button');button.type='button';button.dataset.rpgAction=`antidote-${suffix}`;actions.append(button);}
+  if(def.id==='frontier-siege')for(const suffix of ['begin','inspect','repair','report','conceal']){const button=document.createElement('button');button.type='button';button.dataset.rpgAction=`frontier-${suffix}`;actions.append(button);}
   if(def.id==='academy-first-lesson'){const jump=document.createElement('button');jump.type='button';jump.dataset.jump='jh-adventure-panel';jump.textContent='Open Your adventure';actions.append(jump);}
   card.append(title,status,source,objectives,actions,note);part('chapters').append(card);chapters.set(def.id,{root:card,status,objectives,note});
  }
@@ -343,6 +344,35 @@ export function mountRpgAdventure(root,ui){
       :{action:{kind:'QUEST_ANTIDOTE_TREAT',payload:{}},label:'Assist the local treatment · 4 ticks',note:'Treatment is recorded; patient recovery, cure and survival are not established.'};
     }
     return {action:null,label:'',note:event.phase==='treated'?'Local treatment is recorded; file the Journey receipt. No cure or patient outcome is inferred.':'Continue the supervised local case using the existing World Director actions.'};
+   }
+   if(objective.type==='frontier-defense'){
+    const event=frontierDefenseView(s);
+    if(!event)return {action:null,label:'',note:'Prepare Frontier Siege through the World Director: meet Captain Yeo-Ra, survey the War Room, and complete the existing briefing, drill, and gate-check work.'};
+    if(event.phase==='preparing')return {action:null,label:'',note:'Complete the existing frontier briefing, drill, and gate-check actions before the vanguard can be attempted.'};
+    if(event.phase==='ready'){
+     const nav=nextRpgTravelStep(s,'Ashen Frontier Fort','gate');
+     if(nav.action)return {action:nav.action,label:nav.label,note:nav.text};
+     if(!event.local)return {action:null,label:'',note:nav.text};
+     if(!s.sourcePower)return {action:{kind:'COMBAT_POWER_ENABLE',payload:{}},label:'Enable local combat power',note:'The existing combat panel resolves the vanguard; no separate battle state is created.'};
+     if(!s.npcCombat)return {action:{kind:'NPC_COMBAT_ENABLE',payload:{}},label:'Enable local NPC combat',note:'Use the existing combat panel after enabling its local combat systems.'};
+     if(!event.dusk)return {action:{kind:'WAIT',payload:{ticks:Math.max(1,event.ticksUntilDusk)}},label:`Wait for dusk · ${Math.max(1,event.ticksUntilDusk)} ticks`,note:'The local vanguard can begin only during the mapped dusk window.'};
+     return {action:{kind:'QUEST_FRONTIER_BEGIN',payload:{}},label:'Begin the local vanguard defense',note:'Repel the local scenario enemy, then remain at the gate until dawn. This is not the full source siege.'};
+    }
+    if(event.phase==='active')return {action:null,label:'',note:'Resolve the local vanguard through the existing combat controls; a victory alone does not complete the wall objective.'};
+    if(event.phase==='watch'&&event.local&&event.watchRemaining>0)return {action:{kind:'WAIT',payload:{ticks:Math.min(24,event.watchRemaining)}},label:`Hold the gate · wait ${Math.min(24,event.watchRemaining)} ticks`,note:'Remain at the gate and survive until dawn for the committed wall receipt.'};
+    return {action:null,label:'',note:event.phase==='held'?'The gate-hold receipt is recorded. Continue to the local ward observation.':'This local defense attempt ended without a held-wall receipt; the source quest remains unresolved.'};
+   }
+   if(objective.type==='frontier-seal-decision'){
+    const event=frontierSealView(s);
+    if(!event)return {action:null,label:'',note:'The exterior ward can be inspected only after the gate-hold objective is mechanically verified.'};
+    if(event.phase==='available'){
+     const nav=nextRpgTravelStep(s,'Ashen Frontier Fort','gate');
+     if(nav.action)return {action:nav.action,label:nav.label,note:nav.text};
+     return event.local
+      ?{action:{kind:'QUEST_SEAL_INSPECT',payload:{}},label:'Inspect the exterior ward support · 8 ticks',note:'This records a local observation, not a diagnosis or repair of the entire Mandate Seal.'}
+      :{action:null,label:'',note:nav.text};
+    }
+    return {action:null,label:'',note:event.phase==='inspected'?'Choose repair, report, or conceal using the local response controls. A report requires Captain Yeo-Ra at the gate.':'The local seal decision is recorded; filing does not prove that the entire seal was repaired.'};
    }
    if(objective.type==='mineral-hearing'||objective.type==='mineral-decision'){
     const event=mineralQuestView(s);
@@ -535,6 +565,14 @@ export function mountRpgAdventure(root,ui){
      }
      button('antidote-brew',event?.phase==='gathered'?{kind:'QUEST_ANTIDOTE_BREW',payload:{}}:null,'Assist supervised brewing · 24 ticks');
      button('antidote-treat',event?.phase==='brewed'?{kind:'QUEST_ANTIDOTE_TREAT',payload:{}}:null,'Assist local treatment · 4 ticks');
+    }
+    if(id==='frontier-siege'){
+     const defense=frontierDefenseView(s),seal=frontierSealView(s);
+     button('frontier-begin',defense?.phase==='ready'?{kind:'QUEST_FRONTIER_BEGIN',payload:{}}:null,'Begin local vanguard defense');
+     button('frontier-inspect',seal?.phase==='available'?{kind:'QUEST_SEAL_INSPECT',payload:{}}:null,'Inspect exterior ward support · 8 ticks');
+     for(const [choice,rule] of Object.entries(SEAL_CHOICES)){
+      button(`frontier-${choice}`,seal?.phase==='inspected'?{kind:'QUEST_SEAL_RESOLVE',payload:{choice}}:null,`${rule.label} · ${rule.ticks} ticks`);
+     }
     }
    }
   for(const node of selects.values())node.disabled=current.busy||inFlight||!pc.alive||!node.options.length;
