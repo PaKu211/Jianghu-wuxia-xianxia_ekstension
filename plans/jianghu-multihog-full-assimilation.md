@@ -177,7 +177,7 @@ Planning research only. No source code copied, no repo history changed, no depen
 
 ## Current Status Addendum
 
-**Updated:** 2026-12-04
+**Updated:** 2026-12-08
 
 This addendum supersedes only the workspace and execution-state snapshot above. Preserve the original roadmap phases, assumptions, and release gates as historical planning context.
 
@@ -187,9 +187,9 @@ This addendum supersedes only the workspace and execution-state snapshot above. 
 - Multihog remains the SillyTavern runtime. Selected Jianghu gameplay is being adapted into the existing Jianghu Engine; validated commands, event journal, repository, and deterministic replay remain the sole authority for gameplay state.
 - The current status and next bounded work item live in [`jianghu-sealed-heaven-handoff.md`](jianghu-sealed-heaven-handoff.md). Fresh-session guidance lives in [`../AGENTS.md`](../AGENTS.md); `README.md` links both.
 - The supplied world catalog matches `worldpack/New World.json` at SHA-256 `c5990bafbc0f76fedc5594219d5c7dbe612f011f4d07cecb6d9e16b45b6e0072`; no importer is needed. Parse world files as data and never execute source JavaScript or inline trigger scripts.
-- Quest implementation now includes thirteen opt-in Journey chapters: six preparation-only and seven bounded verified chapters. The `Spirit Vein Divine Stone` chapter preserves both source objective IDs and consumes the existing miner-hearing/route-decision receipts; its Alliance/research sample handover remains local and black-market remains plan-only. `Poison Antidote Emergency` preserves both objective IDs and consumes only the existing all-three-lots and supervised-treatment receipts. Quest coverage remains partial, not full source-story parity.
-- Antidote slice code commit `308b762` adds the chapter, receipt validation, RPG Adventure guidance, and focused tests. Verification: the focused/downstream Journey, Antidote, Mineral, Fading Soil, First Deployment, frontier-seal, RPG progression, kernel, and repository set passed **107/107**; the generated audit asserts 188 quests / 391 objectives, J=13, 81 exact title references, and 107 unmapped titles. An expanded run had 129 pass and two unrelated catalog-builder failures (QR-01/TQ-01 raw-byte hash checks under this CRLF checkout). Browser UI execution remains blocked by missing Python Playwright, and typecheck by missing `tsc`; see the handoff for details.
-- The next candidate under review is `Frontier Siege`: only the existing mechanically held-through-dawn wall receipt and subsequent local seal-decision receipt can support its two authored objective IDs. It remains a bounded local chapter, not a complete siege or seal-repair simulation.
+- Quest implementation now includes fourteen opt-in Journey chapters: six preparation-only and eight bounded verified chapters. `Spirit Vein Divine Stone`, `Poison Antidote Emergency`, and `Frontier Siege` preserve their source objective IDs and consume only existing miner/route, sealed-lot/treatment, and held-wall/local-seal receipts respectively. Their explicitly bounded outcomes do not establish black-market sales, poison cures/patient recovery, a full siege, or complete Mandate Seal repair. Quest coverage remains partial, not full source-story parity.
+- Frontier slice code commit `50936ec` adds the chapter, receipt validation, RPG Adventure guidance, tests, and a kernel observer-order fix. Verification: the focused/downstream frontier, Antidote, Mineral, Fading Soil, First Deployment, Journey, RPG progression, kernel, and repository set passed **110/110**; the audit reports 188 quests / 391 objectives, J=14, 81 exact title references, and 107 unmapped titles. The related resolution/trigger command had 31 pass and two unrelated catalog-builder failures (QR-01/TQ-01 raw-byte hash checks under this CRLF checkout). Browser UI execution remains blocked by missing Python Playwright, and typecheck by missing `tsc`; see the handoff.
+- The next candidate under screening is `Beast Tide Rising`: an existing canonical event exposes its one source objective receipt. Any chapter must reject retroactive credit and preserve the unresolved migration cause and wider tide.
 
 ### Implemented status and evidence
 

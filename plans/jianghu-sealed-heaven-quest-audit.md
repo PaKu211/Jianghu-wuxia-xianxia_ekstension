@@ -8,7 +8,7 @@
 
 - 188 source quests and 391 source objectives inventoried. Objective-count distribution: 4 with 1 objective(s); 170 with 2 objective(s); 9 with 3 objective(s); 5 with 4 objective(s).
 - Completion-condition types: 140 story; 48 narrative-event-completed. Quest visibility: 188 hidden. Objective visibility: 190 active; 201 hidden.
-- Exact quest-title references across current catalogs/indexes: 81 of 188; 107 titles have no exact title reference. Category counts overlap: J=13, T=12, R=12, C=6, M=8, N=62, L=11.
+- Exact quest-title references across current catalogs/indexes: 81 of 188; 107 titles have no exact title reference. Category counts overlap: J=14, T=12, R=12, C=6, M=8, N=62, L=11.
 - **A title/index match is not evidence.** Trigger rules are opt-in preparation; resolution IDs provide ordered slots whose default is player attestation; condition indexes expose only condition *types*; life-quest indexes are leads. Only dedicated reducers/events that validate real commands and state receipts count as mechanical evidence.
 
 ### Evidence tags
@@ -27,7 +27,7 @@ The objective-ID column lists every source objective in source order. The dispos
 
 | Source quest | Source | Location | Completion type | Source objective IDs | References | Evidence disposition |
 |---|---|---|---|---|---|---|
-| Frontier Siege | Captain Yeo-Ra Shingun | Ashen Frontier Fort | story | hold_the_wall, resolve_the_seal_flaw | T,R,M | Optional trigger offer and contact/survey preparation only; not source objective completion. Ordered resolution slot exists; generic objective receipt is player-attested, not mechanical proof. One scenario vanguard, verified gate watch, and local seal observation/choice; not a full siege or seal repair. |
+| Frontier Siege | Captain Yeo-Ra Shingun | Ashen Frontier Fort | story | hold_the_wall, resolve_the_seal_flaw | J,T,R,M | Verified bounded chapter preserves both source objective IDs: an actual vanguard repelled followed by a gate watch held through dawn, then exterior ward inspection and a committed local response. It does not simulate the full siege, diagnose or repair the entire Mandate Seal, create a faction-wide effect, or grant an authored reward; this is not full source-quest parity. |
 | First Deployment | Sergeant Jin Soo-Yeon | Iron Gate Fortress | narrative-event-completed | finish_the_drill, hold_or_break | J,M,N,L | Verified local event preserves both source objective IDs: Jin’s two named formation drills; coordinated multi-species threat and demonic-corruption evidence; formation break; explicit orders/independent choice; deterministic casualties, survival, Jin judgment, and insignia/go-own-way path. Local policy uses a four-person squad and three nonpersistent threat fronts; beasts are not targetable NPC actors, and no physical insignia, faction membership, or reward is granted. This is bounded local coverage, not full source-event parity. |
 | The Failing Seal | Seal Keeper Park Won | Jade Throne City | story | gather_what_park_won_needs, decide_the_seals_fate | — | No exact quest-title reference in the reviewed quest runtime/index catalogs. |
 | The First Lesson | story | White Jade Academy | narrative-event-completed | learn_qi_circulation, spar_and_finish | J,N | Existing first-lesson tutorial; do not duplicate. |
