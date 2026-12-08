@@ -1,5 +1,7 @@
 # JIANGHU ENGINE — RFC-001: G0 & M1 Technical Specification
 
+> **Historical status and ADR identity:** This RFC records its original G0/M1 proposal and acceptance framework. Its RFC-local ADR-001…ADR-009 labels are not the ADR-001…ADR-010 identifiers in the owner-ratified Master Design V2 register; do not map them by number or treat V2 proposals as runtime-policy changes. Current project status is recorded in the [Gate 1 report](GATE1_VERIFIED_FOUNDATION_2026-12-08.md).
+
 **Status:** Proposed / implementation-ready, **not yet implemented**  
 **Version:** 0.1.0 · 2026-11-23 · **Default:** Balanced RPG  
 **Target:** TauriTavern-first; standard SillyTavern via adapter  

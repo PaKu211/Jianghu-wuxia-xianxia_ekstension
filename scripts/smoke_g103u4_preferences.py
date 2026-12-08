@@ -1,6 +1,7 @@
 """Real Chromium, mock host; deferred lore response reproduces the preference race."""
 import hashlib,json,os,pathlib,subprocess,sys
 from playwright.sync_api import sync_playwright
+from browser_executable import launch_chromium
 ROOT=pathlib.Path(__file__).resolve().parents[1]
 BASE=pathlib.Path(sys.argv[1]).resolve() if len(sys.argv)>1 else None
 def fixture(root):return subprocess.check_output(['node',str(ROOT/'scripts/build_inline_host_fixture.cjs')],env={**os.environ,'JH_FIXTURE_ROOT':str(root)},text=True)
@@ -16,7 +17,7 @@ def run(browser,js,width,fixed):
  else:assert result['stalePublished'] and not result['retired'] and not result['oldFilterRejected'],result
  print(json.dumps({'version':'alpha.70' if fixed else 'alpha.69','width':width,**result}),flush=True);p.close()
 with sync_playwright() as p:
- browser=p.chromium.launch(headless=True,executable_path='/usr/bin/chromium',args=['--no-sandbox','--disable-dev-shm-usage'])
+ browser=launch_chromium(p.chromium, headless=True,args=['--no-sandbox','--disable-dev-shm-usage'])
  old=fixture(BASE) if BASE else None;new=fixture(ROOT)
  for width in (390,1280):
   if old:run(browser,old,width,False)

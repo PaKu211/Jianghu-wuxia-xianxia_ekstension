@@ -24,6 +24,7 @@ from urllib.error import URLError
 from urllib.request import urlopen
 
 from playwright.sync_api import sync_playwright
+from browser_executable import launch_chromium
 from atlas_smoke_fixture import build_fixture
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
@@ -149,7 +150,7 @@ def main():
     try:
         with sync_playwright() as playwright:
             if args.engine=='chromium':
-                browser=playwright.chromium.launch(headless=True,executable_path='/usr/bin/chromium',args=['--no-sandbox','--disable-dev-shm-usage'])
+                browser=launch_chromium(playwright.chromium, headless=True,args=['--no-sandbox','--disable-dev-shm-usage'])
             else:
                 endpoint=args.cdp_url
                 if not endpoint:

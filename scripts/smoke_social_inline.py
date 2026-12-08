@@ -4,13 +4,14 @@ This validates browser interaction on mobile and desktop, NOT native TauriTavern
 """
 import hashlib,pathlib,subprocess
 from playwright.sync_api import sync_playwright
+from browser_executable import browser_artifact_path, launch_chromium
 ROOT=pathlib.Path(__file__).resolve().parents[1]
 script=subprocess.run(['node',str(ROOT/'scripts/build_inline_host_fixture.cjs')],capture_output=True,text=True,check=True).stdout
 html='''<!doctype html><html><head><meta name="viewport" content="width=device-width, initial-scale=1"><style>'''+(ROOT/'src/ui/style.css').read_text()+'''</style></head><body>
 <script>window.__JH_ST_CONTEXT={chatMetadata:{},chatId:'social-ui-test',chat:[],async saveMetadata(){},eventTypes:{},eventSource:{on(){}}};</script>
 <script>'''+script+'''</script></body></html>'''
 with sync_playwright() as p:
-    browser=p.chromium.launch(headless=True,executable_path='/usr/bin/chromium',args=['--no-sandbox','--disable-dev-shm-usage'])
+    browser=launch_chromium(p.chromium, headless=True,args=['--no-sandbox','--disable-dev-shm-usage'])
     for width in (390,1280):
         page=browser.new_page(viewport={'width':width,'height':900})
         errors=[]
@@ -39,7 +40,7 @@ with sync_playwright() as p:
         page.wait_for_function("document.getElementById('jianghu-state').textContent.includes('Rev 2')",timeout=16000)
         assert 'WILL_DISCUSS (simulated; no promise)' in page.locator('#jh-social-summary').inner_text()
         assert '250' in page.locator('#jianghu-state').inner_text()
-        if width==390:page.locator('#jh-social-panel').screenshot(path='/mnt/data/JIANGHU_ENGINE_SOCIAL_PREVIEW_v0.11.png')
+        if width==390:page.locator('#jh-social-panel').screenshot(path=str(browser_artifact_path('JIANGHU_ENGINE_SOCIAL_PREVIEW_v0.11.png')))
         page.locator('#jh-social-recipient').select_option('Noh Su-Ah')
         page.locator('#jh-social-approach').click()
         page.wait_for_function("document.getElementById('jianghu-status').textContent.includes('SOCIAL_COOLDOWN')",timeout=12000)

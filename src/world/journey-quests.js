@@ -75,7 +75,7 @@ for(const row of Object.values(JOURNEY_QUESTS))if(!NON_STARTER_QUESTS.has(row.id
 /** @typedef {{objectiveId:string,kind:string,revision:number,tick:number,locationId?:string,depth?:number,result?:string}} JourneyEvidence */
 /** @typedef {{acceptedRevision:number,acceptedTick:number,evidence:JourneyEvidence[],completedRevision:number|null,completedTick:number|null,claimedRevision:number|null,claimedTick:number|null}} JourneyQuestRecord */
 /** @typedef {{format:string,policy:string,sourceHash:string,mapHash:string,enabledRevision:number,enabledTick:number,records:Record<string,JourneyQuestRecord>}} JourneyQuestLedger */
-/** @typedef {{revision:number,logicalTick:number,rulesetId:string,worldMapHash?:string,actors:Record<string,{alive:boolean,hp:number,realmId:string,locationId:string,areaId?:string}>,sourceSystems?:{format:string,storyStart:string,training?:Record<string,{sessions:number,lastTick:number}>},npcMemory?:{contacts:Record<string,{lastSeenTick:number}>},npcCombat?:import('./npc-combat-contracts.js').NpcCombatLedger,socialEvidence?:{contacts:Record<string,{lastTick:number}>},productionEconomy?:{gathered:number,crafted:number},firstLesson?:{completedRevision:number|null,completedTick:number|null},exploration?:{surveys:Record<string,{count:number,lastRevision:number,lastTick:number}>},worldExploration?:{surveys:Record<string,{count:number,lastRevision:number,lastTick:number}>},rpgProgression?:{meditationDepth:number,seclusion:{locationId:string,areaId:string,deepestStep:number,enteredRevision:number,enteredTick:number}|null,lastSeclusion:{revision:number,tick:number,depth:number,result:string}|null},fadingSoil?:import('./fading-soil.js').FadingSoilLedger,questResolution?:import('./quest-resolution.js').ResolutionLedger,antidoteCase?:import('./quest-resolution.js').AntidoteCase,journeyQuests?:JourneyQuestLedger}} JourneyQuestState */
+/** @typedef {{revision:number,logicalTick:number,rulesetId:string,worldMapHash?:string,actors:Record<string,{alive:boolean,hp:number,realmId:string,locationId:string,areaId?:string}>,sourceSystems?:{format:string,storyStart:string,training?:Record<string,{sessions:number,lastTick:number}>},npcMemory?:{contacts:Record<string,{lastSeenTick:number}>},npcCombat?:import('./npc-combat-contracts.js').NpcCombatLedger,socialEvidence?:{contacts:Record<string,{lastTick:number}>},productionEconomy?:{gathered:number,crafted:number},firstLesson?:{completedRevision:number|null,completedTick:number|null},firstDeployment?:import('./first-deployment.js').FirstDeploymentLedger,exploration?:{surveys:Record<string,{count:number,lastRevision:number,lastTick:number}>},worldExploration?:{surveys:Record<string,{count:number,lastRevision:number,lastTick:number}>},rpgProgression?:{meditationDepth:number,seclusion:{locationId:string,areaId:string,deepestStep:number,enteredRevision:number,enteredTick:number}|null,lastSeclusion:{revision:number,tick:number,depth:number,result:string}|null},fadingSoil?:import('./fading-soil.js').FadingSoilLedger,questResolution?:import('./quest-resolution.js').ResolutionLedger,antidoteCase?:import('./quest-resolution.js').AntidoteCase,journeyQuests?:JourneyQuestLedger}} JourneyQuestState */
 /** @typedef {{actorId:string,origin:string,kind:string,payload:Record<string,unknown>,gmSchema?:number}} JourneyQuestCommand */
 /** @typedef {{kind:string,questId:string|null,revision:number,tick:number}} JourneyQuestGate */
 /** @param {string} code @returns {never} */
@@ -230,7 +230,7 @@ export function applyJourneyQuest(draft,command,gate){
  draft.logicalTick=verified.tick;
  return `Filed completion receipt: ${def.label}; ${def.scope==='preparation'?'preparation complete, authored story remains unresolved':'verified mechanical chapter complete'}; no duplicate item, currency or XP grant`;
 }
-/** @param {JourneyQuestState} before @param {JourneyQuestState} after @param {JourneyQuestCommand} command @param {JourneyObjective} objective */
+/** @param {JourneyQuestState} before @param {JourneyQuestState} after @param {JourneyQuestCommand} command @param {JourneyObjective} objective @param {JourneyEvidence[]} [priorEvidence=[]] */
 function matches(before,after,command,objective,priorEvidence=[]){
  if(!kindsFor(objective).includes(command.kind)||command.actorId!=='pc_001'||after.logicalTick-before.logicalTick<minimumTicks(command.kind))return false;
  const name=objective.name??'';
@@ -257,7 +257,7 @@ function matches(before,after,command,objective,priorEvidence=[]){
    const session=before.rpgProgression?.seclusion,exit=after.rpgProgression?.lastSeclusion,location=session?.locationId;
    const cave=priorEvidence.find(e=>e.objectiveId==='find_a_cave')?.locationId;
    return command.kind==='SECLUSION_EMERGE'&&!!session&&!!location&&location===cave&&Object.hasOwn(RPG_SECLUSION_AREAS,location)&&session.areaId===RPG_SECLUSION_AREAS[location]&&after.actors.pc_001.alive&&
-    before.rpgProgression?.meditationDepth>=(objective.minimumDepth??1)&&session.deepestStep>=(objective.minimumDepth??1)&&
+    (before.rpgProgression?.meditationDepth??0)>=(objective.minimumDepth??1)&&session.deepestStep>=(objective.minimumDepth??1)&&
     exit?.revision===before.revision+1&&exit.tick===after.logicalTick&&exit.depth>=(objective.minimumDepth??1)&&exit.result==='emerged';
   }
   if(objective.type==='deployment-drill')return command.kind==='FIRST_DEPLOYMENT_DRILL'&&!before.firstDeployment?.drillCompleted&&
@@ -332,15 +332,16 @@ export function advanceJourneyQuests(before,draft,command){
   const row=old.records[id],def=JOURNEY_QUESTS[id];if(row.completedRevision!==null)continue;
   const objective=expandedObjectives(def)[row.evidence.length];
   if(!objective||!matches(before,draft,command,objective,row.evidence))continue;
-  const evidence=[...row.evidence.map(e=>({...e})),{objectiveId:objective.id,kind:command.kind,revision,tick:draft.logicalTick}],done=evidence.length===expandedObjectives(def).length;
+   const latestEvidence=/** @type {JourneyEvidence} */({objectiveId:objective.id,kind:command.kind,revision,tick:draft.logicalTick});
+   const evidence=[...row.evidence.map(e=>({...e})),latestEvidence],done=evidence.length===expandedObjectives(def).length;
   if(objective.type==='seclusion-entry'){
    const session=draft.rpgProgression?.seclusion;if(!session)fail('JOURNEY_QUEST_STATE_INVALID');
-   evidence[evidence.length-1]={...evidence.at(-1),locationId:session.locationId};
+    evidence[evidence.length-1]={...latestEvidence,locationId:session.locationId};
   }
   if(objective.type==='seclusion'){
    const session=before.rpgProgression?.seclusion,exit=draft.rpgProgression?.lastSeclusion;
    if(!session||!exit)fail('JOURNEY_QUEST_STATE_INVALID');
-   evidence[evidence.length-1]={...evidence.at(-1),locationId:session.locationId,depth:exit.depth,result:exit.result};
+    evidence[evidence.length-1]={...latestEvidence,locationId:session.locationId,depth:exit.depth,result:exit.result};
   }
   records[id]={...row,evidence,completedRevision:done?revision:null,completedTick:done?draft.logicalTick:null};
   updates.push(`${def.label}: ${done?'objectives complete; file the receipt':objective.label}`);

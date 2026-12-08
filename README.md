@@ -3,7 +3,16 @@
 - **Agent entrypoint:** [AGENTS.md](AGENTS.md) — repository guardrails and canonical document links.
 - **Current implementation status and next slice:** [Sealed Heaven handoff](plans/jianghu-sealed-heaven-handoff.md).
 - **Broader merger roadmap:** [full-assimilation plan](plans/jianghu-multihog-full-assimilation.md#current-status-addendum). Its dated addendum is current; the original phases remain historical.
-- This README is the release history, not the live status ledger.
+- This README is the release history, not the live status ledger; the current verification snapshot is below.
+
+## Current verification snapshot — 2026-12-08 (not a release)
+
+The `0.60.13-alpha.1` package, manifest, and source version identifiers agree. Gate 1 — Verified Foundation is **NOT PASS**: `npm.cmd run verify` and the configured `npm.cmd run verify:browser` chain pass, but the browser results are mock-host evidence only. A Windows TauriTavern 2.4.0 installation was detected but not tested; SillyTavern was not found in inspected locations, and native/provider acceptance has not been run. This entry records verification status only; it does not announce a release.
+
+- [Gate 1 report](docs/GATE1_VERIFIED_FOUNDATION_2026-12-08.md)
+- [Verification matrix](docs/GATE1_VERIFICATION_MATRIX_2026-12-08.md)
+- [Next-stage handoff](docs/NEXT_STAGE_HANDOFF_2026-12-08.md)
+- [Change summary](docs/GATE1_CHANGE_SUMMARY_2026-12-08.md)
 
 # 0.60.11-alpha.1 — Mount Hua local meditation disturbance
 

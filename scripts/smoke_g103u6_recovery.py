@@ -2,10 +2,11 @@
 """Actual extension UI and storage repair in a mock ST host, no network."""
 import hashlib,json,os,pathlib,subprocess,base64
 from playwright.sync_api import sync_playwright
+from browser_executable import launch_chromium
 ROOT=pathlib.Path(__file__).resolve().parents[1]
 fixture=subprocess.check_output(['node',str(ROOT/'scripts/build_inline_host_fixture.cjs')],text=True)
 with sync_playwright() as p:
- browser=p.chromium.launch(headless=True,executable_path=os.environ.get('JH_CHROMIUM','/usr/bin/chromium'),args=['--no-sandbox','--disable-dev-shm-usage'])
+ browser=launch_chromium(p.chromium, headless=True,args=['--no-sandbox','--disable-dev-shm-usage'])
  for width in (390,1280):
   page=browser.new_page(viewport={'width':width,'height':850});page.set_default_timeout(60000);errors=[];page.on('pageerror',lambda e:errors.append(str(e)))
   page.expose_function('__shaBytes',lambda v:list(hashlib.sha256(base64.b64decode(v)).digest()))

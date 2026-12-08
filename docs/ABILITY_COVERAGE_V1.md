@@ -1,5 +1,7 @@
 # Ability catalog and executable components v1
 
+> **Historical coverage snapshot:** The 32 new + 17 legacy (49 total) counts below describe this document's original v1 release, not the current catalog. Current audit totals are 123 bounded + 17 legacy components and 492 unsupported effects out of 632 source abilities; see the [Gate 1 report](GATE1_VERIFIED_FOUNDATION_2026-12-08.md). All adaptations remain bounded and partial.
+
 ## What changed
 
 `ability-catalog.js` validates and compiles the structured prerequisites of all

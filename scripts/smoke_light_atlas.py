@@ -2,12 +2,13 @@
 import json
 from pathlib import Path
 from playwright.sync_api import sync_playwright
+from browser_executable import launch_chromium
 from atlas_smoke_fixture import build_fixture
 root=Path(__file__).resolve().parents[1]
 assets=json.loads((root/'worldpack/image-assets.json').read_text())
 html=build_fixture().replace('<script>window.__GEO__=', '<script>window.__ASSETS__='+json.dumps(assets,ensure_ascii=False).replace('</','<\\/')+';window.__GEO__=',1)
 with sync_playwright() as p:
-    browser=p.chromium.launch(headless=True,executable_path='/usr/bin/chromium',args=['--no-sandbox','--disable-dev-shm-usage'])
+    browser=launch_chromium(p.chromium, headless=True,args=['--no-sandbox','--disable-dev-shm-usage'])
     for width in (390,1280):
         page=browser.new_page(viewport={'width':width,'height':844});requests=[];errors=[]
         page.on('pageerror',lambda e:errors.append(str(e)))

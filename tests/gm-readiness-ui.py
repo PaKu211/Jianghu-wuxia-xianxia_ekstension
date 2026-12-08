@@ -12,6 +12,7 @@ from pathlib import Path
 import subprocess
 
 from playwright.sync_api import sync_playwright
+from browser_executable import launch_chromium
 
 
 parser = argparse.ArgumentParser()
@@ -69,7 +70,7 @@ def persist():
 
 
 with sync_playwright() as pw:
-    browser = pw.chromium.launch(headless=True, executable_path=os.environ.get('JH_CHROMIUM', '/tmp/chromium'), args=['--no-sandbox', '--disable-dev-shm-usage'])
+    browser = launch_chromium(pw.chromium, headless=True,  args=['--no-sandbox', '--disable-dev-shm-usage'])
     page = browser.new_page(viewport={'width': 1280, 'height': 900})
     errors = []
     page.on('pageerror', lambda error: errors.append(str(error)))

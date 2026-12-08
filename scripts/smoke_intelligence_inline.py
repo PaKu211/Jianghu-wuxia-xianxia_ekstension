@@ -2,13 +2,14 @@
 """Real extension source in mocked host; do NOT claim native TauriTavern results."""
 import hashlib,pathlib,subprocess
 from playwright.sync_api import sync_playwright
+from browser_executable import browser_artifact_path, launch_chromium
 ROOT=pathlib.Path(__file__).resolve().parents[1]
 script=subprocess.run(['node',str(ROOT/'scripts/build_inline_host_fixture.cjs')],capture_output=True,text=True,check=True).stdout
 html='''<!doctype html><html><head><meta name="viewport" content="width=device-width, initial-scale=1"><style>'''+(ROOT/'src/ui/style.css').read_text()+'''</style></head><body>
 <script>window.__JH_ST_CONTEXT={chatMetadata:{},chatId:'intelligence-ui-test',chat:[],async saveMetadata(){},eventTypes:{},eventSource:{on(){}}};</script>
 <script>'''+script+'''</script></body></html>'''
 with sync_playwright() as p:
-    browser=p.chromium.launch(headless=True,executable_path='/usr/bin/chromium',args=['--no-sandbox','--disable-dev-shm-usage'])
+    browser=launch_chromium(p.chromium, headless=True,args=['--no-sandbox','--disable-dev-shm-usage'])
     for width in (390,1280):
         page=browser.new_page(viewport={'width':width,'height':950})
         errors=[]
@@ -64,7 +65,7 @@ with sync_playwright() as p:
         page.locator('#jh-token-budget').select_option('600')
         page.locator('#jh-preview-context').click()
         page.wait_for_function("document.getElementById('jh-prompt-preview').textContent.includes('Unverified local report')",timeout=12000)
-        if width==390:page.locator('#jh-intelligence-panel').screenshot(path='/mnt/data/JIANGHU_ENGINE_NPC_INTELLIGENCE_PREVIEW_v0.12.png')
+        if width==390:page.locator('#jh-intelligence-panel').screenshot(path=str(browser_artifact_path('JIANGHU_ENGINE_NPC_INTELLIGENCE_PREVIEW_v0.12.png')))
         assert not errors,errors
         print(f'PASS M3.5-MOCK-{width}: merchant conversation, nonbinding quote, local public report, intent hint, opt-in prompt, and no page errors',flush=True)
         page.close()

@@ -13,6 +13,19 @@ The supplied archive catalog is byte-identical to the target `worldpack/New Worl
 
 Fresh-session navigation: start at the repository-root [`AGENTS.md`](../AGENTS.md). This handoff is the canonical live implementation, verification, blocker, and next-slice record. The broader [full-assimilation roadmap](jianghu-multihog-full-assimilation.md#current-status-addendum) retains its original phases; its dated addendum supersedes only the stale workspace/progress snapshot.
 
+## Gate 1 acceptance status — 2026-12-08
+
+**Gate 1 — Verified Foundation: NOT PASS. Gate 2 remains held.** The exact source hash and raw file bytes are preserved. The full repository verifier, focused mock-browser UI, offline browser-fixture test, and complete configured browser-smoke chain pass in this worktree. These results do not substitute for native host/provider acceptance.
+
+- Baseline HEAD: `69e2d10eaec894ebb5ee8367c692ee3adb2b10e0` on `multihog-jianghu`; candidate worktree contains uncommitted changes.
+- Release identity: package, manifest, and `src/version.js` all report `0.60.13-alpha.1`.
+- Source identity: `worldpack/New World.json` SHA-256 is `c5990bafbc0f76fedc5594219d5c7dbe612f011f4d07cecb6d9e16b45b6e0072`; current bytes equal the HEAD blob. Parsed `heroesVersion` is `37`; registry `SOURCE_COUNTS.heroesVersion` intentionally remains `null`.
+- Current catalog audit: 632 abilities = 17 legacy components + 123 bounded mappings + 492 unsupported effects; Journey has 15 opt-in chapters (6 preparation-only and 9 bounded receipt-backed); 81 exact source-title references and 107 unmapped titles. These are coverage counts, not claims of full source parity.
+- The final local release package builder produced and read-back-verified the three versioned ZIPs under `C:\Users\PC_4\AppData\Local\Temp\opencode\jianghu-gate1-final-20261208`; the filtered extension has SHA-256 `bc0f73c099a246e7e6282131cd7b2ff2d79d1004ce154bd6c98af2fd3731fde7`. No archive has been installed or published.
+- `npm.cmd run verify` passed: typecheck, 1,972/1,972 Node tests, stress checks, generated-data checks, implementation audit, and resolver tests. The complete configured `npm.cmd run verify:browser` chain passed with exit code 0 (21 task groups, 53 `PASS` log records) using installed Windows Chrome. Browser evidence is mock-host only.
+- Host inventory found Windows TauriTavern 2.4.0 at `%LOCALAPPDATA%\TauriTavern\tauritavern.exe` (SHA-256 `f346613b74d4f5f422a5f440dbc7f268bf5ded8f96049be5f2fab45febf7bfe9`); it was not tested. SillyTavern was not found in inspected local locations, and `JH_NATIVE_HOSTS` is unset. Separate ST/TT candidate-installation and real-provider acceptance remain **NOT RUN**.
+- The complete evidence and row-by-row criteria are in the [Gate 1 report](../docs/GATE1_VERIFIED_FOUNDATION_2026-12-08.md) and [verification matrix](../docs/GATE1_VERIFICATION_MATRIX_2026-12-08.md). The [next-stage handoff](../docs/NEXT_STAGE_HANDOFF_2026-12-08.md) keeps Gate 2 on hold.
+
 ## Current implementation
 
 `src/source-systems/ability-catalog.js` now adds 123 bounded, registry-backed mappings. The detailed entries below cover the recent slices, with earlier bounded mappings grouped separately for a complete inventory:
@@ -68,6 +81,8 @@ Source prerequisites, Qi cost, and cooldown still come from the source registry.
 
 ## Verification evidence and known worktree blockers
 
+> The slice-by-slice entries below are retained as historical evidence. Their old “latest” and blocker statements are superseded by the Gate 1 status at the top of this handoff and the linked dated verification report.
+
 - Last dirty-worktree `npm test` before Harvest Strike: **1,866/1,869 pass**. G103Q-01 and G103Q-04 failed in the dirty worktree; G10-01 failed because `.codegraph/codegraph.db` is 63,963,136 bytes, over the release packager's 15,000,000-byte limit (`FILE_TOO_LARGE: .codegraph/codegraph.db`). No complete full-suite result exists after Harvest Strike or any later ability slice.
 - In an earlier temporary clean `git archive HEAD`, the 5 G103Q and 2 G10 tests passed **7/7**. Clean-archive `npm run typecheck` passed for that earlier state.
 - For an earlier ability batch, a temporary detached worktree at HEAD with only the two ability source/test files overlaid passed full `npm test` **1,866/1,866**, duration `2,156,745.002781` ms. The temporary worktree was removed; this full-suite evidence predates Abyss Blade and Harvest Strike.
@@ -105,6 +120,8 @@ The original `main` worktree retains an unrelated uncommitted documentation relo
 6. **Update this handoff on every iteration.** After provenance is cleared and checks are acceptable, commit only the explicit task files and push to `origin/multihog-jianghu`; record commit/push result here. Preserve all unrelated dirty paths.
 
 ## Immediate handoff status
+
+> Historical delivery log. Current gate status and next actions are in the Gate 1 acceptance section at the top of this document.
 
 - Initial four-ability code slice was committed as `025dddc` (`feat: add four bounded ability components`) and pushed to `origin/multihog-jianghu`; that commit contains only the ability source and test. Handoff-only update was committed separately as `a250ef2` (`docs: record ability slice delivery`) and pushed.
 - Fifth ability slice code commit `ff425f3` (`feat: add capped Abyss Blade Qi transfer`) was pushed to `origin/multihog-jianghu`; handoff commit `fe61a2b` followed it.

@@ -8,6 +8,7 @@ import socketserver
 import threading
 import sys
 from playwright.sync_api import sync_playwright
+from browser_executable import launch_chromium
 
 ROOT=pathlib.Path(__file__).resolve().parents[1]
 class Quiet(http.server.SimpleHTTPRequestHandler):
@@ -20,7 +21,7 @@ with contextlib.ExitStack() as stack:
     thread=threading.Thread(target=server.serve_forever,daemon=True);thread.start();stack.callback(server.shutdown)
     url=f'http://127.0.0.1:{server.server_address[1]}/tests/browser-smoke.html'
     with sync_playwright() as playwright:
-        browser=playwright.chromium.launch(headless=True,executable_path='/usr/bin/chromium',args=['--no-sandbox','--disable-dev-shm-usage'])
+        browser=launch_chromium(playwright.chromium, headless=True,args=['--no-sandbox','--disable-dev-shm-usage'])
         try:
             for width,height in [(390,844),(1280,800)]:
                 page=browser.new_page(viewport={'width':width,'height':height})

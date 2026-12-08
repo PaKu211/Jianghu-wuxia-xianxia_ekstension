@@ -2,6 +2,7 @@
 """Browser regression: oversize file rejected before reading; stale import never selects a branch in a different chat."""
 import hashlib,json,os,pathlib,subprocess
 from playwright.sync_api import sync_playwright
+from browser_executable import launch_chromium
 ROOT=pathlib.Path(__file__).resolve().parents[1]
 js=subprocess.run(['node',str(ROOT/'scripts/build_inline_host_fixture.cjs')],capture_output=True,text=True,check=True).stdout
 needle="window.__JH_ENTRY=load('/src/index.js','/src/index.js');"
@@ -10,7 +11,7 @@ js=js.replace(needle, "window.__JH_REPO=load('/src/index.js','/src/core/reposito
 fixture=subprocess.run(['node','--input-type=module','-e',"import {CampaignRepository,MemoryStorage} from './src/core/repository.js';const r=new CampaignRepository(new MemoryStorage());await r.create({branchId:'branch-imported'});console.log(JSON.stringify(await r.exportBundle('branch-imported')));"],cwd=ROOT,capture_output=True,text=True,check=True).stdout.strip()
 html='<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1"><style>'+ (ROOT/'src/ui/style.css').read_text()+'</style></head><body><script>window.__JH_ST_CONTEXT={chatMetadata:{},chatId:"import-old",chat:[]};</script><script>'+js+'</script></body></html>'
 with sync_playwright() as p:
- browser=p.chromium.launch(headless=True,executable_path=os.environ.get('JH_CHROMIUM','/usr/bin/chromium'),args=['--no-sandbox','--disable-dev-shm-usage'])
+ browser=launch_chromium(p.chromium, headless=True,args=['--no-sandbox','--disable-dev-shm-usage'])
  for width in (390,1280):
   page=browser.new_page(viewport={'width':width,'height':850}); errors=[];page.on('pageerror',lambda e:errors.append(str(e)))
   page.expose_function('__secHash',lambda arr:list(hashlib.sha256(bytes(arr)).digest()))

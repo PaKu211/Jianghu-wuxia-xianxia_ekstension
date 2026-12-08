@@ -2,11 +2,12 @@
 """Rendered Chromium smoke for the same atlas fixture also used by Lightpanda."""
 import sys
 from playwright.sync_api import sync_playwright
+from browser_executable import browser_artifact_path, launch_chromium
 from atlas_smoke_fixture import build_fixture
 
 html=build_fixture()
 with sync_playwright() as p:
- browser=p.chromium.launch(headless=True,executable_path='/usr/bin/chromium',args=['--no-sandbox','--disable-dev-shm-usage'])
+ browser=launch_chromium(p.chromium, headless=True,args=['--no-sandbox','--disable-dev-shm-usage'])
  page=browser.new_page(viewport={'width':390,'height':844},device_scale_factor=1)
  failures=[];errors=[]
  page.on('pageerror',lambda e:errors.append(str(e)))
@@ -55,7 +56,7 @@ with sync_playwright() as p:
  # Screenshot after returning to overview to show the map without a giant directory.
  page.locator('.jh-atlas-zoom button[aria-label="Fit entire realm"]').click()
  page.locator('.jh-atlas-directory').evaluate('(e)=>e.open=false')
- page.screenshot(path='/mnt/data/JIANGHU_ATLAS_V0_5_MOBILE_PREVIEW.png',full_page=True)
+ page.screenshot(path=str(browser_artifact_path('JIANGHU_ATLAS_V0_5_MOBILE_PREVIEW.png')),full_page=True)
  nodes=page.locator('.jh-atlas-canvas svg *').count()
  for _ in range(10):page.locator('.jh-atlas-zoom button[aria-label="Zoom in"]').click();page.locator('.jh-atlas-zoom button[aria-label="Fit entire realm"]').click()
  new_nodes=page.locator('.jh-atlas-canvas svg *').count()

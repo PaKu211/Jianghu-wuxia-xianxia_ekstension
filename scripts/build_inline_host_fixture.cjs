@@ -3,9 +3,7 @@
  */
 const fs=require('node:fs'),path=require('node:path');
 const root=process.env.JH_FIXTURE_ROOT?path.resolve(process.env.JH_FIXTURE_ROOT):path.resolve(__dirname,'..');
-const {execFileSync}=require('node:child_process');
-const globalModules=execFileSync('npm',['root','-g'],{encoding:'utf8'}).trim();
-const ts=require(require.resolve('typescript',{paths:[globalModules,root]}));
+const ts=require(require.resolve('typescript',{paths:[root]}));
 const out=[];
 function files(dir){return fs.readdirSync(dir,{withFileTypes:true}).flatMap(d=>d.isDirectory()?files(path.join(dir,d.name)):[path.join(dir,d.name)]);}
 for(const file of files(path.join(root,'src'))){

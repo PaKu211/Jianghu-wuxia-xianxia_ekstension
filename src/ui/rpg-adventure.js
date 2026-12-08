@@ -216,8 +216,9 @@ export function mountRpgAdventure(root,ui){
   const title=document.createElement('h4');title.textContent=def.label;const status=document.createElement('p'),objectives=document.createElement('p'),note=document.createElement('p');note.className='jh-muted';
   const source=document.createElement('p');source.className='jh-muted';source.textContent=`Source: ${def.sourceQuest}. ${def.scope==='preparation'?'Preparation chapter; the authored story stays unresolved.':'Records an existing verified mechanical outcome.'}`;
   const actions=document.createElement('div');actions.className='jh-btns';for(const suffix of ['step','next']){const button=document.createElement('button');button.type='button';button.dataset.rpgAction=`quest-${def.id}-${suffix}`;actions.append(button);}
-  if(def.id==='first-deployment')for(const suffix of ['obey','independent','insignia','depart']){const button=document.createElement('button');button.type='button';button.dataset.rpgAction=`deployment-${suffix}`;actions.append(button);}
-  if(def.id==='spirit-vein-divine-stone')for(const suffix of ['alliance','research','blackmarket']){const button=document.createElement('button');button.type='button';button.dataset.rpgAction=`mineral-${suffix}`;actions.append(button);}
+   if(def.id==='first-deployment')for(const suffix of ['obey','independent','insignia','depart']){const button=document.createElement('button');button.type='button';button.dataset.rpgAction=`deployment-${suffix}`;actions.append(button);}
+   if(def.id==='fading-soil')for(const suffix of ['sustainable','direct-vein']){const button=document.createElement('button');button.type='button';button.dataset.rpgAction=`soil-${suffix}`;actions.append(button);}
+   if(def.id==='spirit-vein-divine-stone')for(const suffix of ['alliance','research','blackmarket']){const button=document.createElement('button');button.type='button';button.dataset.rpgAction=`mineral-${suffix}`;actions.append(button);}
   if(def.id==='poison-antidote-emergency')for(const suffix of ['consult','gardenA','gardenB','marsh','brew','treat']){const button=document.createElement('button');button.type='button';button.dataset.rpgAction=`antidote-${suffix}`;actions.append(button);}
   if(def.id==='frontier-siege')for(const suffix of ['begin','inspect','repair','report','conceal']){const button=document.createElement('button');button.type='button';button.dataset.rpgAction=`frontier-${suffix}`;actions.append(button);}
   if(def.id==='beast-tide-rising')for(const suffix of ['supplies','path']){const button=document.createElement('button');button.type='button';button.dataset.rpgAction=`beast-tide-${suffix}`;actions.append(button);}
@@ -296,7 +297,7 @@ export function mountRpgAdventure(root,ui){
    if(objective.type==='fading-soil-study'){
     if(!s.worldExploration)return {action:{kind:'WORLD_EXPEDITION_ENABLE',payload:{}},label:'Enable the public-world route',note:'The soil investigation uses the mapped Central Plains sites.'};
     const accepted=s.journeyQuests?.records['fading-soil'],contact=s.npcMemory?.contacts?.[FADING_SOIL_GRAIN_MASTER];
-    if(!contact||contact.lastSeenTick<=accepted?.acceptedTick){
+     if(!contact||(accepted?.acceptedTick!==undefined&&contact.lastSeenTick<=accepted.acceptedTick)){
      const npc=npcPositionAt(FADING_SOIL_GRAIN_MASTER,s.logicalTick,{seed:s.seed});
      if(!npc?.areaId)return {action:null,label:'',note:'Grain Master Bo-Ri has no mapped public presence.'};
      const nav=nextRpgTravelStep(s,npc.locationId,npc.areaId);
@@ -330,7 +331,7 @@ export function mountRpgAdventure(root,ui){
      return {action:{kind:'QUEST_ANTIDOTE_CONSULT',payload:{}},label:'Consult Poison Sage Mu · 4 ticks',note:'This opens one supervised local case; no global poison status or cure is created.'};
     }
     if(objective.type==='antidote-gathering'&&event.phase==='collecting'){
-     const next=Object.entries(ANTIDOTE_LOTS).find(([lot])=>!event.lots.includes(lot));
+      const next=Object.entries(ANTIDOTE_LOTS).find(([lot])=>!event.lots.some(collected=>collected===lot));
      if(!next)return {action:null,label:'',note:'All three sealed lots are recorded; return to Poison Sage Mu.'};
      const [lot,rule]=next,nav=nextRpgTravelStep(s,rule.location,rule.area);
      if(nav.action)return {action:nav.action,label:nav.label,note:nav.text};
@@ -403,7 +404,7 @@ export function mountRpgAdventure(root,ui){
    }
    if(objective.type==='deployment-drill'){
     const accepted=s.journeyQuests?.records['first-deployment'],contact=s.npcMemory?.contacts?.[FIRST_DEPLOYMENT_SERGEANT];
-    if(!contact||contact.lastSeenTick<=accepted?.acceptedTick){
+     if(!contact||(accepted?.acceptedTick!==undefined&&contact.lastSeenTick<=accepted.acceptedTick)){
      const npc=npcPositionAt(FIRST_DEPLOYMENT_SERGEANT,s.logicalTick,{seed:s.seed});
      if(!npc?.areaId)return {action:null,label:'',note:'Sergeant Jin has no mapped public presence.'};
      const nav=nextRpgTravelStep(s,npc.locationId,npc.areaId);
@@ -572,7 +573,7 @@ export function mountRpgAdventure(root,ui){
      button('antidote-consult',event?.phase==='available'?{kind:'QUEST_ANTIDOTE_CONSULT',payload:{}}:null,'Consult Poison Sage Mu · 4 ticks');
      for(const [lot,rule] of Object.entries(ANTIDOTE_LOTS)){
       const key=`antidote-${lot}`;
-      button(key,event?.phase==='collecting'&&!event.lots.includes(lot)?{kind:'QUEST_ANTIDOTE_GATHER',payload:{lot}}:null,`Collect ${rule.label} · ${rule.hp} HP · ${rule.ticks} ticks`);
+       button(key,event?.phase==='collecting'&&!event.lots.some(collected=>collected===lot)?{kind:'QUEST_ANTIDOTE_GATHER',payload:{lot}}:null,`Collect ${rule.label} · ${rule.hp} HP · ${rule.ticks} ticks`);
      }
      button('antidote-brew',event?.phase==='gathered'?{kind:'QUEST_ANTIDOTE_BREW',payload:{}}:null,'Assist supervised brewing · 24 ticks');
      button('antidote-treat',event?.phase==='brewed'?{kind:'QUEST_ANTIDOTE_TREAT',payload:{}}:null,'Assist local treatment · 4 ticks');

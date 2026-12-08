@@ -23,35 +23,44 @@ const OBJECTIVES=Object.freeze(['trace_the_soil','secure_a_response']);
 /** @typedef {{revision:number,tick:number,locationId:string,areaId:string,channelsObserved:boolean,formationLinesObserved:boolean,veinInputs:'multiple',depletionDirection:'from-below'}} Study */
 /** @typedef {{revision:number,tick:number,choice:'sustainable-farming'|'direct-spirit-vein-access',implementation:string,sourceQuest:string,objectives:string[]}} Response */
 /** @typedef {{version:1,policy:string,sourceHash:string,trace:Trace,study:Study|null,response:Response|null}} FadingSoilLedger */
-/** @typedef {import('../core/kernel.js').KernelState & {fadingSoil?:FadingSoilLedger}} State */
+/** @typedef {{acceptedRevision:number,acceptedTick:number,completedRevision:number|null,claimedRevision:number|null}} FadingSoilQuestRecord */
+/** @typedef {import('../core/kernel.js').KernelState & {fadingSoil?:FadingSoilLedger,journeyQuests?:{records:Record<string,FadingSoilQuestRecord>}}} State */
 /** @typedef {import('../core/event-contracts.js').GameCommand} Command */
+/** @param {string} code @returns {never} */
 function fail(code){throw Error(code);}
+/** @param {State} s @returns {FadingSoilQuestRecord|undefined} */
 const quest=s=>s.journeyQuests?.records?.[FADING_SOIL_QUEST_ID];
+/** @param {State} s */
 function requireQuest(s){
  const row=quest(s);
  if(!row||row.completedRevision!==null||row.claimedRevision!==null)fail('FADING_SOIL_QUEST_REQUIRED');
  return row;
 }
+/** @param {State} s */
 function requireProfile(s){
  if(s.rulesetId!=='murim-starter'||s.worldMapHash!==AREA_RULES_SHA256||s.sourceSystems?.format!=='jianghu-main-source-v4')fail('FADING_SOIL_PROFILE_REQUIRED');
  if(!s.actors.pc_001?.alive||s.actors.pc_001.hp<1)fail('ACTOR_INCAPACITATED');
  if(s.npcCombat?.active||s.sourceCombat?.bind||s.rpgProgression?.seclusion)fail('FADING_SOIL_SCENE_BUSY');
 }
+/** @param {State} s @param {string} area @param {string} code */
 function requireAt(s,area,code){
  const pc=s.actors.pc_001;
  if(pc.locationId!==FADING_SOIL_SITE.location||pc.areaId!==area)fail(code);
 }
+/** @param {State} s @param {FadingSoilQuestRecord} row */
 function requireBoRi(s,row){
  const contact=s.npcMemory?.contacts?.[FADING_SOIL_GRAIN_MASTER];
  if(!contact||contact.lastSeenTick<=row.acceptedTick)fail('FADING_SOIL_GRAIN_MASTER_REQUIRED');
  const metAt=npcPositionAt(FADING_SOIL_GRAIN_MASTER,contact.lastSeenTick-1,{seed:s.seed});
- if(metAt?.locationId!==FADING_SOIL_FARM.location||!AREA_PATHS[FADING_SOIL_FARM.location]?.[metAt.areaId])fail('FADING_SOIL_GRAIN_MASTER_REQUIRED');
+  const farmPaths=/** @type {Record<string,Record<string,unknown>>} */(AREA_PATHS)[FADING_SOIL_FARM.location];
+  if(metAt?.locationId!==FADING_SOIL_FARM.location||!farmPaths?.[metAt.areaId])fail('FADING_SOIL_GRAIN_MASTER_REQUIRED');
 }
 if(!AREA_PATHS[FADING_SOIL_SITE.location]?.[FADING_SOIL_SITE.traceArea]||!AREA_PATHS[FADING_SOIL_SITE.location]?.[FADING_SOIL_SITE.hubArea])throw Error('FADING_SOIL_LOCATION_DRIFT');
 /** @param {State} s */
 export function assertFadingSoil(s){
  const x=s.fadingSoil;if(x===undefined)return;
- const bad=()=>fail('FADING_SOIL_STATE_INVALID'),row=quest(s);
+  /** @returns {never} */
+  const bad=()=>fail('FADING_SOIL_STATE_INVALID'),row=quest(s);
  if(!row||!exact(x,['version','policy','sourceHash','trace','study','response'])||x.version!==1||x.policy!==FADING_SOIL_POLICY||x.sourceHash!==SOURCE_SHA256)bad();
  const t=x.trace;
  if(!exact(t,['revision','tick','locationId','areaId','declinePercent'])||!int(t.revision,row.acceptedRevision+1,s.revision)||
@@ -88,7 +97,8 @@ export function previewFadingSoil(s,c){
   requireAt(s,FADING_SOIL_SITE.hubArea,'FADING_SOIL_HUB_REQUIRED');safeAdd(s.logicalTick,STUDY_TICKS);return;
  }
  if(!x.study||x.response)fail('FADING_SOIL_RESPONSE_UNAVAILABLE');
- if(!Object.hasOwn(RESPONSES,c.payload.choice))fail('FADING_SOIL_RESPONSE_INVALID');
+  const choice=c.payload.choice;
+  if(typeof choice!=='string'||!Object.hasOwn(RESPONSES,choice))fail('FADING_SOIL_RESPONSE_INVALID');
  requireAt(s,FADING_SOIL_SITE.hubArea,'FADING_SOIL_HUB_REQUIRED');safeAdd(s.logicalTick,RESPONSE_TICKS);
 }
 /** @param {State} s @param {Command} c */
@@ -109,8 +119,8 @@ export function applyFadingSoil(s,c){
   return 'Studied the Irrigation Hub channels and formation lines; the local investigation traces depletion to subsurface flow.';
  }
  s.logicalTick=safeAdd(s.logicalTick,RESPONSE_TICKS);
- const choice=/** @type {'sustainable-farming'|'direct-spirit-vein-access'} */(String(c.payload.choice));
- x.response={revision:rev,tick:s.logicalTick,choice,implementation:RESPONSES[choice].implementation,sourceQuest:'Spirit Farming - The Fading Soil',objectives:[...OBJECTIVES]};
+  const choice=/** @type {keyof typeof RESPONSES} */(String(c.payload.choice));
+  x.response={revision:rev,tick:s.logicalTick,choice,implementation:RESPONSES[choice].implementation,sourceQuest:'Spirit Farming - The Fading Soil',objectives:[...OBJECTIVES]};
  return choice==='sustainable-farming'
   ?'Committed a local water-and-crop-rotation response with Grain Master Bo-Ri; no region-wide yield or soil recovery is simulated.'
   :'Committed a local direct-vein-allocation response with Grain Master Bo-Ri; no vein, seal, or region-wide state is altered.';

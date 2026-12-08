@@ -84,7 +84,8 @@ function currentPhase(s){
 /** @param {State} s */
 export function assertFirstDeployment(s){
  const l=s.firstDeployment;if(l===undefined)return;
- const bad=()=>fail('FIRST_DEPLOYMENT_STATE_INVALID');
+  /** @returns {never} */
+  const bad=()=>fail('FIRST_DEPLOYMENT_STATE_INVALID');
  if(!s.journeyQuests||!exact(l,['version','policy','sourceHash','drills','drillCompleted','run'])||l.version!==1||l.policy!==FIRST_DEPLOYMENT_POLICY||l.sourceHash!==SOURCE_SHA256||
   !Array.isArray(l.drills)||l.drills.length>FIRST_DEPLOYMENT_DRILLS.length)bad();
  const q=acceptedQuest(s);if(!q||q.acceptedRevision>=l.drills[0]?.revision)bad();
@@ -94,8 +95,8 @@ export function assertFirstDeployment(s){
   if(!exact(d,['formation','revision','tick'])||d.formation!==FIRST_DEPLOYMENT_DRILLS[i]||!int(d.revision,previousRevision+1,s.revision)||!int(d.tick,previousTick+DRILL_TICKS,s.logicalTick))bad();
   previousRevision=d.revision;previousTick=d.tick;
  }
- if(l.drills.length===2){
-  if(!exact(l.drillCompleted,['revision','tick'])||l.drillCompleted.revision!==previousRevision||l.drillCompleted.tick!==previousTick)bad();
+  if(l.drills.length===2){
+   if(!l.drillCompleted||!exact(l.drillCompleted,['revision','tick'])||l.drillCompleted.revision!==previousRevision||l.drillCompleted.tick!==previousTick)bad();
  }else if(l.drillCompleted!==null)bad();
  if(l.run===null)return;
  if(l.drills.length!==2||!l.drillCompleted)bad();
@@ -121,8 +122,8 @@ export function assertFirstDeployment(s){
  if(r.decision){
   const x=r.decision;
   if(!exact(x,['revision','tick','choice'])||!Object.hasOwn(DECISIONS,x.choice)||!int(x.revision,rev+1,s.revision)||!int(x.tick,tick+DECISION_TICKS,s.logicalTick))bad();
-  const policy=DECISIONS[x.choice],a=r.aftermath;
-  if(!exact(a,['revision','tick','playerHpBefore','playerHpAfter','damage','casualties','survived','jinJudgment'])||a.revision!==x.revision||a.tick!==x.tick||
+   const policy=DECISIONS[x.choice],a=r.aftermath;
+   if(!a||!exact(a,['revision','tick','playerHpBefore','playerHpAfter','damage','casualties','survived','jinJudgment'])||a.revision!==x.revision||a.tick!==x.tick||
    !int(a.playerHpBefore,1)||a.damage!==policy.damage||a.playerHpAfter!==Math.max(0,a.playerHpBefore-a.damage)||a.casualties!==policy.casualties||
    a.casualties<0||a.casualties>SQUAD_SIZE||a.survived!==(a.playerHpAfter>0)||a.jinJudgment!==policy.judgment)bad();
   rev=x.revision;tick=x.tick;
@@ -173,12 +174,12 @@ export function previewFirstDeployment(s,c){
  }
  if(c.kind==='FIRST_DEPLOYMENT_DECIDE'){
   if(!r.formationBreak||r.decision)fail('FIRST_DEPLOYMENT_DECISION_UNAVAILABLE');
-  if(!Object.hasOwn(DECISIONS,c.payload.choice))fail('FIRST_DEPLOYMENT_CHOICE_INVALID');
+   if(typeof c.payload.choice!=='string'||!Object.hasOwn(DECISIONS,c.payload.choice))fail('FIRST_DEPLOYMENT_CHOICE_INVALID');
   requireAt(s,FIRST_DEPLOYMENT_SITE,'FIRST_DEPLOYMENT_SITE_REQUIRED');safeAdd(s.logicalTick,DECISION_TICKS);return;
  }
  if(c.kind==='FIRST_DEPLOYMENT_JUDGMENT'){
   if(!r.aftermath?.survived||r.terminal)fail('FIRST_DEPLOYMENT_JUDGMENT_UNAVAILABLE');
-  if(!['accept-insignia','go-own-way'].includes(c.payload.path)||(c.payload.path==='accept-insignia'&&r.decision?.choice!=='obey-orders'))fail('FIRST_DEPLOYMENT_PATH_INVALID');
+   if(typeof c.payload.path!=='string'||!['accept-insignia','go-own-way'].includes(c.payload.path)||(c.payload.path==='accept-insignia'&&r.decision?.choice!=='obey-orders'))fail('FIRST_DEPLOYMENT_PATH_INVALID');
   requireAt(s,FIRST_DEPLOYMENT_SITE,'FIRST_DEPLOYMENT_SITE_REQUIRED');
   safeAdd(s.logicalTick,JUDGMENT_TICKS);return;
  }

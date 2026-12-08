@@ -1,5 +1,7 @@
 # Jianghu Engine 0.42.0-alpha.1 — laporan implementasi dan review
 
+> **Historical release review:** Test, browser, host, and coverage counts below apply only to `0.42.0-alpha.1` (26 November 2026); they are not current `0.60.13-alpha.1` Gate 1 acceptance evidence. See the [current Gate 1 report](GATE1_VERIFIED_FOUNDATION_2026-12-08.md).
+
 Tanggal: 26 November 2026, Asia/Jakarta. Sumber proyek: **Sealed Heaven / New World**.
 
 ## Hasil yang dituju dan cakupan rilis

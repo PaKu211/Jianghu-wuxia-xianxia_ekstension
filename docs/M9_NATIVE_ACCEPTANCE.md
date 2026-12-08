@@ -1,5 +1,7 @@
 # M9 native release acceptance — HOLD until actual native evidence
 
+> Historical checklist for candidate `0.30.0-alpha.34`; its rows are not acceptance evidence for the current `0.60.13-alpha.1` Gate 1 candidate. Use the [current Gate 1 matrix](GATE1_VERIFICATION_MATRIX_2026-12-08.md) and keep native ST, TT, and live-provider results separate.
+
 Candidate: 0.30.0-alpha.34. Native ST and TT were not available in the build environment; GitHub clone probe failed DNS. No actual provider credentials or real campaign were used. Do not equate mock Chromium with native verification. All rows start NOT RUN on each host; record host/version/build/OS/provider, logs, screenshots and before/after export SHA-256. Use disposable chats, backup original chats and export campaign first. Do not test with the only copy of a campaign. Never log API keys, private lore or raw provider requests containing personal chat.
 
 | ID | Native test | Expected result |

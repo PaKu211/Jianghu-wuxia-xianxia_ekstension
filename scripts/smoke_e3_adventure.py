@@ -2,6 +2,7 @@
 """Actual E3 UI in isolated Chromium/mock host; native evidence is separate."""
 import json,os,pathlib,subprocess
 from playwright.sync_api import sync_playwright
+from browser_executable import launch_chromium
 
 ROOT=pathlib.Path(__file__).resolve().parents[1]
 script=subprocess.check_output(['node',str(ROOT/'scripts/build_inline_host_fixture.cjs')],cwd=ROOT,text=True)
@@ -34,7 +35,7 @@ def follow(page,prefix):
 
 results=[]
 with sync_playwright() as p:
- browser=p.chromium.launch(headless=True,executable_path=os.environ.get('JH_CHROMIUM','/usr/bin/chromium'),args=['--no-sandbox','--disable-dev-shm-usage'])
+ browser=launch_chromium(p.chromium, headless=True,args=['--no-sandbox','--disable-dev-shm-usage'])
  for width in (390,1280):
   page=browser.new_page(viewport={'width':width,'height':850},accept_downloads=True);page.set_default_timeout(20000);errors=[]
   page.on('pageerror',lambda error:errors.append(str(error)))

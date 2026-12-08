@@ -3,11 +3,12 @@
 from pathlib import Path
 import json,os,subprocess
 from playwright.sync_api import sync_playwright
+from browser_executable import launch_chromium
 ROOT=Path(__file__).resolve().parents[1]
 script=subprocess.check_output(['node','scripts/build_inline_host_fixture.cjs'],cwd=ROOT,text=True).replace("window.__JH_ENTRY=load('/src/index.js','/src/index.js');", "window.__STUDIO_UI=load('/src/index.js','/src/ui/creator-tools.js');")
 rows=[]
 with sync_playwright() as p:
- b=p.chromium.launch(headless=True,executable_path=os.environ.get('JH_CHROMIUM','/usr/bin/chromium'),args=['--no-sandbox','--disable-dev-shm-usage'])
+ b=launch_chromium(p.chromium, headless=True,args=['--no-sandbox','--disable-dev-shm-usage'])
  for width,route in ((390,"heal"),(1280,"destroy"),(390,"break"),(1280,"failed-den"),(390,"story-den")):
   process=subprocess.Popen(['node','scripts/alpha_plea_ui_bridge.mjs',('baseline-'+route+'-v2.json') if route in ('failed-den','story-den') else 'baseline-success-v2.json'],cwd=ROOT,text=True,stdin=subprocess.PIPE,stdout=subprocess.PIPE,stderr=subprocess.PIPE,bufsize=1)
   try:
