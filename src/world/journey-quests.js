@@ -9,11 +9,12 @@ import {AREA_RULES_SHA256} from './area-rules.js';
 import {exactKeys as exact,integer as int,plainRecord} from './world-contracts.js';
 import {manualOrReviewedV3} from '../ai/reviewed-actions-v3.js';
 import {MINERAL_QUEST,MINERAL_POLICY,MINERAL_ROUTES,MINERAL_HEAR_TICKS,MINERAL_DECIDE_TICKS,ANTIDOTE_QUEST,ANTIDOTE_POLICY,ANTIDOTE_LOTS,ANTIDOTE_TREAT_TICKS,FORT_QUEST,SEAL_POLICY,SEAL_CHOICES} from './quest-resolution.js';
+import {BEAST_TIDE_QUEST,FIELD_HELP} from './quest-field-event.js';
 
 export const JOURNEY_QUEST_KINDS=Object.freeze(['JOURNEY_QUESTS_ENABLE','JOURNEY_QUEST_ACCEPT','JOURNEY_QUEST_CLAIM']);
 export const JOURNEY_QUEST_FORMAT='jianghu-journey-quests-v1';
 export const JOURNEY_QUEST_POLICY='committed-evidence-chapters-v1';
-/** @typedef {{id:string,label:string,type:'contact'|'survey'|'training'|'gather'|'craft'|'lesson'|'foundation'|'seclusion-entry'|'seclusion'|'deployment-drill'|'deployment-event'|'fading-soil-study'|'fading-soil-response'|'mineral-hearing'|'mineral-decision'|'antidote-gathering'|'antidote-treatment'|'frontier-defense'|'frontier-seal-decision',target:number,name?:string,location?:string,area?:string,locationId?:string,minimumDepth?:number}} JourneyObjective */
+/** @typedef {{id:string,label:string,type:'contact'|'survey'|'training'|'gather'|'craft'|'lesson'|'foundation'|'seclusion-entry'|'seclusion'|'deployment-drill'|'deployment-event'|'fading-soil-study'|'fading-soil-response'|'mineral-hearing'|'mineral-decision'|'antidote-gathering'|'antidote-treatment'|'frontier-defense'|'frontier-seal-decision'|'beast-tide-opening',target:number,name?:string,location?:string,area?:string,locationId?:string,minimumDepth?:number}} JourneyObjective */
 /** @typedef {{id:string,label:string,sourceQuest:string,scope:'verified-chapter'|'preparation',location:string,story?:string,objectives:readonly JourneyObjective[]}} JourneyDefinition */
 /** @param {JourneyDefinition} definition */
 function definition(definition){return Object.freeze({...definition,objectives:Object.freeze(definition.objectives.map(row=>Object.freeze({...row})))});}
@@ -63,11 +64,13 @@ export const JOURNEY_QUESTS=Object.freeze(Object.fromEntries([
    {id:'brew_and_treat',label:'Assist Poison Sage Mu to brew and administer the case-specific dose.',type:'antidote-treatment',target:1}]}),
   definition({id:'frontier-siege',label:'Frontier Siege: hold the gate and resolve the local ward observation',sourceQuest:'Frontier Siege',scope:'verified-chapter',location:'Ashen Frontier Fort',objectives:[
    {id:'hold_the_wall',label:'Repel the local vanguard and hold the gate through dawn.',type:'frontier-defense',target:1},
-   {id:'resolve_the_seal_flaw',label:'Inspect the exterior ward support and choose a local response.',type:'frontier-seal-decision',target:1}]})
+   {id:'resolve_the_seal_flaw',label:'Inspect the exterior ward support and choose a local response.',type:'frontier-seal-decision',target:1}]}),
+  definition({id:'beast-tide-rising',label:'Beast Tide Rising: witness the migration and assist locally',sourceQuest:'Beast Tide Rising',scope:'verified-chapter',location:'Spirit Beast Forest',objectives:[
+   {id:'witness_the_wrongness',label:'Complete the existing local outpost-relief event.',type:'beast-tide-opening',target:1}]})
  ].map(row=>[row.id,row])));
 // These source quests are not part of the generated starter-quest projection;
 // their identities are checked against supplied JSON data, never authored scripts.
-const NON_STARTER_QUESTS=new Set(['secluded-path','fading-soil','spirit-vein-divine-stone','poison-antidote-emergency','frontier-siege']);
+const NON_STARTER_QUESTS=new Set(['secluded-path','fading-soil','spirit-vein-divine-stone','poison-antidote-emergency','frontier-siege','beast-tide-rising']);
 for(const row of Object.values(JOURNEY_QUESTS))if(!NON_STARTER_QUESTS.has(row.id)&&!Object.hasOwn(PUBLIC_START_QUESTS,row.sourceQuest))throw Error('JOURNEY_QUEST_MAPPING_DRIFT');
 /** @typedef {{objectiveId:string,kind:string,revision:number,tick:number,locationId?:string,depth?:number,result?:string}} JourneyEvidence */
 /** @typedef {{acceptedRevision:number,acceptedTick:number,evidence:JourneyEvidence[],completedRevision:number|null,completedTick:number|null,claimedRevision:number|null,claimedTick:number|null}} JourneyQuestRecord */
@@ -102,10 +105,11 @@ function kindsFor(objective){
   case 'antidote-treatment':return ['QUEST_ANTIDOTE_TREAT'];
   case 'frontier-defense':return ['WAIT'];
   case 'frontier-seal-decision':return ['QUEST_SEAL_RESOLVE'];
+  case 'beast-tide-opening':return ['QUEST_FIELD_EVENT_HELP'];
  }
 }
 /** @param {string} kind */
-const minimumTicks=kind=>trainingKinds.includes(kind)||kind==='PILL_CRAFT'||kind==='FIRST_DEPLOYMENT_DRILL'||kind==='FADING_SOIL_RESPONSE'?8:kind==='QUEST_MINERAL_HEAR'?MINERAL_HEAR_TICKS:kind==='QUEST_MINERAL_DECIDE'?MINERAL_DECIDE_TICKS:kind==='QUEST_ANTIDOTE_GATHER'?Math.min(...Object.values(ANTIDOTE_LOTS).map(lot=>lot.ticks)):kind==='QUEST_ANTIDOTE_TREAT'?ANTIDOTE_TREAT_TICKS:kind==='QUEST_SEAL_RESOLVE'?Math.min(...Object.values(SEAL_CHOICES).map(choice=>choice.ticks)):kind==='HERB_GATHER'||kind==='EXPEDITION_SURVEY'||kind==='WORLD_EXPEDITION_SURVEY'||kind==='FADING_SOIL_STUDY'?4:1;
+const minimumTicks=kind=>trainingKinds.includes(kind)||kind==='PILL_CRAFT'||kind==='FIRST_DEPLOYMENT_DRILL'||kind==='FADING_SOIL_RESPONSE'?8:kind==='QUEST_MINERAL_HEAR'?MINERAL_HEAR_TICKS:kind==='QUEST_MINERAL_DECIDE'?MINERAL_DECIDE_TICKS:kind==='QUEST_ANTIDOTE_GATHER'?Math.min(...Object.values(ANTIDOTE_LOTS).map(lot=>lot.ticks)):kind==='QUEST_ANTIDOTE_TREAT'?ANTIDOTE_TREAT_TICKS:kind==='QUEST_SEAL_RESOLVE'?Math.min(...Object.values(SEAL_CHOICES).map(choice=>choice.ticks)):kind==='QUEST_FIELD_EVENT_HELP'?Math.min(...Object.values(FIELD_HELP).map(choice=>choice.ticks)):kind==='HERB_GATHER'||kind==='EXPEDITION_SURVEY'||kind==='WORLD_EXPEDITION_SURVEY'||kind==='FADING_SOIL_STUDY'?4:1;
 /** @param {JourneyDefinition} def */
 function expandedObjectives(def){return def.objectives.flatMap(objective=>Array.from({length:objective.target},()=>objective));}
 /** @param {JourneyQuestState} state */
@@ -154,6 +158,8 @@ export function assertJourneyQuests(state){
    if(objective.type==='antidote-treatment'&&evidence.some(e=>e.kind!=='QUEST_ANTIDOTE_TREAT'||antidote?.objectives[1]?.objectiveId!=='brew_and_treat'||antidote?.objectives[1]?.revision!==e.revision||antidote?.objectives[1]?.kind!=='antidote-treated'||state.antidoteCase?.policy!==ANTIDOTE_POLICY||state.antidoteCase?.brew===null||state.antidoteCase?.treatment?.revision!==e.revision))fail('JOURNEY_QUEST_STATE_INVALID');
    if(objective.type==='frontier-defense'&&evidence.some(e=>e.kind!=='WAIT'||frontier?.objectives[0]?.objectiveId!=='hold_the_wall'||frontier?.objectives[0]?.revision!==e.revision||frontier?.objectives[0]?.kind!=='frontier-defended'||state.npcCombat?.frontier?.watch?.status!=='held'||state.npcCombat.frontier.watch.revision!==e.revision||state.npcCombat.frontier.watch.tick!==e.tick))fail('JOURNEY_QUEST_STATE_INVALID');
    if(objective.type==='frontier-seal-decision'&&evidence.some(e=>e.kind!=='QUEST_SEAL_RESOLVE'||frontier?.objectives[1]?.objectiveId!=='resolve_the_seal_flaw'||frontier?.objectives[1]?.revision!==e.revision||frontier?.objectives[1]?.kind!=='seal-local-decision'||frontier?.seal?.policy!==SEAL_POLICY||frontier.seal.decision?.revision!==e.revision||!Object.hasOwn(SEAL_CHOICES,frontier.seal.decision?.choice??'')))fail('JOURNEY_QUEST_STATE_INVALID');
+    const beastTide=state.questResolution?.records.find(r=>r.questId===BEAST_TIDE_QUEST);
+    if(objective.type==='beast-tide-opening'&&evidence.some(e=>e.kind!=='QUEST_FIELD_EVENT_HELP'||beastTide?.objectives[0]?.objectiveId!==objective.id||beastTide.objectives[0]?.kind!=='field-event'||beastTide.objectives[0]?.revision!==e.revision||beastTide.objectives[0]?.tick!==e.tick||beastTide.fieldEvent?.policy!=='local-relief-v1'||beastTide.fieldEvent?.eventId!=='nq_bt_rising'||beastTide.fieldEvent?.revision!==e.revision||beastTide.fieldEvent?.tick!==e.tick))fail('JOURNEY_QUEST_STATE_INVALID');
   }
   if(row.evidence.length===objectives.length){
    if(row.completedRevision!==revision||row.completedTick!==tick)fail('JOURNEY_QUEST_STATE_INVALID');
@@ -167,6 +173,9 @@ export function assertJourneyQuests(state){
  if(antidoteChapter?.completedRevision===null&&antidoteReceipt?.objectives.some(e=>e.kind==='player-attested'))fail('JOURNEY_QUEST_STATE_INVALID');
  const frontierChapter=ledger.records['frontier-siege'],frontierReceipt=state.questResolution?.records.find(r=>r.questId===FORT_QUEST);
  if(frontierChapter?.completedRevision===null&&frontierReceipt?.objectives.some(e=>e.kind==='player-attested'))fail('JOURNEY_QUEST_STATE_INVALID');
+ const beastTideChapter=ledger.records['beast-tide-rising'],beastTideReceipt=state.questResolution?.records.find(r=>r.questId===BEAST_TIDE_QUEST),beastEvidence=beastTideChapter?.evidence[0],beastEvent=beastTideReceipt?.fieldEvent;
+ if(beastTideChapter?.completedRevision===null&&beastTideReceipt?.objectives.some(e=>e.kind==='player-attested'))fail('JOURNEY_QUEST_STATE_INVALID');
+ if(beastTideChapter&&((beastEvent&&(!beastEvidence||beastTideChapter.acceptedRevision>=beastEvent.revision||beastEvidence.revision!==beastEvent.revision))||(!beastEvent&&beastEvidence)))fail('JOURNEY_QUEST_STATE_INVALID');
 }
 /** @param {JourneyQuestState} state @param {JourneyQuestCommand} command @returns {JourneyQuestGate} */
 export function previewJourneyQuest(state,command){
@@ -191,6 +200,7 @@ export function previewJourneyQuest(state,command){
   if(questId==='spirit-vein-divine-stone'&&state.questResolution?.records.some(r=>r.questId===MINERAL_QUEST))fail('JOURNEY_QUEST_ALREADY_PASSED');
   if(questId==='poison-antidote-emergency'&&(state.antidoteCase||state.questResolution?.records.some(r=>r.questId===ANTIDOTE_QUEST)))fail('JOURNEY_QUEST_ALREADY_PASSED');
   if(questId==='frontier-siege'&&(state.npcCombat?.frontier||state.questResolution?.records.some(r=>r.questId===FORT_QUEST)))fail('JOURNEY_QUEST_ALREADY_PASSED');
+  if(questId==='beast-tide-rising'&&state.questResolution?.records.some(r=>r.questId===BEAST_TIDE_QUEST))fail('JOURNEY_QUEST_ALREADY_PASSED');
   if(questId==='academy-first-lesson'&&state.firstLesson?.completedRevision!=null)fail('JOURNEY_QUEST_ALREADY_PASSED');
   if(questId==='foundation-breakthrough'&&state.actors.pc_001.realmId!=='Qi Condensation')fail('JOURNEY_QUEST_REALM_REQUIRED');
  }else{
@@ -299,6 +309,14 @@ function matches(before,after,command,objective,priorEvidence=[]){
     receipt.objectives[1].revision===before.revision+1&&receipt.objectives[1].tick===after.logicalTick&&
     receipt.seal?.policy===SEAL_POLICY&&receipt.seal.decision?.revision===before.revision+1&&
     Object.hasOwn(SEAL_CHOICES,receipt.seal.decision?.choice??'');
+  }
+  if(objective.type==='beast-tide-opening'){
+   const beforeReceipt=before.questResolution?.records.find(r=>r.questId===BEAST_TIDE_QUEST),receipt=after.questResolution?.records.find(r=>r.questId===BEAST_TIDE_QUEST);
+   return command.kind==='QUEST_FIELD_EVENT_HELP'&&!beforeReceipt&&
+    receipt?.objectives[0]?.objectiveId===objective.id&&receipt.objectives[0]?.kind==='field-event'&&
+    receipt.objectives[0]?.revision===before.revision+1&&receipt.objectives[0]?.tick===after.logicalTick&&
+    receipt.fieldEvent?.policy==='local-relief-v1'&&receipt.fieldEvent?.eventId==='nq_bt_rising'&&
+    receipt.fieldEvent?.revision===before.revision+1&&receipt.fieldEvent?.tick===after.logicalTick;
   }
   return before.actors.pc_001.realmId==='Qi Condensation'&&after.actors.pc_001.realmId==='Foundation Establishment';
 }

@@ -104,7 +104,7 @@ const mechanicNotes = {
   [WARD_QUEST]: 'Exterior ward inspection only; no entry, breach, diagnosis, or imprisoned-master fate.',
   [FORT_QUEST]: 'Verified bounded chapter preserves both source objective IDs: an actual vanguard repelled followed by a gate watch held through dawn, then exterior ward inspection and a committed local response. It does not simulate the full siege, diagnose or repair the entire Mandate Seal, create a faction-wide effect, or grant an authored reward; this is not full source-quest parity.',
   [PERMAFROST_QUEST]: 'Bounded expedition receipts for explore/deeper/escape phases; no authored story/reward execution.',
-  'Beast Tide Rising': 'Bounded local outpost-relief event; migration cause/global resolution remains unknown.',
+  'Beast Tide Rising': 'Verified bounded chapter preserves objective witness_the_wrongness through the existing local outpost-relief receipt only; acceptance rejects a pre-existing event/story record, and generic attestation cannot satisfy it. The migration cause and wider tide remain unresolved; this is not full source-quest parity.',
 };
 
 function disposition(id) {
@@ -158,7 +158,7 @@ const questVisibility = Object.entries(questStatuses).map(([status, count]) => `
 
 const report = `# Sealed Heaven Quest Catalog Audit
 
-**Audited:** 2026-12-04
+**Audited:** 2026-12-08
 
 **Source:** \`worldpack/New World.json\`, parsed as JSON data only. No supplied JavaScript or inline trigger script was evaluated.
 
@@ -195,7 +195,9 @@ ${rows.join('\n')}
 
 Other excluded examples: **Imperial Road Crisis** has General Kwon Taehyung indexed at Iron Gate Fortress, not Boundary Waystation, and no corridor/sabotage/civilian state; **Beast Bond - The First Meeting** overlaps the existing canonical beast-bond trial but its source requires Khen's Sanctuary meadow/trust/trial sequence, so do not create a parallel bond/reward flow; **The River's Warning** has no river-channel anomaly evidence. Already-supported dedicated event/quest routes remain valid existing coverage, not new slices.
 
-**Next bounded work:** integrate the existing \`Poison Antidote Emergency\` gather/brew/treatment receipts into an opt-in chapter only if each authored objective can be tied to its committed reducer evidence. Keep the supervised local-pilot boundary; do not imply a global poison condition or cure. If any objective lacks mechanical support, implement the missing domain behavior first rather than adding a title-only quest or promoting attestations to proof.
+**Beast Tide Rising** is now covered by one opt-in chapter that preserves \`witness_the_wrongness\` and consumes only the existing \`nq_bt_rising\` local-relief receipt. Prior story/event records cannot receive retroactive credit, and player attestation is not accepted as evidence. The chapter does not identify the migration cause or resolve the wider tide; this is bounded local coverage, not full source-quest parity.
+
+**Next bounded work:** screen titles for objectives with direct committed reducer receipts and reject title-only mappings or attestation substitutes. No additional quest is claimed by this audit until its objective IDs, acceptance timing, receipt validation, and unresolved mechanics are individually reviewed.
 `;
 
 await writeFile('plans/jianghu-sealed-heaven-quest-audit.md', report, 'utf8');

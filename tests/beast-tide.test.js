@@ -17,6 +17,7 @@ import {localScheduledNPCs} from '../src/world/npc-autonomy.js';
 import {worldDirectorView,worldDirectorHints} from '../src/world/world-director.js';
 import {composeNarratorContext} from '../src/world/context.js';
 import {parseGMJSON} from '../src/ai/gm-orchestrator.js';
+import {journeyQuestView} from '../src/world/journey-quests.js';
 const FARM='Spirit Grain Blight',TOURN='Tournament Champion Road',EXAM='Jade Throne Imperial Exam',RUMOR='Alliance Conspiracy - The Whisper in the Tavern',TEA='The Tea That Remembers',PETAL='The Thirteenth Petal';
 const seed='0123456789abcdef0123456789abcdef';
 const cmd=(s,kind,payload={},extra={})=>({commandId:`beast_${s.revision}_${kind}`,actorId:'pc_001',origin:'manual-ui',campaignId:s.campaignId,branchId:s.branchId,expectedRevision:s.revision,kind,payload,...extra});
@@ -63,3 +64,30 @@ test('FIELD-15 source identities, opt-in generation guard, no duplicate activati
 test('FIELD-16 pause and Lotus Hearth do not auto-offer; enabling does not retroactively trigger',async()=>{const f=await ready({activate:false});await f.go('TRIGGER_QUESTS_FIELD_EVENTS');assert.equal(row(f,Q),undefined);await f.go('TRIGGER_QUESTS_PAUSE',{paused:true});await wait(f,1);assert.equal(row(f,Q),undefined);await f.go('TRIGGER_QUESTS_PAUSE',{paused:false});await f.go('GAME_MODE_SELECT',{name:'☕ Lotus Hearth'});await wait(f,1);assert.equal(row(f,Q),undefined);await f.go('GAME_MODE_SELECT',{name:'⚖️ Jianghu Roads'});await wait(f,1);assert.equal(row(f,Q).status,'offered');});
 test('FIELD-17 old generation prerequisites and activation consent, no reward or event from enabling',async()=>{const f=await fixture({story:'Iron Body Acolyte'});await deny(f.s,'TRIGGER_QUESTS_FIELD_EVENTS',{},'TRIGGER_QUEST_NOT_ENABLED');await f.go('WORLD_EXPEDITION_ENABLE');await f.go('TRIGGER_QUESTS_EXPAND');await deny(f.s,'TRIGGER_QUESTS_FIELD_EVENTS',{},'TRIGGER_QUEST_FIELD_ENABLE_INVALID');await f.go('TRIGGER_QUESTS_EXPEDITIONS');await deny(f.s,'TRIGGER_QUESTS_FIELD_EVENTS',{},undefined,{origin:'gm-reviewed',gmSchema:4});await deny(f.s,'TRIGGER_QUESTS_FIELD_EVENTS',{enable:true},'TRIGGER_QUEST_FIELD_ENABLE_INVALID');const before=clone(f.s);await f.go('TRIGGER_QUESTS_FIELD_EVENTS');noAssets(f.s,before);assert.equal(f.s.logicalTick,before.logicalTick);assert.equal(f.s.questResolution,undefined);});
 test('FIELD-18 prepared player may leave and return, or do unrelated roleplay indefinitely',async()=>{const f=await fresh();await move(f,WITNESS);const neighbor=links.find(e=>e.from===SITE||e.to===SITE);const other=neighbor.from===SITE?neighbor.to:neighbor.from;await travel(f,other);await wait(f,100);assert.equal(view(f).completed,false);await deny(f.s,'QUEST_FIELD_EVENT_HELP',{questId:Q,choice:'path'},'QUEST_FIELD_OUTPOST_REQUIRED');await travel(f,SITE);await move(f,OUTPOST);await help(f);assert.equal(view(f).completed,true);assert.deepEqual(await replay(f.genesis,f.events),f.s);});
+
+test('FIELD-19 Journey chapter follows the existing opening receipt and rejects attestation',async()=>{
+ const id='beast-tide-rising',f=await fresh();
+ await f.go('JOURNEY_QUESTS_ENABLE');await f.go('JOURNEY_QUEST_ACCEPT',{questId:id});
+ assert.equal(journeyQuestView(f.s).find(x=>x.id===id).objectives[0].completed,0);
+ await deny(f.s,'QUEST_RESOLUTION_ATTEST',{questId:Q,objectiveId:ID},'JOURNEY_QUEST_STATE_INVALID');
+ const beforeHelp=clone(f.s);
+ await help(f,'supplies');
+ const chapter=journeyQuestView(f.s).find(x=>x.id===id);
+ assert.equal(chapter.phase,'READY_TO_FILE');assert.equal(chapter.objectives[0].completed,1);
+ assert.equal(f.s.journeyQuests.records[id].evidence[0].revision,f.s.questResolution.records.find(x=>x.questId===Q).objectives[0].revision);
+ assert.equal(f.s.journeyQuests.records[id].evidence[0].objectiveId,ID);
+ assert.equal(receipt(f).eventId,EVENT);assert.equal(receipt(f).policy,'local-relief-v1');noAssets(f.s,beforeHelp);
+ assert.equal(chapter.authoredStoryComplete,true);assert.equal(res(f).storyRecorded,true);assert.equal(res(f).objectives[0].status,'field-event');
+ const forged=clone(f.s);forged.journeyQuests.records[id].evidence[0].objectiveId='invented_objective';
+ assert.throws(()=>assertState(forged),/JOURNEY_QUEST_STATE_INVALID/);
+ const before=clone(f.s);await f.go('JOURNEY_QUEST_CLAIM',{questId:id});
+ assert.equal(journeyQuestView(f.s).find(x=>x.id===id).phase,'FILED');noAssets(f.s,before);
+ assert.deepEqual(await replay(f.genesis,f.events),f.s);
+});
+
+test('FIELD-20 prior story or completed event cannot receive Journey credit retroactively',async()=>{
+ const completed=await fresh();await help(completed);await completed.go('JOURNEY_QUESTS_ENABLE');
+ await deny(completed.s,'JOURNEY_QUEST_ACCEPT',{questId:'beast-tide-rising'},'JOURNEY_QUEST_ALREADY_PASSED');
+ const story=await fresh();await attest(story);await story.go('JOURNEY_QUESTS_ENABLE');
+ await deny(story.s,'JOURNEY_QUEST_ACCEPT',{questId:'beast-tide-rising'},'JOURNEY_QUEST_ALREADY_PASSED');
+});

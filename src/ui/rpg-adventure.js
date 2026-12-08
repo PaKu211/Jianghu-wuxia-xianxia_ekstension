@@ -14,6 +14,7 @@ import {JOURNEY_QUESTS,journeyQuestView} from '../world/journey-quests.js';
 import {firstDeploymentView,FIRST_DEPLOYMENT_SERGEANT,FIRST_DEPLOYMENT_SITE} from '../world/first-deployment.js';
 import {fadingSoilView,FADING_SOIL_GRAIN_MASTER,FADING_SOIL_SITE} from '../world/fading-soil.js';
 import {mineralQuestView,MINERAL_AREA,MINERAL_LOCATION,MINERAL_MINER,MINERAL_ROUTES,antidoteQuestView,ANTIDOTE_HQ,ANTIDOTE_CHAMBER,ANTIDOTE_SAGE,ANTIDOTE_LOTS,frontierDefenseView,frontierSealView,SEAL_CHOICES} from '../world/quest-resolution.js';
+import {beastTideView,BEAST_SITE,BEAST_OUTPOST,FIELD_HELP} from '../world/quest-field-event.js';
 import {EXPLORATION_LOCATIONS,explorationView,planExpedition} from '../world/exploration.js';
 import {WORLD_EXPEDITION_LOCATIONS,worldExplorationView,planWorldExpedition,worldRealmAdmission} from '../world/world-exploration.js';
 import {gameModeView} from '../world/game-modes.js';
@@ -104,6 +105,7 @@ const reasons={
  WORLD_WORK_PAYMENT_PENDING:'Collect the completed shift’s wages before taking another shift.',
  WORLD_WORK_NOT_WORKED:'Complete a 32-tick or 128-tick shift before collecting wages.',
  JOURNEY_QUEST_LOCATION_REQUIRED:'Travel to this chapter’s starting location.',
+ JOURNEY_QUEST_ALREADY_PASSED:'This mechanical event or its story record already exists; chapters cannot credit it retroactively.',
  JOURNEY_QUEST_STORY_REQUIRED:'This chapter requires the White Jade Initiate story.',
  JOURNEY_QUEST_REALM_REQUIRED:'This chapter starts during Qi Condensation.',
  JOURNEY_QUEST_OBJECTIVES_REQUIRED:'Complete the chapter objectives in order.',
@@ -218,6 +220,7 @@ export function mountRpgAdventure(root,ui){
   if(def.id==='spirit-vein-divine-stone')for(const suffix of ['alliance','research','blackmarket']){const button=document.createElement('button');button.type='button';button.dataset.rpgAction=`mineral-${suffix}`;actions.append(button);}
   if(def.id==='poison-antidote-emergency')for(const suffix of ['consult','gardenA','gardenB','marsh','brew','treat']){const button=document.createElement('button');button.type='button';button.dataset.rpgAction=`antidote-${suffix}`;actions.append(button);}
   if(def.id==='frontier-siege')for(const suffix of ['begin','inspect','repair','report','conceal']){const button=document.createElement('button');button.type='button';button.dataset.rpgAction=`frontier-${suffix}`;actions.append(button);}
+  if(def.id==='beast-tide-rising')for(const suffix of ['supplies','path']){const button=document.createElement('button');button.type='button';button.dataset.rpgAction=`beast-tide-${suffix}`;actions.append(button);}
   if(def.id==='academy-first-lesson'){const jump=document.createElement('button');jump.type='button';jump.dataset.jump='jh-adventure-panel';jump.textContent='Open Your adventure';actions.append(jump);}
   card.append(title,status,source,objectives,actions,note);part('chapters').append(card);chapters.set(def.id,{root:card,status,objectives,note});
  }
@@ -373,6 +376,14 @@ export function mountRpgAdventure(root,ui){
       :{action:null,label:'',note:nav.text};
     }
     return {action:null,label:'',note:event.phase==='inspected'?'Choose repair, report, or conceal using the local response controls. A report requires Captain Yeo-Ra at the gate.':'The local seal decision is recorded; filing does not prove that the entire seal was repaired.'};
+   }
+   if(objective.type==='beast-tide-opening'){
+    const event=beastTideView(s);
+    if(!event)return {action:null,label:'',note:'Prepare the existing Beast Tide field event through the World Director: witness the Eastern Approach and survey the Outpost Clearing. This chapter adds no parallel event state.'};
+    const nav=nextRpgTravelStep(s,BEAST_SITE,BEAST_OUTPOST);
+    if(nav.action)return {action:nav.action,label:nav.label,note:nav.text};
+    if(!event.local)return {action:null,label:'',note:nav.text};
+    return {action:null,label:'',note:'Choose either local relief supplies or clearing a safe passage below. The existing receipt records only this outpost action; the migration cause and wider tide remain unresolved.'};
    }
    if(objective.type==='mineral-hearing'||objective.type==='mineral-decision'){
     const event=mineralQuestView(s);
@@ -573,6 +584,11 @@ export function mountRpgAdventure(root,ui){
      for(const [choice,rule] of Object.entries(SEAL_CHOICES)){
       button(`frontier-${choice}`,seal?.phase==='inspected'?{kind:'QUEST_SEAL_RESOLVE',payload:{choice}}:null,`${rule.label} · ${rule.ticks} ticks`);
      }
+    }
+    if(id==='beast-tide-rising'){
+     const event=beastTideView(s);
+     button('beast-tide-supplies',event?.phase==='available'&&event.local?{kind:'QUEST_FIELD_EVENT_HELP',payload:{questId:'Beast Tide Rising',choice:'supplies'}}:null,`${FIELD_HELP.supplies.label} · ${FIELD_HELP.supplies.ticks} ticks · ${FIELD_HELP.supplies.hp} HP`);
+     button('beast-tide-path',event?.phase==='available'&&event.local?{kind:'QUEST_FIELD_EVENT_HELP',payload:{questId:'Beast Tide Rising',choice:'path'}}:null,`${FIELD_HELP.path.label} · ${FIELD_HELP.path.ticks} ticks`);
     }
    }
   for(const node of selects.values())node.disabled=current.busy||inFlight||!pc.alive||!node.options.length;
