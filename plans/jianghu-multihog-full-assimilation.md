@@ -188,6 +188,7 @@ This addendum supersedes only the workspace and execution-state snapshot above. 
 - Current audit totals are 17 legacy plus 123 bounded ability components and 492 unsupported effects (632 source abilities); Journey has 15 chapters (6 preparation-only, 9 bounded receipt-backed), 81 exact source-title references and 107 unmapped titles. Partial mapping is not full source/story parity.
 - The final local release builder verified all three versioned ZIPs, but none was installed or published. The complete configured browser chain passed with Windows Chrome as mock-host evidence; the detailed results and remaining native gaps are in the linked Gate 1 report and matrix.
 - The rebuilt filtered extension artifact is `JIANGHU_ENGINE_MAIN_EXTENSION_0.60.13-alpha.1.zip`, SHA-256 `bc0f73c099a246e7e6282131cd7b2ff2d79d1004ce154bd6c98af2fd3731fde7`; it remains local and uninstalled. See the [Gate 1 report](../docs/GATE1_VERIFIED_FOUNDATION_2026-12-08.md), [verification matrix](../docs/GATE1_VERIFICATION_MATRIX_2026-12-08.md), and [next-stage handoff](../docs/NEXT_STAGE_HANDOFF_2026-12-08.md) for commands, environment, evidence, and remaining acceptance work. This dated snapshot supersedes conflicting earlier execution-state notes below; preserve their historical slice records.
+- The verification/code and Gate 1 evidence were pushed to `origin/multihog-jianghu` in commit `6f9c301409d5a290c3915a6ae02b6f1744947585`. This source/evidence push does not publish the local ZIPs or change Gate 1: **NOT PASS**, Gate 2 held.
 
 ### Active integration target
 

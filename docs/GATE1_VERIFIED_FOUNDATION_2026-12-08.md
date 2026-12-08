@@ -18,7 +18,7 @@ The source identity is intact, the three release-version identifiers agree, and 
 | Item | Observed value | Result |
 |---|---|---|
 | HEAD | `69e2d10eaec894ebb5ee8367c692ee3adb2b10e0` (`docs: record Beast Tide Rising Journey chapter`) | Pinned |
-| Candidate working tree | Modified files and a staged `.gitattributes` addition are present; no commit or push was made | Dirty, disclosed |
+| Candidate Git delivery | Verification/code and Gate 1 notes committed as `6f9c301409d5a290c3915a6ae02b6f1744947585` and pushed to `origin/multihog-jianghu` | Pushed; not a release |
 | `package.json` / `manifest.json` / `src/version.js` | `0.60.13-alpha.1` in all three | Match |
 | Source JSON SHA-256 | `c5990bafbc0f76fedc5594219d5c7dbe612f011f4d07cecb6d9e16b45b6e0072` | Matches canonical value |
 | Raw source bytes vs HEAD blob | Byte-identical; Git blob `97d36f4f11eb34cebb78701375b056b9fe7cc276` | Preserved |
@@ -53,7 +53,7 @@ These figures distinguish catalog coverage, bounded executable components, and u
 | Release artifact construction | `python3 scripts/package_release.py C:\Users\PC_4\AppData\Local\Temp\opencode\jianghu-gate1-final-20261208` | **PASS — 3 ZIPs built and read-back/CRC/content-verified**; checksums below |
 | Native installation of the built extension | The candidate ZIP was not installed. A TauriTavern app is present, but no disposable test profile was used; SillyTavern was not found in inspected locations. | **NOT RUN** |
 
-The final local build output is `C:\Users\PC_4\AppData\Local\Temp\opencode\jianghu-gate1-final-20261208`. The privacy-filtered extension artifact is `JIANGHU_ENGINE_MAIN_EXTENSION_0.60.13-alpha.1.zip` (187 entries, 1,931,569 bytes; SHA-256 `bc0f73c099a246e7e6282131cd7b2ff2d79d1004ce154bd6c98af2fd3731fde7`). The public-lorebook archive has 2 entries, 593,731 bytes, SHA-256 `a26d9c441b452a2b93a4ca1bcee8ca7256555a4768bc33b644139b52a09109d5`. The owner-source archive and its checksum are recorded in the external release manifest in that output directory; its checksum is not repeated here because this report is included in that archive. The packager read back all three ZIPs and verified CRCs, entry sets, and contents. Nothing was installed, published, or distributed; the build is from the dirty candidate worktree.
+The final local build output is `C:\Users\PC_4\AppData\Local\Temp\opencode\jianghu-gate1-final-20261208`. The privacy-filtered extension artifact is `JIANGHU_ENGINE_MAIN_EXTENSION_0.60.13-alpha.1.zip` (187 entries, 1,931,569 bytes; SHA-256 `bc0f73c099a246e7e6282131cd7b2ff2d79d1004ce154bd6c98af2fd3731fde7`). The public-lorebook archive has 2 entries, 593,731 bytes, SHA-256 `a26d9c441b452a2b93a4ca1bcee8ca7256555a4768bc33b644139b52a09109d5`. The owner-source archive and its checksum are recorded in the external release manifest in that output directory; its checksum is not repeated here because this report is included in that archive. The packager read back all three ZIPs and verified CRCs, entry sets, and contents. The source and evidence changes were pushed to GitHub, but nothing was installed, published, or distributed as a release.
 
 The focused UI and full configured browser chain initially encountered Linux-default browser paths. The shared resolver now applies explicit `JH_CHROMIUM`, usable Playwright-managed Chromium, then platform-aware installed-browser discovery; an invalid explicit override fails closed. The full chain completed successfully with Windows Chrome. Its 21 task groups are browser/mock-host evidence, not native-host acceptance.
 

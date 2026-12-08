@@ -3,7 +3,10 @@
 **Current disposition:** Gate 1 — Verified Foundation is **NOT PASS**. Gate 2 is held.
 
 **Baseline:** `69e2d10eaec894ebb5ee8367c692ee3adb2b10e0`, branch `multihog-jianghu`.
-**Candidate:** local worktree has uncommitted changes; candidate ZIPs were built locally, but no commit/push/distribution/publication was made.
+
+**Git delivery:** verification/code and Gate 1 notes are committed as [`6f9c301`](https://github.com/PaKu211/Jianghu-wuxia-xianxia_ekstension/commit/6f9c301409d5a290c3915a6ae02b6f1744947585) and pushed to `origin/multihog-jianghu`. This is a source/evidence push, not a release.
+
+**Artifacts:** candidate ZIPs are local only; none was installed, published, or distributed.
 
 ## Completed local verification
 

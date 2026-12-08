@@ -1,12 +1,12 @@
 # Gate 1 worktree change summary — 2026-12-08
 
-This summary covers the scoped verification fixes and Gate 1 documentation in the current worktree. It is not a release note. No commit, push, package publication, or source-world edit was made.
+This summary covers the scoped verification fixes and Gate 1 documentation committed as `6f9c301409d5a290c3915a6ae02b6f1744947585` and pushed to `origin/multihog-jianghu`. It is not a release note: no package was installed, published, or distributed, and the canonical source-world bytes were not edited.
 
 ## Verification/code changes
 
 | Path | Change |
 |---|---|
-| `.gitattributes` | Add a scoped LF rule for the generated `src/world/world-expedition-network.js`, allowing compiler byte checks without broad repository normalization. The entry is present in the index and working tree. |
+| `.gitattributes` | Add a scoped LF rule for the generated `src/world/world-expedition-network.js`, allowing compiler byte checks without broad repository normalization. The rule is part of the pushed commit. |
 | `scripts/browser_executable.py` | Add a shared Chromium resolver: explicit `JH_CHROMIUM`, usable Playwright-managed browser, then platform-aware installed browser discovery; invalid explicit configuration fails closed. It also centralizes the evidence-output path. |
 | `scripts/` and `tests/` Python browser runners | Migrate all 113 Playwright Chromium launch sites to the shared resolver and redirect 18 hard-coded `/mnt/data` screenshot paths to configurable evidence storage. |
 | `tests/browser_executable.py`, `tests/test_browser_executable.py`, and `package.json` | Add the test import shim and 10 resolver regression tests; include them in `npm run verify`. |
@@ -18,7 +18,7 @@ This summary covers the scoped verification fixes and Gate 1 documentation in th
 | `scripts/build_inline_host_fixture.cjs` | Resolve TypeScript from the repository-local dependency rather than invoking `npm root -g`, making the fixture independent of a global TypeScript install. |
 | `tests/browser-fixture.test.js` | Add a regression test for building the offline browser fixture with the pinned package dependency. |
 | `scripts/audit_implementation_coverage.mjs` | Align the Creator-vocabulary audit with the reviewed allowlist while explicitly rejecting `CREATOR_CONFIG`. |
-| `worldpack/New World.json` | Git reports a worktree status, but the raw file is byte-identical to HEAD and its canonical SHA-256 is unchanged; no content edit is included. |
+| `worldpack/New World.json` | Raw file is byte-identical to the baseline HEAD and its canonical SHA-256 is unchanged; no content edit is included. |
 
 ## Documentation changes
 
@@ -34,5 +34,5 @@ See the [Gate 1 report](GATE1_VERIFIED_FOUNDATION_2026-12-08.md) and [matrix](GA
 ## Review cautions
 
 - Keep the canonical source JSON raw bytes and source hash unchanged.
-- `.gitattributes` is staged as an addition; other paths are uncommitted. Do not blanket-stage or discard changes.
-- Browser screenshots and verification logs are in the approved local temp evidence directory, not the repository. The full configured browser-chain pass is mock-host evidence only; keep it separate from native host/provider acceptance.
+- The scoped candidate set is committed and pushed; preserve unrelated future work and continue staging explicit paths only.
+- Browser screenshots and verification logs are in the approved local temp evidence directory, not the repository. The full configured browser-chain pass is mock-host evidence only; keep it separate from native host/provider acceptance. The GitHub push does not change the Gate 1 verdict or publish a release.
