@@ -1,6 +1,6 @@
 # Sealed Heaven Quest Catalog Audit
 
-**Audited:** 2026-12-04
+**Audited:** 2026-12-08
 
 **Source:** `worldpack/New World.json`, parsed as JSON data only. No supplied JavaScript or inline trigger script was evaluated.
 
@@ -8,7 +8,7 @@
 
 - 188 source quests and 391 source objectives inventoried. Objective-count distribution: 4 with 1 objective(s); 170 with 2 objective(s); 9 with 3 objective(s); 5 with 4 objective(s).
 - Completion-condition types: 140 story; 48 narrative-event-completed. Quest visibility: 188 hidden. Objective visibility: 190 active; 201 hidden.
-- Exact quest-title references across current catalogs/indexes: 81 of 188; 107 titles have no exact title reference. Category counts overlap: J=14, T=12, R=12, C=6, M=8, N=62, L=11.
+- Exact quest-title references across current catalogs/indexes: 81 of 188; 107 titles have no exact title reference. Category counts overlap: J=15, T=12, R=12, C=6, M=8, N=62, L=11.
 - **A title/index match is not evidence.** Trigger rules are opt-in preparation; resolution IDs provide ordered slots whose default is player attestation; condition indexes expose only condition *types*; life-quest indexes are leads. Only dedicated reducers/events that validate real commands and state receipts count as mechanical evidence.
 
 ### Evidence tags
@@ -31,7 +31,7 @@ The objective-ID column lists every source objective in source order. The dispos
 | First Deployment | Sergeant Jin Soo-Yeon | Iron Gate Fortress | narrative-event-completed | finish_the_drill, hold_or_break | J,M,N,L | Verified local event preserves both source objective IDs: Jin’s two named formation drills; coordinated multi-species threat and demonic-corruption evidence; formation break; explicit orders/independent choice; deterministic casualties, survival, Jin judgment, and insignia/go-own-way path. Local policy uses a four-person squad and three nonpersistent threat fronts; beasts are not targetable NPC actors, and no physical insignia, faction membership, or reward is granted. This is bounded local coverage, not full source-event parity. |
 | The Failing Seal | Seal Keeper Park Won | Jade Throne City | story | gather_what_park_won_needs, decide_the_seals_fate | — | No exact quest-title reference in the reviewed quest runtime/index catalogs. |
 | The First Lesson | story | White Jade Academy | narrative-event-completed | learn_qi_circulation, spar_and_finish | J,N | Existing first-lesson tutorial; do not duplicate. |
-| Beast Tide Rising | Myeongryang Beast Hall | Spirit Beast Forest | narrative-event-completed | witness_the_wrongness | T,R,C | Canonical event nq_bt_rising; mapped objective IDs witness_the_wrongness; behavior is owned by its event-specific reducer, with no automatic authored rewards. Optional trigger offer and contact/survey preparation only; not source objective completion. Ordered resolution slot exists; generic objective receipt is player-attested, not mechanical proof. |
+| Beast Tide Rising | Myeongryang Beast Hall | Spirit Beast Forest | narrative-event-completed | witness_the_wrongness | J,T,R,C | Verified bounded chapter preserves objective witness_the_wrongness through the existing local outpost-relief receipt only; acceptance rejects a pre-existing event/story record, and generic attestation cannot satisfy it. The migration cause and wider tide remain unresolved; this is not full source-quest parity. Canonical event nq_bt_rising; mapped objective IDs witness_the_wrongness; behavior is owned by its event-specific reducer, with no automatic authored rewards. |
 | The Divine Auction | Ghost Market rumor network | Ghost City of Forgotten Names | narrative-event-completed | verify_the_fragment, settle_the_fragment | — | No exact quest-title reference in the reviewed quest runtime/index catalogs. |
 | Spirit Grain Blight | Farmer Soo-Jin | Everspring Gardens | story | examine_the_blight, save_the_basin | T,R,M | Optional trigger offer and contact/survey preparation only; not source objective completion. Ordered resolution slot exists; generic objective receipt is player-attested, not mechanical proof. Local inspection and bounded crop trial only; basin-wide crisis remains unresolved. |
 | The River's Warning | Ferry Captain Yoon | Amber Brew Village | story | search_the_channel, decide_what_to_do | N,L | Starter condition-type index only; no quest objective evidence. Life-quest NPC/location lead only; no quest objective evidence. |
@@ -224,4 +224,6 @@ The objective-ID column lists every source objective in source order. The dispos
 
 Other excluded examples: **Imperial Road Crisis** has General Kwon Taehyung indexed at Iron Gate Fortress, not Boundary Waystation, and no corridor/sabotage/civilian state; **Beast Bond - The First Meeting** overlaps the existing canonical beast-bond trial but its source requires Khen's Sanctuary meadow/trust/trial sequence, so do not create a parallel bond/reward flow; **The River's Warning** has no river-channel anomaly evidence. Already-supported dedicated event/quest routes remain valid existing coverage, not new slices.
 
-**Next bounded work:** integrate the existing `Poison Antidote Emergency` gather/brew/treatment receipts into an opt-in chapter only if each authored objective can be tied to its committed reducer evidence. Keep the supervised local-pilot boundary; do not imply a global poison condition or cure. If any objective lacks mechanical support, implement the missing domain behavior first rather than adding a title-only quest or promoting attestations to proof.
+**Beast Tide Rising** is now covered by one opt-in chapter that preserves `witness_the_wrongness` and consumes only the existing `nq_bt_rising` local-relief receipt. Prior story/event records cannot receive retroactive credit, and player attestation is not accepted as evidence. The chapter does not identify the migration cause or resolve the wider tide; this is bounded local coverage, not full source-quest parity.
+
+**Next bounded work:** screen titles for objectives with direct committed reducer receipts and reject title-only mappings or attestation substitutes. No additional quest is claimed by this audit until its objective IDs, acceptance timing, receipt validation, and unresolved mechanics are individually reviewed.
