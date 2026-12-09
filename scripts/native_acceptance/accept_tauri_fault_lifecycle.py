@@ -6,11 +6,11 @@ original permission mode is restored in a finally block. No host API is mocked.
 The idle, real local model server detects any accidental inference workload.
 """
 import argparse,hashlib,json,os,pathlib,stat,subprocess,time,traceback,urllib.request
-from native_tauri_runtime import NativeTauri,BASE,HOST
+from native_tauri_runtime import NativeTauri,PROFILE_ROOT,TARGET,MODEL_ROOT,HOST_VERSION,HOST_COMMIT,HOST_BINARY_SHA256,RUNTIME_DESCRIPTION
 
 p=argparse.ArgumentParser();p.add_argument('--output',type=pathlib.Path,required=True);p.add_argument('--package',type=pathlib.Path,required=True);a=p.parse_args()
-OUT=a.output.resolve();OUT.mkdir(parents=True,exist_ok=True);DATA=HOST/'squashfs-root/usr/bin/data/default-user';TARGET=DATA/'extensions/jianghu-engine'
-R={'schema':'jianghu-native-fault-lifecycle-v1','hostVersion':'2.4.0','hostCommit':subprocess.check_output(['git','rev-parse','HEAD'],cwd=HOST/'TauriTavern',text=True).strip(),'extensionVersion':json.loads((TARGET/'manifest.json').read_text())['version'],'packageSha256':hashlib.sha256(a.package.read_bytes()).hexdigest(),'hostMocked':False,'runtime':'Official Linux AppImage; WebKitGTK; Rust filesystem store','fileHashes':{str(f.relative_to(TARGET)):hashlib.sha256(f.read_bytes()).hexdigest() for f in sorted(TARGET.rglob('*')) if f.is_file()},'gates':[]}
+OUT=a.output.resolve();OUT.mkdir(parents=True,exist_ok=True)
+R={'schema':'jianghu-native-fault-lifecycle-v1','hostVersion':HOST_VERSION,'hostCommit':HOST_COMMIT,'hostExecutableSha256':HOST_BINARY_SHA256,'extensionVersion':json.loads((TARGET/'manifest.json').read_text())['version'],'packageSha256':hashlib.sha256(a.package.read_bytes()).hexdigest(),'hostMocked':False,'runtime':RUNTIME_DESCRIPTION,'fileHashes':{str(f.relative_to(TARGET)):hashlib.sha256(f.read_bytes()).hexdigest() for f in sorted(TARGET.rglob('*')) if f.is_file()},'gates':[]}
 def save(): (OUT/'results.json').write_text(json.dumps(R,ensure_ascii=False,indent=2))
 def gate(name,**data):
  g={'name':name,'pass':True,**data};R['gates'].append(g);save();print(json.dumps(g,ensure_ascii=False),flush=True)
@@ -33,7 +33,7 @@ def rev(i,n):i.wait('document.querySelector("#jianghu-state").textContent.includ
 def verify(i):
  i.eval('document.querySelector("#jh-config-panel").open=true');i.click('#jh-verify');i.wait('document.querySelector("#jianghu-status").textContent.includes("Replay verified")',90)
 
-save();log=(OUT/'idle-local-model.log').open('w');server=subprocess.Popen([str(HOST/'local_model/llama/llama-b12760/llama-server'),'-m',str(HOST/'local_model/qwen2.5-1.5b-instruct-q5_k_m.gguf'),'--host','127.0.0.1','--port','8128','-c','8192','-t','4','-np','1','--reasoning','off','-n','256','--alias','jianghu-local-test'],stdout=log,stderr=subprocess.STDOUT)
+save();log=(OUT/'idle-local-model.log').open('w');server=subprocess.Popen([str(MODEL_ROOT/'llama/llama-b12760/llama-server'),'-m',str(MODEL_ROOT/'qwen2.5-1.5b-instruct-q5_k_m.gguf'),'--host','127.0.0.1','--port','8128','-c','8192','-t','4','-np','1','--reasoning','off','-n','256','--alias','jianghu-local-test'],stdout=log,stderr=subprocess.STDOUT)
 try:
  for _ in range(120):
   if server.poll() is not None:raise RuntimeError('Idle local model server stopped')
@@ -51,9 +51,9 @@ try:
    identity=i.async_eval('(async()=>{const h=__TAURITAVERN__.api.chat.current.handle();return {id:await h.stableId(),ref:__TAURITAVERN__.api.chat.current.ref(),keys:await h.store.listKeys({namespace:"jianghu.engine.v1"})};})()')
    # Search only the disposable host's synthetic character directory; stable ID
    # and actual physical key are observed from the real public native ABI.
-   matches=list((DATA/'chats/Jianghu Acceptance Host/.tauritavern').glob(identity['id']+'/jianghu.engine.v1'))
+   matches=list((PROFILE_ROOT/'chats/Jianghu Acceptance Host/.tauritavern').glob(identity['id']+'/jianghu.engine.v1'))
    assert len(matches)==1,matches
-   namespace=matches[0].resolve();assert namespace.is_relative_to((DATA/'chats/Jianghu Acceptance Host/.tauritavern').resolve())
+   namespace=matches[0].resolve();assert namespace.is_relative_to((PROFILE_ROOT/'chats/Jianghu Acceptance Host/.tauritavern').resolve())
    head_keys=[x for x in identity['keys'] if x.startswith('jh1.h.')];assert len(head_keys)==1
    head=namespace/(head_keys[0]+'.json');original_head=head.read_bytes();original_names=sorted(x.name for x in namespace.iterdir());original_mode=stat.S_IMODE(namespace.stat().st_mode)
    assert os.geteuid()!=0,'Permission-denial test requires an unprivileged user'

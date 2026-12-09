@@ -4,16 +4,15 @@
 Automation uses WebKit's own remote inspector, real host navigation, extension
 DOM controls, and explicit repository API drivers for the long campaign gate.
 """
-import argparse,hashlib,json,pathlib,shutil,time,traceback,uuid,subprocess
-from native_tauri_runtime import NativeTauri,BASE,HOST
+import argparse,hashlib,json,pathlib,shutil,time,traceback,uuid
+from native_tauri_runtime import NativeTauri,HOST,PROFILE_ROOT,TARGET,HOST_VERSION,HOST_COMMIT,HOST_BINARY_SHA256,RUNTIME_DESCRIPTION
 
 p=argparse.ArgumentParser();p.add_argument('--extension',type=pathlib.Path,required=True);p.add_argument('--output',type=pathlib.Path,required=True);p.add_argument('--package',type=pathlib.Path);a=p.parse_args()
 OUT=a.output.resolve();OUT.mkdir(parents=True,exist_ok=True);EXT=a.extension.resolve()
-DATA=HOST/'squashfs-root/usr/bin/data/default-user';TARGET=DATA/'extensions/jianghu-engine'
 if TARGET.exists():shutil.rmtree(TARGET)
 shutil.copytree(EXT,TARGET)
 manifest=json.loads((TARGET/'manifest.json').read_text())
-R={'schema':'jianghu-real-tauritavern-acceptance-v1','hostVersion':'2.4.0','hostCommit':subprocess.check_output(['git','rev-parse','HEAD'],cwd=HOST/'TauriTavern',text=True).strip(),'extensionVersion':manifest['version'],'runId':uuid.uuid4().hex[:8],'hostMocked':False,'packageSha256':hashlib.sha256(a.package.read_bytes()).hexdigest() if a.package else None,'runtime':'official Linux AppImage; real WebKitGTK and native Rust filesystem store','fileHashes':{str(f.relative_to(TARGET)):hashlib.sha256(f.read_bytes()).hexdigest() for f in sorted(TARGET.rglob('*')) if f.is_file()},'gates':[]}
+R={'schema':'jianghu-real-tauritavern-acceptance-v1','hostVersion':HOST_VERSION,'hostCommit':HOST_COMMIT,'hostExecutableSha256':HOST_BINARY_SHA256,'extensionVersion':manifest['version'],'runId':uuid.uuid4().hex[:8],'hostMocked':False,'packageSha256':hashlib.sha256(a.package.read_bytes()).hexdigest() if a.package else None,'runtime':RUNTIME_DESCRIPTION,'fileHashes':{str(f.relative_to(TARGET)):hashlib.sha256(f.read_bytes()).hexdigest() for f in sorted(TARGET.rglob('*')) if f.is_file()},'gates':[]}
 def save(): (OUT/'results.json').write_text(json.dumps(R,ensure_ascii=False,indent=2))
 def gate(name,**evidence):
  v={'name':name,'pass':True,**evidence};R['gates'].append(v);save();print(json.dumps(v,ensure_ascii=False),flush=True)

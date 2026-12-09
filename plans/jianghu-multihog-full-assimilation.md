@@ -177,9 +177,18 @@ Planning research only. No source code copied, no repo history changed, no depen
 
 ## Current Status Addendum
 
-**Updated:** 2026-12-08
+**Updated:** 2026-12-09
 
 This addendum supersedes only the workspace and execution-state snapshot above. Preserve the original roadmap phases, assumptions, and release gates as historical planning context.
+
+### Gate 1 native acceptance update — 2026-12-09
+
+- Gate 1 remains **NOT PASS** and Gate 2 remains held. The exact release candidate passed Windows-native TauriTavern 2.4.0 acceptance in a copied portable workspace: **17/17** main gates, a separately run **2/2** group-chat supplement, and a provider-free **2/2** extension disable/re-enable subset. The latter verified UI/prompt cleanup without state mutation and one post-enable WAIT with replay verification; it did not request inference. The isolated profile bootstrap and source-install integrity checks passed; no installed-app profile was used or modified. Host SHA-256: `f346613b74d4f5f422a5f440dbc7f268bf5ded8f96049be5f2fab45febf7bfe9`; candidate ZIP SHA-256: `bc0f73c099a246e7e6282131cd7b2ff2d79d1004ce154bd6c98af2fd3731fde7`.
+- During repeated process restarts the host offered Safe Mode; the harness selected **Start normally** and recorded the response. The isolated runtime now closes the main window, then posts `WM_QUIT` to the tray-resident UI thread and refuses restart if forced termination would be needed. Native process-restart and persisted-replay gates passed.
+- A redundant full-run retry with `--group-supplement` stopped after six gates because its native Windows Save dialog did not create the expected export file. The group supplement was then run directly in the complete passing main-run workspace and passed; the dialog retry is recorded as automation flakiness, not hidden.
+- Separate SillyTavern acceptance remains **NOT RUN** (SillyTavern was not found in inspected locations). Real-provider acceptance and the fault-lifecycle supplement remain **BLOCKED / NOT RUN** (no provider/model or `llama-server` assets were supplied). The N8 Tauri disable/re-enable subset passed, but host/provider switching was not tested. These gaps keep Gate 1 NOT PASS and Gate 2 held; mock-browser or TauriTavern evidence does not substitute for SillyTavern or real-provider acceptance.
+- Exact commands, workspace paths, gate names, updated scoped acceptance matrix, retry limitation, and focused harness tests are in [`docs/GATE1_NATIVE_ACCEPTANCE_2026-12-09.md`](../docs/GATE1_NATIVE_ACCEPTANCE_2026-12-09.md). The 2026-12-08 Gate 1 report and matrix below retain their original dated local/mock evidence.
+- Provider-free lifecycle script/result: `scripts/native_acceptance/accept_tauri_windows_extension_toggle.py` and `C:\Users\PC_4\AppData\Local\Temp\opencode\jianghu-tauri-windows-acceptance-34634a22ca61\evidence\provider-free-extension-toggle-script\results.json`. This validates only real-host disable/re-enable and single manual dispatch in TauriTavern; it is not the model-guarded fault-lifecycle test, does not verify provider switching, and was not run on SillyTavern.
 
 ### Gate 1 verification addendum — 2026-12-08
 
