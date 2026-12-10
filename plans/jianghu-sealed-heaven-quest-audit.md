@@ -8,7 +8,7 @@
 
 - 188 source quests and 391 source objectives inventoried. Objective-count distribution: 4 with 1 objective(s); 170 with 2 objective(s); 9 with 3 objective(s); 5 with 4 objective(s).
 - Completion-condition types: 140 story; 48 narrative-event-completed. Quest visibility: 188 hidden. Objective visibility: 190 active; 201 hidden.
-- Exact quest-title references across current catalogs/indexes: 81 of 188; 107 titles have no exact title reference. Category counts overlap: J=19, T=12, R=12, C=6, M=8, N=62, L=11.
+- Exact quest-title references across current catalogs/indexes: 81 of 188; 107 titles have no exact title reference. Category counts overlap: J=20, T=12, R=12, C=6, M=8, N=62, L=11.
 - **A title/index match is not evidence.** Trigger rules are opt-in preparation; resolution IDs provide ordered slots whose default is player attestation; condition indexes expose only condition *types*; life-quest indexes are leads. Only dedicated reducers/events that validate real commands and state receipts count as mechanical evidence.
 
 ### Evidence tags
@@ -87,7 +87,7 @@ The objective-ID column lists every source objective in source order. The dispos
 | Nano Machine System Conflict | Nano Blade Cheon | Heavenly Tournament Grounds | story | learn_each_aim, pick_the_outcome | — | No exact quest-title reference in the reviewed quest runtime/index catalogs. |
 | Spirit Beast Awakening Trial | Myeongryang Beast Hall | Spirit Beast Forest | narrative-event-completed | await_the_awakening, hear_the_beast | — | No exact quest-title reference in the reviewed quest runtime/index catalogs. |
 | The Master Alchemist's Trial | Celestial Pill Tower | Celestial Pill Tower | story | source_and_prepare, refine_the_pill | J,N | Journey ledger records preparation evidence only; authored story remains unresolved. |
-| Beast Tide - The Alpha's Plea | Myeongryang Beast Hall | Spirit Beast Forest | narrative-event-completed | hear_the_alpha, choose_a_plan | C | Canonical event nq_bt_alpha; mapped objective IDs hear_the_alpha, choose_a_plan; behavior is owned by its event-specific reducer, with no automatic authored rewards. |
+| Beast Tide - The Alpha's Plea | Myeongryang Beast Hall | Spirit Beast Forest | narrative-event-completed | hear_the_alpha, choose_a_plan | J,C | Verified bounded Journey chapter preserves both source objective IDs through the existing Alpha reducer: hear_the_alpha records the committed alpha communication, and choose_a_plan records the completed nq_bt_alpha receipt after both communications and the explicit heal-or-destroy choice. Prior encounters, dismissals, and story-only attestations cannot be credited retroactively; no alliance, authored reward, or Cleansing completion is implied. This is not full source-event parity. Canonical event nq_bt_alpha; mapped objective IDs hear_the_alpha, choose_a_plan; behavior is owned by its event-specific reducer, with no automatic authored rewards. |
 | Breakthrough - Core Formation | Internal cultivation | Mount Zhongyue | story | prepare_for_compression, form_the_core | — | No exact quest-title reference in the reviewed quest runtime/index catalogs. |
 | Crafting - The Master's Forge | Forge Master Yun | Eternal Forge Mountain | story | forge_the_blade, quench_and_inscribe | — | No exact quest-title reference in the reviewed quest runtime/index catalogs. |
 | Manor Inheritance Competition | Jin-Wei Household | Jade Ancestor Manor | story | enter_the_contest, outlast_the_rivals | N | Starter condition-type index only; no quest objective evidence. |

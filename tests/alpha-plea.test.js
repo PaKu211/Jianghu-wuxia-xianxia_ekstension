@@ -109,3 +109,40 @@ test('ALPHA-16 verified plan only opens later eligible trigger, paused/quiet/Cre
 test('ALPHA-17 refuse before truce, story-only confirmation cannot create encounter evidence',async()=>{const f=await base();await f.go('ALPHA_ENABLE');await f.go('ALPHA_ACCEPT');await f.go('ALPHA_ATTEST');await move(f,OUTPOST);await deny(f.s,'ALPHA_START',{},'ALPHA_START_UNAVAILABLE');await f.go('ALPHA_RETRACT');await f.go('ALPHA_START');await f.go('ALPHA_REFUSE');assert.equal(av(f).reason,'player-refused');knownAlpha(f,0);noCleansing(f);await verify(f);});
 import {npcCombatCandidates} from '../src/world/npc-combat.js';
 test('ALPHA-18 actual committed combat breaks truce without a negotiation reward or unlock',async()=>{const f=await base();for(const k of ['COMBAT_POWER_ENABLE','NPC_COMBAT_ENABLE'])await f.go(k);await truce(await startAlpha(f));await f.go('ALPHA_HEAR');await present(f);const candidate=npcCombatCandidates(f.s).find(n=>C.contacts.includes(n.name));assert.ok(candidate);const assets=inv(f);await f.go('NPC_COMBAT_BEGIN',{npcId:candidate.id,stakes:'duel'});assert.equal(av(f).reason,'hostility');assert.equal(av(f).truceActive,false);assert.ok(f.s.npcCombat.active);await f.go('NPC_COMBAT_RETREAT');await wait(f,1);noCleansing(f);assert.deepEqual(inv(f),assets);await verify(f);});
+import {JOURNEY_QUESTS,journeyQuestView} from '../src/world/journey-quests.js';
+const alphaJourney=f=>journeyQuestView(f.s).find(row=>row.id==='beast-tide-alpha-plea');
+test('JQ-25 the Alpha’s Plea Journey preserves the source communication and plan objectives',async()=>{
+ const source=JSON.parse(readFileSync(new URL('../worldpack/New World.json',import.meta.url),'utf8')).quests["Beast Tide - The Alpha's Plea"];
+ const def=JOURNEY_QUESTS['beast-tide-alpha-plea'];
+ assert.ok(def);
+ assert.deepEqual(def.objectives.map(objective=>objective.id),Object.keys(source.objectives));
+ for(const plan of ['heal','destroy']){
+  const f=await base();await f.go('JOURNEY_QUESTS_ENABLE');await f.go('JOURNEY_QUEST_ACCEPT',{questId:def.id});
+  await truce(await startAlpha(f));await f.go('ALPHA_HEAR');
+  assert.equal(alphaJourney(f).phase,'ACTIVE');assert.deepEqual(alphaJourney(f).objectives.map(row=>row.completed),[1,0]);
+  await present(f);await f.go('ALPHA_HEAR_HALL',{npc:localScheduledNPCs(f.s,{limit:32}).find(n=>C.contacts.includes(n.name)).name});
+  await f.go('ALPHA_PLAN',{plan});
+  assert.equal(alphaJourney(f).phase,'READY_TO_FILE');
+  const evidence=f.s.journeyQuests.records[def.id].evidence,receipt=ar(f).receipt;
+  assert.deepEqual(evidence.map(row=>row.kind),['ALPHA_HEAR','ALPHA_PLAN']);
+  assert.equal(evidence[0].revision,receipt.communicationRevisions[0]);assert.equal(evidence[1].revision,receipt.revision);
+  assert.equal(receipt.plan,plan);
+  if(plan==='heal')for(const edit of [state=>state.journeyQuests.records[def.id].evidence[0].revision++,
+   state=>state.alphaPlea.encounter.receipt.objectives.reverse()]){const forged=clone(f.s);edit(forged);assert.throws(()=>assertState(forged));}
+  const before=inv(f);await f.go('JOURNEY_QUEST_CLAIM',{questId:def.id});assert.deepEqual(inv(f),before);
+  assert.equal(alphaJourney(f).phase,'FILED');await verify(f);
+ }
+});
+test('JQ-26 completed, dismissed, or story-only Alpha outcomes cannot be credited retroactively',async()=>{
+ const completed=await chooseReady(await base());await complete(completed);await completed.go('JOURNEY_QUESTS_ENABLE');
+ await deny(completed.s,'JOURNEY_QUEST_ACCEPT',{questId:'beast-tide-alpha-plea'},'JOURNEY_QUEST_ALREADY_PASSED');
+ const dismissed=await base();await dismissed.go('ALPHA_ENABLE');await dismissed.go('ALPHA_DISMISS');
+ await dismissed.go('JOURNEY_QUESTS_ENABLE');await deny(dismissed.s,'JOURNEY_QUEST_ACCEPT',{questId:'beast-tide-alpha-plea'},'JOURNEY_QUEST_ALREADY_PASSED');
+ const story=await base();await story.go('ALPHA_ENABLE');await story.go('ALPHA_DISMISS');await story.go('ALPHA_ATTEST');
+ await story.go('JOURNEY_QUESTS_ENABLE');await deny(story.s,'JOURNEY_QUEST_ACCEPT',{questId:'beast-tide-alpha-plea'},'JOURNEY_QUEST_ALREADY_PASSED');
+});
+test('JQ-27 active Alpha Journey cannot be replaced by story-only attestation',async()=>{
+ const f=await base();await f.go('JOURNEY_QUESTS_ENABLE');await f.go('JOURNEY_QUEST_ACCEPT',{questId:'beast-tide-alpha-plea'});
+ await f.go('ALPHA_ENABLE');await f.go('ALPHA_ACCEPT');
+ await deny(f.s,'ALPHA_ATTEST',{},'JOURNEY_QUEST_STATE_INVALID');
+});
