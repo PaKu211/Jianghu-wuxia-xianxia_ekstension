@@ -16,7 +16,7 @@ import {CIVILIANS,INITIAL_INTEGRITY,WAVE_COUNT} from './first-wave.js';
 export const JOURNEY_QUEST_KINDS=Object.freeze(['JOURNEY_QUESTS_ENABLE','JOURNEY_QUEST_ACCEPT','JOURNEY_QUEST_CLAIM']);
 export const JOURNEY_QUEST_FORMAT='jianghu-journey-quests-v1';
 export const JOURNEY_QUEST_POLICY='committed-evidence-chapters-v1';
-/** @typedef {{id:string,label:string,type:'contact'|'survey'|'training'|'gather'|'craft'|'lesson'|'foundation'|'seclusion-entry'|'seclusion'|'deployment-drill'|'deployment-event'|'fading-soil-study'|'fading-soil-response'|'blight-inspection'|'blight-trial-verification'|'mineral-hearing'|'mineral-decision'|'antidote-gathering'|'antidote-treatment'|'frontier-defense'|'frontier-seal-decision'|'beast-tide-opening'|'first-wave-hold'|'first-wave-proof'|'vein-reach'|'vein-resolution',target:number,name?:string,location?:string,area?:string,locationId?:string,minimumDepth?:number}} JourneyObjective */
+/** @typedef {{id:string,label:string,type:'contact'|'survey'|'training'|'gather'|'craft'|'lesson'|'foundation'|'seclusion-entry'|'seclusion'|'deployment-drill'|'deployment-event'|'fading-soil-study'|'fading-soil-response'|'blight-inspection'|'blight-trial-verification'|'mineral-hearing'|'mineral-decision'|'antidote-gathering'|'antidote-treatment'|'frontier-defense'|'frontier-seal-decision'|'beast-tide-opening'|'first-wave-hold'|'first-wave-proof'|'vein-reach'|'vein-resolution'|'corrupted-den-report',target:number,name?:string,location?:string,area?:string,locationId?:string,minimumDepth?:number}} JourneyObjective */
 /** @typedef {{id:string,label:string,sourceQuest:string,scope:'verified-chapter'|'preparation',location:string,story?:string,objectives:readonly JourneyObjective[]}} JourneyDefinition */
 /** @param {JourneyDefinition} definition */
 function definition(definition){return Object.freeze({...definition,objectives:Object.freeze(definition.objectives.map(row=>Object.freeze({...row})))});}
@@ -77,11 +77,13 @@ export const JOURNEY_QUESTS=Object.freeze(Object.fromEntries([
    {id:'carry_out_proof',label:'Report the committed witness that the beasts fled in panic and the wounded fled past defenders.',type:'first-wave-proof',target:1}]}),
   definition({id:'beast-tide-cleansing',label:'Beast Tide - The Cleansing: reach and resolve the local vein',sourceQuest:'Beast Tide - The Cleansing',scope:'verified-chapter',location:'Spirit Beast Forest',objectives:[
    {id:'reach_the_vein',label:'Reach the mapped corrupted spirit vein and commit the local examination.',type:'vein-reach',target:1},
-   {id:'cleanse_or_collapse',label:'Resolve the local vein through the accepted healing or collapse plan.',type:'vein-resolution',target:1}]})
+   {id:'cleanse_or_collapse',label:'Resolve the local vein through the accepted healing or collapse plan.',type:'vein-resolution',target:1}]}),
+  definition({id:'beast-tide-corrupted-den',label:'Beast Tide - The Corrupted Den: investigate and report',sourceQuest:'Beast Tide - The Corrupted Den',scope:'verified-chapter',location:'Spirit Beast Forest',objectives:[
+   {id:'follow_the_refugees',label:'Observe all three local clues and report from the mapped exit route.',type:'corrupted-den-report',target:1}]})
  ].map(row=>[row.id,row])));
 // These source quests are not part of the generated starter-quest projection;
 // their identities are checked against supplied JSON data, never authored scripts.
-const NON_STARTER_QUESTS=new Set(['secluded-path','fading-soil','spirit-grain-blight','spirit-vein-divine-stone','poison-antidote-emergency','frontier-siege','beast-tide-rising','beast-tide-first-wave','beast-tide-cleansing']);
+const NON_STARTER_QUESTS=new Set(['secluded-path','fading-soil','spirit-grain-blight','spirit-vein-divine-stone','poison-antidote-emergency','frontier-siege','beast-tide-rising','beast-tide-first-wave','beast-tide-cleansing','beast-tide-corrupted-den']);
 for(const row of Object.values(JOURNEY_QUESTS))if(!NON_STARTER_QUESTS.has(row.id)&&!Object.hasOwn(PUBLIC_START_QUESTS,row.sourceQuest))throw Error('JOURNEY_QUEST_MAPPING_DRIFT');
 function firstWaveDefinition(){
  const event=CANONICAL_PROGRESSION_CATALOG.events.find(event=>event.questId==='Beast Tide - The First Wave');
@@ -95,6 +97,12 @@ function cleansingDefinition(){
  return event;
 }
 const CLEANSING=cleansingDefinition();
+function corruptedDenDefinition(){
+ const event=CANONICAL_PROGRESSION_CATALOG.events.find(event=>event.questId==='Beast Tide - The Corrupted Den');
+ if(!event)throw Error('JOURNEY_QUEST_MAPPING_DRIFT');
+ return event;
+}
+const CORRUPTED_DEN=corruptedDenDefinition();
 /** @param {{rounds:{integrityAfter:number,evacuation:{ids:string[]}}[],cleanup:{evacuation:{ids:string[]}}|null}|null|undefined} run */
 function firstWaveHeld(run){
  return !!run&&run.rounds.length===WAVE_COUNT&&(run.rounds.at(-1)?.integrityAfter??INITIAL_INTEGRITY)>0&&
@@ -112,7 +120,7 @@ function firstWaveHeld(run){
 /** @typedef {{revision:number,tick:number,phase:'completed'|'withdrawn'|'failed',reason:string,integrity:number,evacuated:number}} JourneyFirstWaveTerminal */
 /** @typedef {{start:{revision:number,tick:number,preparationRevision:number,contact:string},deadline:number,rounds:JourneyFirstWaveRound[],cleanup:JourneyFirstWaveCleanup|null,exit:JourneyFirstWaveExit|null,witness:JourneyFirstWaveWitness|null,terminal:JourneyFirstWaveTerminal|null}} JourneyFirstWaveRun */
 /** @typedef {{version:1,policy:string,catalogHash:string,enabled:{revision:number,tick:number},run:JourneyFirstWaveRun|null,denOffer:{revision:number,tick:number,eventId:string,triggerId:string,sourceRevision:number,sourceTick:number}|null}} JourneyFirstWaveLedger */
-/** @typedef {{revision:number,logicalTick:number,rulesetId:string,worldMapHash?:string,actors:Record<string,{alive:boolean,hp:number,realmId:string,locationId:string,areaId?:string}>,sourceSystems?:{format:string,storyStart:string,training?:Record<string,{sessions:number,lastTick:number}>},npcMemory?:{contacts:Record<string,{lastSeenTick:number}>},npcCombat?:import('./npc-combat-contracts.js').NpcCombatLedger,socialEvidence?:{contacts:Record<string,{lastTick:number}>},productionEconomy?:{gathered:number,crafted:number},firstLesson?:{completedRevision:number|null,completedTick:number|null},firstDeployment?:import('./first-deployment.js').FirstDeploymentLedger,exploration?:{surveys:Record<string,{count:number,lastRevision:number,lastTick:number}>},worldExploration?:{surveys:Record<string,{count:number,lastRevision:number,lastTick:number}>},rpgProgression?:{meditationDepth:number,seclusion:{locationId:string,areaId:string,deepestStep:number,enteredRevision:number,enteredTick:number}|null,lastSeclusion:{revision:number,tick:number,depth:number,result:string}|null},fadingSoil?:import('./fading-soil.js').FadingSoilLedger,questResolution?:import('./quest-resolution.js').ResolutionLedger,antidoteCase?:import('./quest-resolution.js').AntidoteCase,cleansing?:import('./cleansing.js').CleansingLedger,firstWave?:JourneyFirstWaveLedger,eventProgression?:{records:Array<{eventId:string,story:{revision:number,tick:number,outcome:string}|null}>},journeyQuests?:JourneyQuestLedger}} JourneyQuestState */
+/** @typedef {{revision:number,logicalTick:number,rulesetId:string,worldMapHash?:string,actors:Record<string,{alive:boolean,hp:number,realmId:string,locationId:string,areaId?:string}>,sourceSystems?:{format:string,storyStart:string,training?:Record<string,{sessions:number,lastTick:number}>},npcMemory?:{contacts:Record<string,{lastSeenTick:number}>},npcCombat?:import('./npc-combat-contracts.js').NpcCombatLedger,socialEvidence?:{contacts:Record<string,{lastTick:number}>},productionEconomy?:{gathered:number,crafted:number},firstLesson?:{completedRevision:number|null,completedTick:number|null},firstDeployment?:import('./first-deployment.js').FirstDeploymentLedger,exploration?:{surveys:Record<string,{count:number,lastRevision:number,lastTick:number}>},worldExploration?:{surveys:Record<string,{count:number,lastRevision:number,lastTick:number}>},rpgProgression?:{meditationDepth:number,seclusion:{locationId:string,areaId:string,deepestStep:number,enteredRevision:number,enteredTick:number}|null,lastSeclusion:{revision:number,tick:number,depth:number,result:string}|null},fadingSoil?:import('./fading-soil.js').FadingSoilLedger,questResolution?:import('./quest-resolution.js').ResolutionLedger,antidoteCase?:import('./quest-resolution.js').AntidoteCase,cleansing?:import('./cleansing.js').CleansingLedger,corruptedDen?:import('./corrupted-den.js').DenLedger,firstWave?:JourneyFirstWaveLedger,eventProgression?:{records:Array<{eventId:string,story:{revision:number,tick:number,outcome:string}|null}>},journeyQuests?:JourneyQuestLedger}} JourneyQuestState */
 /** @typedef {{actorId:string,origin:string,kind:string,payload:Record<string,unknown>,gmSchema?:number}} JourneyQuestCommand */
 /** @typedef {{kind:string,questId:string|null,revision:number,tick:number}} JourneyQuestGate */
 /** @param {string} code @returns {never} */
@@ -149,6 +157,7 @@ function kindsFor(objective){
   case 'first-wave-proof':return ['FIRST_WAVE_REPORT'];
   case 'vein-reach':return ['CLEANSING_REACH'];
   case 'vein-resolution':return ['CLEANSING_HEAL','CLEANSING_STRIKE'];
+  case 'corrupted-den-report':return ['DEN_REPORT'];
   }
 }
 /** @param {string} kind */
@@ -225,6 +234,12 @@ export function assertJourneyQuests(state){
      receipt.revision!==e.revision||receipt.tick!==e.tick||terminal?.phase!=='completed'||terminal.revision!==e.revision||terminal.tick!==e.tick||
      e.kind!==(receipt.plan==='heal'?'CLEANSING_HEAL':'CLEANSING_STRIKE');
    }))fail('JOURNEY_QUEST_STATE_INVALID');
+   if(objective.type==='corrupted-den-report'&&evidence.some(e=>{
+    const run=state.corruptedDen?.run,receipt=run?.receipt,terminal=run?.terminal;
+    return e.kind!=='DEN_REPORT'||!receipt||receipt.eventId!==CORRUPTED_DEN.eventId||
+     receipt.objectiveId!==CORRUPTED_DEN.objectives[0]||receipt.revision!==e.revision||receipt.tick!==e.tick||
+     terminal?.phase!=='completed'||terminal.revision!==e.revision||terminal.tick!==e.tick;
+   }))fail('JOURNEY_QUEST_STATE_INVALID');
   }
   if(row.evidence.length===objectives.length){
    if(row.completedRevision!==revision||row.completedTick!==tick)fail('JOURNEY_QUEST_STATE_INVALID');
@@ -244,6 +259,8 @@ export function assertJourneyQuests(state){
   if(firstWaveChapter?.completedRevision===null&&firstWaveProgress?.story)fail('JOURNEY_QUEST_STATE_INVALID');
   const cleansingChapter=ledger.records['beast-tide-cleansing'],cleansingProgress=state.eventProgression?.records.find(r=>r.eventId===CLEANSING.eventId);
   if(cleansingChapter?.completedRevision===null&&cleansingProgress?.story)fail('JOURNEY_QUEST_STATE_INVALID');
+  const denChapter=ledger.records['beast-tide-corrupted-den'],denProgress=state.eventProgression?.records.find(r=>r.eventId===CORRUPTED_DEN.eventId);
+  if(denChapter?.completedRevision===null&&denProgress?.story)fail('JOURNEY_QUEST_STATE_INVALID');
   const beastTideChapter=ledger.records['beast-tide-rising'],beastTideReceipt=state.questResolution?.records.find(r=>r.questId===BEAST_TIDE_QUEST),beastEvidence=beastTideChapter?.evidence[0],beastEvent=beastTideReceipt?.fieldEvent;
  if(beastTideChapter?.completedRevision===null&&beastTideReceipt?.objectives.some(e=>e.kind==='player-attested'))fail('JOURNEY_QUEST_STATE_INVALID');
  if(beastTideChapter&&((beastEvent&&(!beastEvidence||beastTideChapter.acceptedRevision>=beastEvent.revision||beastEvidence.revision!==beastEvent.revision))||(!beastEvent&&beastEvidence)))fail('JOURNEY_QUEST_STATE_INVALID');
@@ -272,6 +289,7 @@ export function previewJourneyQuest(state,command){
   if(questId==='spirit-grain-blight'&&state.questResolution?.records.some(r=>r.questId===BLIGHT_QUEST))fail('JOURNEY_QUEST_ALREADY_PASSED');
   if(questId==='beast-tide-first-wave'&&(state.firstWave?.run||state.eventProgression?.records.find(r=>r.eventId===FIRST_WAVE.eventId)?.story))fail('JOURNEY_QUEST_ALREADY_PASSED');
   if(questId==='beast-tide-cleansing'&&(state.cleansing?.run||state.cleansing?.decision?.choice==='dismissed'||state.eventProgression?.records.find(r=>r.eventId===CLEANSING.eventId)?.story))fail('JOURNEY_QUEST_ALREADY_PASSED');
+  if(questId==='beast-tide-corrupted-den'&&(state.corruptedDen?.run||state.corruptedDen?.decision?.choice==='dismissed'||state.eventProgression?.records.find(r=>r.eventId===CORRUPTED_DEN.eventId)?.story))fail('JOURNEY_QUEST_ALREADY_PASSED');
   if(questId==='poison-antidote-emergency'&&(state.antidoteCase||state.questResolution?.records.some(r=>r.questId===ANTIDOTE_QUEST)))fail('JOURNEY_QUEST_ALREADY_PASSED');
   if(questId==='frontier-siege'&&(state.npcCombat?.frontier||state.questResolution?.records.some(r=>r.questId===FORT_QUEST)))fail('JOURNEY_QUEST_ALREADY_PASSED');
   if(questId==='beast-tide-rising'&&state.questResolution?.records.some(r=>r.questId===BEAST_TIDE_QUEST))fail('JOURNEY_QUEST_ALREADY_PASSED');
@@ -377,6 +395,12 @@ function matches(before,after,command,objective,priorEvidence=[]){
     receipt?.eventId===CLEANSING.eventId&&canonical(receipt.objectives)===canonical(CLEANSING.objectives)&&
     receipt.revision===before.revision+1&&receipt.tick===after.logicalTick&&terminal?.phase==='completed'&&
     terminal.revision===receipt.revision&&terminal.tick===receipt.tick;
+  }
+  if(objective.type==='corrupted-den-report'){
+   const beforeRun=before.corruptedDen?.run,run=after.corruptedDen?.run,receipt=run?.receipt,terminal=run?.terminal;
+   return command.kind==='DEN_REPORT'&&!beforeRun?.receipt&&receipt?.eventId===CORRUPTED_DEN.eventId&&
+    receipt.objectiveId===CORRUPTED_DEN.objectives[0]&&receipt.revision===before.revision+1&&receipt.tick===after.logicalTick&&
+    terminal?.phase==='completed'&&terminal.revision===receipt.revision&&terminal.tick===receipt.tick;
   }
   if(objective.type==='mineral-hearing'){
    const mineral=after.questResolution?.records.find(r=>r.questId===MINERAL_QUEST);

@@ -66,6 +66,7 @@ async function reload(repo,f){for(const format of ['v1','v2']){const restored=ne
 
 import {corruptedDenView,DEN_WINDOW,ALPHA_EVENT,applyDen,advanceDen} from '../src/world/corrupted-den.js';
 import {readFileSync} from 'node:fs';
+import {JOURNEY_QUESTS,journeyQuestView} from '../src/world/journey-quests.js';
 const dv=f=>corruptedDenView(f.s),dr=f=>f.s.corruptedDen.run,alpha=f=>cv(f).rows.find(x=>x.eventId===ALPHA_EVENT);
 const investigate=(f,approach='careful')=>f.go('DEN_INVESTIGATE',{approach});
 const index=JSON.parse(readFileSync(new URL('../worldpack/context-index.json',import.meta.url),'utf8'));
@@ -89,3 +90,34 @@ test('DEN-11 altered clue order/cost and rehashed semantic forgery rejected',asy
 test('DEN-12 final clue and report are committed only after normal kernel settlement while alive',async()=>{const f=await active(await unlocked());await investigate(f);await investigate(f);let draft=clone(f.s),c=cmd(f.s,'DEN_INVESTIGATE',{approach:'press'});applyDen(draft,c);assert.equal(draft.corruptedDen.run.evidence.length,2);draft.actors.pc_001.hp=0;draft.actors.pc_001.alive=false;advanceDen(f.s,draft,c);assert.equal(draft.corruptedDen.run.evidence.length,2);assert.equal(draft.corruptedDen.run.terminal.reason,'defeat');assertState({...draft,revision:draft.revision+1});await investigate(f);await f.go('MOVE_AREA',{toArea:WAVE_EXIT});draft=clone(f.s);c=cmd(f.s,'DEN_REPORT');applyDen(draft,c);assert.equal(draft.corruptedDen.run.receipt,null);draft.actors.pc_001.hp=0;draft.actors.pc_001.alive=false;advanceDen(f.s,draft,c);assert.equal(draft.corruptedDen.run.receipt,null);assert.equal(draft.corruptedDen.run.terminal.reason,'defeat');assertState({...draft,revision:draft.revision+1});});
 test('DEN-13 paused/peaceful mode guard, later Alpha offer only after legitimate unpaused tick',async()=>{const f=await unlocked();await f.go('DEN_ENABLE');await f.go('TRIGGER_QUESTS_PAUSE',{paused:true});await deny(f.s,'DEN_ACCEPT',{},'DEN_DECISION_UNAVAILABLE');await f.go('TRIGGER_QUESTS_PAUSE',{paused:false});await f.go('DEN_ACCEPT');await f.go('GAME_MODE_SELECT',{name:'☕ Lotus Hearth'});await deny(f.s,'DEN_START',{},'DEN_START_UNAVAILABLE');await f.go('GAME_MODE_SELECT',{name:'⚖️ Jianghu Roads'});await f.go('DEN_START');await move(f,OUTPOST);await finish(f,['press','press','press']);await f.go('TRIGGER_QUESTS_PAUSE',{paused:true});await wait(f,1);assert.equal(alpha(f),undefined);await f.go('TRIGGER_QUESTS_PAUSE',{paused:false});await f.go('GAME_MODE_SELECT',{name:'☕ Lotus Hearth'});await wait(f,1);assert.equal(alpha(f),undefined);await f.go('GAME_MODE_SELECT',{name:'⚖️ Jianghu Roads'});await wait(f,1);assert.equal(alpha(f).phase,'unlocked');assert.deepEqual(await replay(f.genesis,f.events),f.s);});
 test('DEN-14 stale narrator history cannot inject undiscovered clue text; actual current evidence controls projection',async()=>{const f=await active(await unlocked());const old=clone(f.s);await investigate(f);await investigate(f);await investigate(f);const event=f.events.at(-1),fake={...event,sequence:old.revision,branchId:old.branchId,payload:{...event.payload,summary:dv(f).evidence[2].text}};for(const profile of ['balanced','lean','ultra']){const t=composeNarratorContext(old,{query:'remember earlier events',profile,budgetTokens:1400,includeAmbient:true,lastEvent:fake,memories:[{kind:'DEN_INVESTIGATE',revision:old.revision-1,branchId:old.branchId,summary:dv(f).evidence[2].text}],index}).text;assert.ok(!t.includes('At the corrupted spirit vein'));assert.ok(!t.includes('bleeding into the root system'));const actual=composeNarratorContext(f.s,{query:'what happened?',profile,budgetTokens:1400,lastEvent:event,index}).text;assert.match(actual,/At the corrupted spirit vein/);}});
+
+test('JQ-22 the Corrupted Den Journey preserves the source report objective',async()=>{
+ const source=JSON.parse(readFileSync(new URL('../worldpack/New World.json',import.meta.url),'utf8')).quests['Beast Tide - The Corrupted Den'];
+ const def=JOURNEY_QUESTS['beast-tide-corrupted-den'];
+ assert.ok(def);
+ assert.deepEqual(def.objectives.map(objective=>objective.id),Object.keys(source.objectives));
+ assert.equal(source.completionCondition.eventId,DEN_EVENT);
+ const f=await unlocked();await f.go('JOURNEY_QUESTS_ENABLE');await f.go('JOURNEY_QUEST_ACCEPT',{questId:'beast-tide-corrupted-den'});
+ await active(f);for(const approach of ['careful','press','careful'])await investigate(f,approach);
+ assert.equal(journeyQuestView(f.s).find(item=>item.id==='beast-tide-corrupted-den').phase,'ACTIVE');
+ await move(f,WAVE_EXIT);await f.go('DEN_REPORT');
+ const row=journeyQuestView(f.s).find(item=>item.id==='beast-tide-corrupted-den');
+ assert.equal(row.phase,'READY_TO_FILE');assert.equal(row.objectives[0].completed,1);
+ const evidence=f.s.journeyQuests.records['beast-tide-corrupted-den'].evidence[0];
+ assert.equal(evidence.kind,'DEN_REPORT');assert.equal(evidence.revision,dr(f).receipt.revision);
+ for(const edit of [state=>state.journeyQuests.records['beast-tide-corrupted-den'].evidence[0].revision++,
+  state=>state.corruptedDen.run.receipt.objectiveId='another-objective']){const forged=clone(f.s);edit(forged);assert.throws(()=>assertState(forged));}
+ const beforeClaim=inv(f);await f.go('JOURNEY_QUEST_CLAIM',{questId:'beast-tide-corrupted-den'});assert.deepEqual(inv(f),beforeClaim);
+ assert.equal(journeyQuestView(f.s).find(item=>item.id==='beast-tide-corrupted-den').phase,'FILED');
+ assert.deepEqual(await replay(f.genesis,f.events),f.s);
+});
+
+test('JQ-23 a prior Corrupted Den run cannot be credited retroactively',async()=>{
+ const f=await active(await unlocked());await finish(f);await f.go('JOURNEY_QUESTS_ENABLE');
+ await deny(f.s,'JOURNEY_QUEST_ACCEPT',{questId:'beast-tide-corrupted-den'},'JOURNEY_QUEST_ALREADY_PASSED');
+});
+
+test('JQ-24 a dismissed Corrupted Den offer cannot open a stranded Journey chapter',async()=>{
+ const f=await unlocked();await f.go('DEN_ENABLE');await f.go('DEN_DISMISS');await f.go('JOURNEY_QUESTS_ENABLE');
+ await deny(f.s,'JOURNEY_QUEST_ACCEPT',{questId:'beast-tide-corrupted-den'},'JOURNEY_QUEST_ALREADY_PASSED');
+});

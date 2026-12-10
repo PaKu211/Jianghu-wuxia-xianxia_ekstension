@@ -8,7 +8,7 @@
 
 - 188 source quests and 391 source objectives inventoried. Objective-count distribution: 4 with 1 objective(s); 170 with 2 objective(s); 9 with 3 objective(s); 5 with 4 objective(s).
 - Completion-condition types: 140 story; 48 narrative-event-completed. Quest visibility: 188 hidden. Objective visibility: 190 active; 201 hidden.
-- Exact quest-title references across current catalogs/indexes: 81 of 188; 107 titles have no exact title reference. Category counts overlap: J=18, T=12, R=12, C=6, M=8, N=62, L=11.
+- Exact quest-title references across current catalogs/indexes: 81 of 188; 107 titles have no exact title reference. Category counts overlap: J=19, T=12, R=12, C=6, M=8, N=62, L=11.
 - **A title/index match is not evidence.** Trigger rules are opt-in preparation; resolution IDs provide ordered slots whose default is player attestation; condition indexes expose only condition *types*; life-quest indexes are leads. Only dedicated reducers/events that validate real commands and state receipts count as mechanical evidence.
 
 ### Evidence tags
@@ -94,7 +94,7 @@ The objective-ID column lists every source objective in source order. The dispos
 | Sect War - The Frontier Burns | Ashen Frontier Fort | Ashstorm War Camp | story | take_command, end_the_war | N | Starter condition-type index only; no quest objective evidence. |
 | Tea Ceremony - The Invitation | Court Elder Seol | Moonveil Teahouse | narrative-event-completed | arrive_for_tea, honor_the_three_cups | N | Starter condition-type index only; no quest objective evidence. |
 | Beast Bond - The First Meeting | Iron Bear Khen | Spirit Beast Sanctuary | story | walk_the_meadow, earn_a_bond | N,L | Starter condition-type index only; no quest objective evidence. Life-quest NPC/location lead only; no quest objective evidence. |
-| Beast Tide - The Corrupted Den | Myeongryang Beast Hall | Spirit Beast Forest | narrative-event-completed | follow_the_refugees | C | Canonical event nq_bt_den; mapped objective IDs follow_the_refugees; behavior is owned by its event-specific reducer, with no automatic authored rewards. |
+| Beast Tide - The Corrupted Den | Myeongryang Beast Hall | Spirit Beast Forest | narrative-event-completed | follow_the_refugees | J,C | Verified bounded Journey chapter preserves follow_the_refugees through the committed nq_bt_den report receipt after all three local clues and the mapped exit route. Prior runs and dismissed offers cannot be credited retroactively; no authored reward or inference about repairing the failing Seal is granted. The unmapped interior remains a bounded investigation overlay, not an Ancient Den map or global resolution. This is not full source-event parity. Canonical event nq_bt_den; mapped objective IDs follow_the_refugees; behavior is owned by its event-specific reducer, with no automatic authored rewards. |
 | Betrayal Escape - Reach Safety | The player's former sect | Phantom Orchid Valley Headquarters | story | leave_the_gardens, reach_safety | N | Starter condition-type index only; no quest objective evidence. |
 | Border Skirmish at Spirit Vein | Northern Heavenly Alliance | Spirit Vein Mine | story | join_the_fight, settle_the_mine | N | Starter condition-type index only; no quest objective evidence. |
 | Breakthrough - Saint Ascension | Internal cultivation | Divine Tribulation Peak | story | begin_breakthrough, survive_the_lightning | — | No exact quest-title reference in the reviewed quest runtime/index catalogs. |
