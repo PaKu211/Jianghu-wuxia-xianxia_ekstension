@@ -39,7 +39,12 @@ Fresh-session navigation: start at the repository-root [`AGENTS.md`](../AGENTS.m
   ```
   Audit totals are 188 quests / 391 objectives; J=25 unique source titles across 29 Journey chapters (9 preparation-only, 20 bounded receipt-backed), 81 exact-title references, and 107 unmapped titles.
 - Full-suite, boundary-contract, and native/provider acceptance were not run for this JS-only slice. Gate 1 remains **NOT PASS** and Gate 2 remains held.
-- Next development action: screen another source quest against its exact objectives and committed reducer evidence; do not add a title-only or attestation-backed mapping.
+- Candidate screen — **no new chapter selected**:
+  - `The Grain Discrepancy` requires following warehouse records to Grain Master Ho Taek and resolving or joining the scheme. The regional-agriculture projection is only a local abstract food-balance estimate; it does not record warehouse books, custody/seal evidence, NPC knowledge, or the scheme.
+  - `Dao Interface Awakening` has no dedicated canonical interface state or committed guidance/objective receipt; generic RPG status or narrative output is not evidence.
+  - `The Failing Seal` is not supported by the existing `seal-field` reducer, which records only an independent Mount Hua fracture inquiry and explicitly does not resolve a global Seal. `The River's Warning` likewise has no reducer receipt that identifies the deep-channel anomaly or records the source decision.
+  - These source objectives remain unresolved; no title-only or player-attested mapping was added. The audit remains unchanged.
+- Next development action: screen another source quest against its exact objectives and committed reducer evidence; add no mapping unless the relevant behavior has a faithful receipt path.
 
 ## Previous development slice — 2026-12-10 — Spirit Brewing: The First Ferment
 
