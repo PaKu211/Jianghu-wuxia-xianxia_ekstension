@@ -92,6 +92,7 @@ async function verify(f){assert.deepEqual(await replay(f.genesis,f.events),f.s);
 async function complete(f,plan='heal'){await f.go('ALPHA_PLAN',{plan});assert.equal(av(f).phase,'completed');noCleansing(f);await wait(f,1);assert.equal(f.s.alphaPlea.cleansingOffer.eventId,CLEANSING_EVENT);assert.equal(f.s.alphaPlea.cleansingOffer.plan,plan);return f;}
 import {cleansingView,VEIN_ENTRY,VEIN_ANCHOR,VEIN_WINDOW,SEAL_DISCOVERY,hallDraw,applyCleansing,advanceCleansing} from '../src/world/cleansing.js';
 import {HERB} from '../src/source-systems/production.js';
+import {JOURNEY_QUESTS,journeyQuestView} from '../src/world/journey-quests.js';
 const cl=f=>cleansingView(f.s),rr=f=>f.s.cleansing.run;
 const event=f=>cv(f).rows.find(x=>x.eventId===CLEANSING_EVENT);
 const marker='The resolved vein leaves a trace of divine qi leading back to the Seal';
@@ -126,3 +127,52 @@ test('VEIN-16 actual Hall contact absence blocks participation, waiting may rest
 test('VEIN-17 lethal collapse attempt pays Qi and HP without settling the next root',async()=>{const f=await startVein(await planned('destroy'),{consentDraw:true});await consent(f);await reach(f);await pulse(f);await f.go('CREATOR_RESOURCE',{resource:'hp',operation:'set',amount:4});await pulse(f);assert.equal(cl(f).reason,'defeat');assert.equal(f.s.actors.pc_001.hp,0);assert.deepEqual(cl(f).roots,[0,40,40]);assert.equal(rr(f).pulses[1].qiPaid,8);assert.equal(rr(f).pulses[1].settled,false);await f.go('CREATOR_RESTORE');assert.equal(cl(f).completed,false);knownTrace(f);await verify(f);});
 test('VEIN-18 independent Beast Hall initiation remains optional; only simultaneous scene start blocked',async()=>{const f=await startVein(await planned());assert.equal(prog(f,INIT_EVENT).phase,'offered');await act(f,'ACCEPT');await deny(f.s,'CANON_PROGRESSION_TRIAL_START',{eventId:INIT_EVENT},'CLEANSING_SCENE_BUSY');await f.go('CLEANSING_WITHDRAW');assert.equal(prog(f,INIT_EVENT).phase,'accepted');await verify(f);});
 test('VEIN-19 last paid stage at exact deadline may complete, but clue still requires physical examination',async()=>{const f=await reach(await startVein(await grant(await planned())));await pulse(f);await pulse(f);await wait(f,cl(f).remaining-6);await pulse(f);assert.equal(rr(f).receipt.tick,rr(f).deadline);knownTrace(f);await move(f,VEIN_ENTRY);await deny(f.s,'CLEANSING_TRACE',{},'CLEANSING_TRACE_UNAVAILABLE');await move(f,VEIN_ANCHOR);await f.go('CLEANSING_TRACE');knownTrace(f,true);await verify(f);});
+
+test('JQ-18 the bounded Cleansing Journey preserves both source objective IDs',async()=>{
+ const source=JSON.parse(readFileSync(new URL('../worldpack/New World.json',import.meta.url),'utf8')).quests['Beast Tide - The Cleansing'];
+ const def=JOURNEY_QUESTS['beast-tide-cleansing'];
+ assert.ok(def);
+ assert.deepEqual(def.objectives.map(objective=>objective.id),Object.keys(source.objectives));
+ assert.equal(source.completionCondition.eventId,CLEANSING_EVENT);
+ const f=await herbTrip(await planned());
+ await f.go('JOURNEY_QUESTS_ENABLE');await f.go('JOURNEY_QUEST_ACCEPT',{questId:'beast-tide-cleansing'});
+ await reach(await startVein(f));
+ let row=journeyQuestView(f.s).find(item=>item.id==='beast-tide-cleansing');
+ assert.equal(row.phase,'ACTIVE');assert.equal(row.objectives[0].completed,1);assert.equal(row.objectives[1].completed,0);
+ const first=f.s.journeyQuests.records['beast-tide-cleansing'].evidence[0];
+ assert.equal(first.kind,'CLEANSING_REACH');assert.equal(first.revision,rr(f).reach.revision);
+ for(let i=0;i<3;i++)await pulse(f);
+ row=journeyQuestView(f.s).find(item=>item.id==='beast-tide-cleansing');
+ assert.equal(row.phase,'READY_TO_FILE');assert.deepEqual(rr(f).receipt.objectives,Object.keys(source.objectives));
+ const last=f.s.journeyQuests.records['beast-tide-cleansing'].evidence[1];
+ assert.equal(last.kind,'CLEANSING_HEAL');assert.equal(last.revision,rr(f).receipt.revision);
+ for(const index of [0,1]){const forged=clone(f.s);forged.journeyQuests.records['beast-tide-cleansing'].evidence[index].revision++;assert.throws(()=>assertState(forged),/JOURNEY_QUEST_STATE_INVALID/);}
+ const beforeClaim={wallets:clone(f.s.wallets),inventories:clone(f.s.inventories),sourceInventory:clone(f.s.sourceSystems.inventory)};
+ await f.go('JOURNEY_QUEST_CLAIM',{questId:'beast-tide-cleansing'});
+ assert.deepEqual(f.s.wallets,beforeClaim.wallets);assert.deepEqual(f.s.inventories,beforeClaim.inventories);
+ assert.deepEqual(f.s.sourceSystems.inventory,beforeClaim.sourceInventory);
+ assert.equal(journeyQuestView(f.s).find(item=>item.id==='beast-tide-cleansing').phase,'FILED');
+ await verify(f);
+});
+
+test('JQ-19 the Cleansing Journey accepts the existing consent-based local collapse receipt',async()=>{
+ const f=await planned('destroy');await f.go('JOURNEY_QUESTS_ENABLE');await f.go('JOURNEY_QUEST_ACCEPT',{questId:'beast-tide-cleansing'});
+ await startVein(f,{consentDraw:true});await consent(f);await reach(f);
+ for(let i=0;i<3;i++)await pulse(f);
+ const evidence=f.s.journeyQuests.records['beast-tide-cleansing'].evidence;
+ assert.equal(evidence[0].kind,'CLEANSING_REACH');assert.equal(evidence[1].kind,'CLEANSING_STRIKE');
+ assert.equal(rr(f).receipt.plan,'destroy');assert.equal(journeyQuestView(f.s).find(item=>item.id==='beast-tide-cleansing').phase,'READY_TO_FILE');
+ await verify(f);
+});
+
+test('JQ-20 a prior Cleansing run cannot be credited retroactively',async()=>{
+ const f=await herbTrip(await planned());await reach(await startVein(f));for(let i=0;i<3;i++)await pulse(f);
+ await f.go('JOURNEY_QUESTS_ENABLE');
+ await deny(f.s,'JOURNEY_QUEST_ACCEPT',{questId:'beast-tide-cleansing'},'JOURNEY_QUEST_ALREADY_PASSED');
+});
+
+test('JQ-21 a dismissed Cleansing plan cannot open a stranded Journey chapter',async()=>{
+ const f=await planned();await f.go('CLEANSING_ENABLE');await f.go('CLEANSING_DISMISS');
+ await f.go('JOURNEY_QUESTS_ENABLE');
+ await deny(f.s,'JOURNEY_QUEST_ACCEPT',{questId:'beast-tide-cleansing'},'JOURNEY_QUEST_ALREADY_PASSED');
+});
