@@ -29,14 +29,20 @@ Fresh-session navigation: start at the repository-root [`AGENTS.md`](../AGENTS.m
 - SillyTavern was not found in inspected local locations. SillyTavern acceptance and live-provider/model acceptance remain **NOT RUN**; no provider/model assets were supplied. The real-model/`llama-server` fault-lifecycle supplement and host/provider switch remain outstanding.
 - The 2026-12-08 [Gate 1 report](../docs/GATE1_VERIFIED_FOUNDATION_2026-12-08.md) and [verification matrix](../docs/GATE1_VERIFICATION_MATRIX_2026-12-08.md) retain the original local/mock evidence. Updated native TauriTavern evidence and the current scoped matrix are in the [2026-12-09 native acceptance addendum](../docs/GATE1_NATIVE_ACCEPTANCE_2026-12-09.md). The [next-stage handoff](../docs/NEXT_STAGE_HANDOFF_2026-12-08.md) remains on hold pending ST/provider acceptance.
 
-## Latest development slice — 2026-12-10 — Delve: Permafrost Ruins
+## Latest development slice — 2026-12-10 — The Demon Pagoda's Whisper
+
+- Added the opt-in `The Demon Pagoda's Whisper` Journey chapter for `investigate_the_wards` only. Completion requires a post-acceptance consultation with Monk Jin-Tae followed by the existing committed exterior `ward-inspected` receipt; the separate `settle_the_master` objective remains unsupported and unresolved.
+- Acceptance after any prior local ward consultation/inspection or quest-resolution record is rejected. An active Journey rejects player-attested substitutes. The chapter claims no pagoda entry, ward breach, diagnosis, master's fate, reward, or full source-story parity.
+- Verification: focused Journey tests passed **22/22**. The downstream Journey/Pagoda local-work/authored-expansion/Permafrost/Beast Tide/Cleansing/quest-resolution/procedural-story/trigger/agriculture/kernel/repository command passed **268/268**, including replay, V1/V2 saves, fork isolation, semantic receipt forgery, prior-work/story-only rejection, and active story-only rejection. `npm.cmd run typecheck:full`, changed-file `node --check`, `git diff --check`, and the regenerated quest audit passed; coverage is 188 quests / 391 objectives, J=23 (6 preparation-only, 17 bounded receipt-backed), 81 exact-title references, and 107 unmapped titles.
+- Full-suite and boundary-contract checks were not run for this JS-only slice. Gate 1 remains **NOT PASS** and Gate 2 remains held; this slice adds no SillyTavern/provider or native-host evidence.
+- Next development action: screen another quest candidate for direct committed reducer evidence; no next title is selected.
+
+## Previous development slice — 2026-12-10 — Delve: Permafrost Ruins
 
 - Added the opt-in `Delve - Permafrost Ruins` Journey chapter preserving `explore_the_ruins`, `press_the_deep`, and `flee_the_thaw` from the existing expedition reducer. Evidence binds to the committed outer-opening receipt, successful deeper-entry receipt, and actual alive travel to a mapped safe settlement before the thaw deadline.
 - Early/unsafe exits, failed or expired pushes, story-only attestations, and any pre-existing expedition record cannot satisfy or be credited to the Journey. No authored reward, new expedition state, or full source-story parity is claimed.
 - Verification: focused Journey tests passed **20/20**. The downstream Journey/Permafrost/Beast Tide/Cleansing/quest-resolution/procedural-story/trigger/agriculture/kernel/repository command passed **252/252**, including replay, save V1/V2, fork isolation, semantic receipt forgery, failed early exit, and retroactive/story-only rejection. `npm.cmd run typecheck:full`, changed-file `node --check`, and the regenerated quest audit passed; coverage is 188 quests / 391 objectives, J=22 (6 preparation-only, 16 bounded receipt-backed), 81 exact-title references, and 107 unmapped titles.
 - Boundary-contract and full-suite verification were not run for this JS-only slice. Gate 1 remains **NOT PASS** and Gate 2 remains held; this slice adds no native-host or provider evidence.
-- Next development action: screen another quest candidate for direct committed reducer evidence; no next title is selected.
-
 ## Previous development slice — 2026-12-10 — Sect Initiation: Myeongryang Beast Hall
 
 - Added the opt-in `Sect Initiation - Myeongryang Beast Hall` Journey chapter preserving `wander_the_forest` and `meet_the_beast`. The first objective consumes only a post-acceptance voluntary-approach receipt from `CANON_PROGRESSION_WANDER`; the second requires the canonical trial's completed `bonded` terminal and matching consent response.

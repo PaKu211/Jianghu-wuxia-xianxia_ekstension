@@ -17,7 +17,7 @@ import {WAVE_EVENT} from '../src/world/canonical-progression.js';
 import {CANONICAL_PROGRESSION_CATALOG} from '../src/world/canonical-progression-catalog.js';
 import {WAVE_SITE,WAVE_OUTPOST,WAVE_EXIT,firstWaveView} from '../src/world/first-wave.js';
 import {JOURNEY_QUESTS,JOURNEY_QUEST_KINDS,previewJourneyQuest,applyJourneyQuest,assertJourneyQuests,journeyQuestView} from '../src/world/journey-quests.js';
-import {PERMAFROST_QUEST,expeditionQuestView} from '../src/world/quest-resolution.js';
+import {PERMAFROST_QUEST,WARD_QUEST,expeditionQuestView,questResolutionView} from '../src/world/quest-resolution.js';
 import {RPG_SECLUSION_AREAS} from '../src/source-systems/rpg-progression.js';
 
 const attributes={body:13,agility:13,endurance:13,spirit:13,comprehension:13,presence:11};
@@ -60,6 +60,13 @@ async function preparePermafrost(f){
  await travelWorldTo(f,'Permafrost Ruins');await f.run('TRIGGER_QUEST_ACCEPT',{questId:PERMAFROST_QUEST});await f.run('WORLD_EXPEDITION_SURVEY');
  assert.equal(f.state.triggerQuests.records.find(r=>r.questId===PERMAFROST_QUEST).status,'prepared');
 }
+async function preparePagoda(f){
+ await f.run('WORLD_EXPEDITION_ENABLE');await f.run('NPC_NETWORK_ENABLE');await f.run('TRIGGER_QUESTS_EXPAND');
+ await travelWorldTo(f,'Shaolin Temple');await f.run('WAIT',{ticks:1});await f.run('TRIGGER_QUEST_ACCEPT',{questId:WARD_QUEST});
+ await moveTo(f,'Demon Pagoda');await f.run('WORLD_EXPEDITION_SURVEY');await moveTo(f,'Main Hall');await f.run('WORLD_EXPEDITION_SURVEY');
+ assert.equal(f.state.triggerQuests.records.find(r=>r.questId===WARD_QUEST).status,'prepared');
+ await meetLocal(f,'Monk Jin-Tae','Training Courtyard');
+}
 async function meetLocal(f,name,area){
  await moveTo(f,area);for(let i=0;i<64;i++){if(localScheduledNPCs(f.state,{limit:32}).some(n=>n.name===name)){await f.run('MEET_NPC',{name});return;}await f.run('WAIT',{ticks:1});}
  throw Error('NPC absent '+name);
@@ -83,10 +90,10 @@ async function enable(f){await f.run('JOURNEY_QUESTS_ENABLE');await f.run('EXPED
 async function file(f,id){const before=f.state;await f.run('JOURNEY_QUEST_CLAIM',{questId:id});assert.deepEqual(f.state.wallets,before.wallets);assert.deepEqual(f.state.sourceSystems,before.sourceSystems);assert.equal(row(f,id).phase,'FILED');assertState(f.state);}
 async function winningId(state,wanted){for(let i=0;i<200;i++){const commandId=`journey_roll_${state.revision}_${i}`,r=await roll({seed:state.seed,branchId:state.branchId,commandId});if((r.face>=11)===wanted)return commandId;}throw Error('No bounded roll fixture');}
 
-test('JQ-01 chapter mappings exist in source and distinguish six preparations from sixteen verified outcomes',async()=>{
+test('JQ-01 chapter mappings exist in source and distinguish six preparations from seventeen verified outcomes',async()=>{
  const source=JSON.parse(await readFile(new URL('../worldpack/New World.json',import.meta.url),'utf8'));
- assert.equal(Object.keys(JOURNEY_QUESTS).length,22);assert.equal(Object.values(JOURNEY_QUESTS).filter(q=>q.scope==='preparation').length,6);
- assert.equal(Object.values(JOURNEY_QUESTS).filter(q=>q.scope==='verified-chapter').length,16);
+ assert.equal(Object.keys(JOURNEY_QUESTS).length,23);assert.equal(Object.values(JOURNEY_QUESTS).filter(q=>q.scope==='preparation').length,6);
+ assert.equal(Object.values(JOURNEY_QUESTS).filter(q=>q.scope==='verified-chapter').length,17);
  for(const def of Object.values(JOURNEY_QUESTS)){
   assert.ok(source.quests[def.sourceQuest]);assert.ok(Object.isFrozen(def));assert.ok(Object.isFrozen(def.objectives));assert.equal(def.reward,undefined);
   for(const objective of def.objectives){assert.ok(Object.isFrozen(objective));if(objective.type==='contact')assert.ok(source.npcs[objective.name]);if(objective.type==='training')assert.ok(source.skills[objective.name]);if(objective.type==='survey')assert.ok(source.locations[objective.location].areas[objective.area]);}
@@ -106,6 +113,10 @@ test('JQ-01 chapter mappings exist in source and distinguish six preparations fr
  const permafrost=source.quests[PERMAFROST_QUEST];
  assert.deepEqual(Object.keys(permafrost.objectives),['explore_the_ruins','press_the_deep','flee_the_thaw']);
  assert.deepEqual(JOURNEY_QUESTS['permafrost-ruins'].objectives.map(o=>o.id),Object.keys(permafrost.objectives));
+ const pagoda=source.quests[WARD_QUEST],pagodaJourney=JOURNEY_QUESTS['pagoda-ward-inspection'];
+ assert.deepEqual(Object.keys(pagoda.objectives),['investigate_the_wards','settle_the_master']);
+ assert.deepEqual(pagodaJourney.objectives.map(o=>o.id),['investigate_the_wards']);
+ assert.equal(pagodaJourney.objectives.some(o=>o.id==='settle_the_master'),false);
  const beastTide=source.quests['Beast Tide Rising'];
  assert.deepEqual(Object.keys(beastTide.objectives),['witness_the_wrongness']);
  assert.deepEqual(JOURNEY_QUESTS['beast-tide-rising'].objectives.map(o=>o.id),Object.keys(beastTide.objectives));
@@ -372,5 +383,43 @@ test('JQ-20 prior Permafrost expedition and story-only outcome cannot be accepte
   }
   await f.run('JOURNEY_QUESTS_ENABLE');
   await deny(f.state,'JOURNEY_QUEST_ACCEPT',{questId:'permafrost-ruins'},'JOURNEY_QUEST_ALREADY_PASSED');
+ }
+});
+
+test('JQ-21 The Demon Pagoda Journey files only the committed exterior ward inspection',async()=>{
+ const source=JSON.parse(await readFile(new URL('../worldpack/New World.json',import.meta.url),'utf8')).quests[WARD_QUEST],def=JOURNEY_QUESTS['pagoda-ward-inspection'];
+ assert.ok(def);assert.equal(def.sourceQuest,source.name);assert.deepEqual(Object.keys(source.objectives),['investigate_the_wards','settle_the_master']);
+ assert.deepEqual(def.objectives.map(o=>o.id),['investigate_the_wards']);assert.equal(def.location,'Shaolin Temple');
+ const repo=new CampaignRepository(new MemoryStorage()),f=await setup({repo,story:'Iron Body Acolyte'});await preparePagoda(f);
+ await f.run('JOURNEY_QUESTS_ENABLE');await f.run('JOURNEY_QUEST_ACCEPT',{questId:'pagoda-ward-inspection'});
+ await deny(f.state,'QUEST_RESOLUTION_ATTEST',{questId:WARD_QUEST,objectiveId:'investigate_the_wards'},'JOURNEY_QUEST_STATE_INVALID');
+ await f.run('QUEST_LOCAL_WORK',{task:'ward-consult'});
+ const side=await repo.fork({fromRevision:f.state.revision,newBranchId:'pagoda-before-inspection'});
+ await moveTo(f,'Demon Pagoda');await f.run('QUEST_LOCAL_WORK',{task:'ward-inspect'});
+ const wardReceipt=f.state.questResolution.records.find(r=>r.questId===WARD_QUEST),journey=f.state.journeyQuests.records['pagoda-ward-inspection'];
+ assert.equal(row(f,'pagoda-ward-inspection').phase,'READY_TO_FILE');assert.equal(journey.evidence.length,1);
+ assert.equal(journey.evidence[0].objectiveId,'investigate_the_wards');assert.equal(journey.evidence[0].kind,'QUEST_LOCAL_WORK');
+ assert.equal(journey.evidence[0].revision,wardReceipt.objectives[0].revision);assert.equal(wardReceipt.objectives[0].kind,'ward-inspected');
+ assert.equal(questResolutionView(f.state).find(r=>r.id===WARD_QUEST).nextObjective,'settle_the_master');
+ assert.equal(journeyQuestView(side.state).find(q=>q.id==='pagoda-ward-inspection').phase,'ACTIVE');
+ const forged=clone(f.state);forged.journeyQuests.records['pagoda-ward-inspection'].evidence[0].revision++;
+ assert.throws(()=>assertJourneyQuests(forged),/JOURNEY_QUEST_STATE_INVALID/);
+ const beforeClaim=clone(f.state);await file(f,'pagoda-ward-inspection');
+ assert.deepEqual(f.state.wallets,beforeClaim.wallets);assert.deepEqual(f.state.inventories,beforeClaim.inventories);
+ const head=await repo.read();assert.equal((await repo.verifyReplay()).stateHash,head.stateHash);
+ for(const format of ['v1','v2']){const target=new CampaignRepository(new MemoryStorage());assert.equal((await target.importBundle(await repo.exportBundle('branch-main',{format}))).stateHash,head.stateHash);assert.equal(journeyQuestView((await target.read()).state).find(q=>q.id==='pagoda-ward-inspection').phase,'FILED');}
+ assert.deepEqual(await replay(f.genesis,f.events),f.state);
+});
+
+test('JQ-22 prior consultation, ward inspection or story-only attestation cannot satisfy the Pagoda Journey retroactively',async()=>{
+ for(const mode of ['consultation','inspection','story-only']){
+  const f=await setup({story:'Iron Body Acolyte'});await preparePagoda(f);
+  if(mode==='story-only')await f.run('QUEST_RESOLUTION_ATTEST',{questId:WARD_QUEST,objectiveId:'investigate_the_wards'});
+  else{
+   await f.run('QUEST_LOCAL_WORK',{task:'ward-consult'});
+   if(mode==='inspection'){await moveTo(f,'Demon Pagoda');await f.run('QUEST_LOCAL_WORK',{task:'ward-inspect'});}
+  }
+  await f.run('JOURNEY_QUESTS_ENABLE');
+  await deny(f.state,'JOURNEY_QUEST_ACCEPT',{questId:'pagoda-ward-inspection'},'JOURNEY_QUEST_ALREADY_PASSED');
  }
 });
