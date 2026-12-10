@@ -8,7 +8,8 @@ import {RPG_SECLUSION_AREAS} from '../source-systems/rpg-progression.js';
 import {AREA_RULES_SHA256} from './area-rules.js';
 import {exactKeys as exact,integer as int,plainRecord} from './world-contracts.js';
 import {manualOrReviewedV3} from '../ai/reviewed-actions-v3.js';
-import {BLIGHT_QUEST,BLIGHT_POLICY,BLIGHT_INSPECT_TICKS,BLIGHT_VERIFY_TICKS,MINERAL_QUEST,MINERAL_POLICY,MINERAL_ROUTES,MINERAL_HEAR_TICKS,MINERAL_DECIDE_TICKS,ANTIDOTE_QUEST,ANTIDOTE_POLICY,ANTIDOTE_LOTS,ANTIDOTE_TREAT_TICKS,FORT_QUEST,SEAL_POLICY,SEAL_CHOICES} from './quest-resolution.js';
+import {BLIGHT_QUEST,BLIGHT_POLICY,BLIGHT_INSPECT_TICKS,BLIGHT_VERIFY_TICKS,MINERAL_QUEST,MINERAL_POLICY,MINERAL_ROUTES,MINERAL_HEAR_TICKS,MINERAL_DECIDE_TICKS,ANTIDOTE_QUEST,ANTIDOTE_POLICY,ANTIDOTE_LOTS,ANTIDOTE_TREAT_TICKS,FORT_QUEST,SEAL_POLICY,SEAL_CHOICES,PERMAFROST_QUEST} from './quest-resolution.js';
+import {EXPEDITION_RULES} from './quest-expedition.js';
 import {BEAST_TIDE_QUEST,FIELD_HELP} from './quest-field-event.js';
 import {CANONICAL_PROGRESSION_CATALOG} from './canonical-progression-catalog.js';
 import {CIVILIANS,INITIAL_INTEGRITY,WAVE_COUNT} from './first-wave.js';
@@ -16,7 +17,7 @@ import {CIVILIANS,INITIAL_INTEGRITY,WAVE_COUNT} from './first-wave.js';
 export const JOURNEY_QUEST_KINDS=Object.freeze(['JOURNEY_QUESTS_ENABLE','JOURNEY_QUEST_ACCEPT','JOURNEY_QUEST_CLAIM']);
 export const JOURNEY_QUEST_FORMAT='jianghu-journey-quests-v1';
 export const JOURNEY_QUEST_POLICY='committed-evidence-chapters-v1';
-/** @typedef {{id:string,label:string,type:'contact'|'survey'|'training'|'gather'|'craft'|'lesson'|'foundation'|'seclusion-entry'|'seclusion'|'deployment-drill'|'deployment-event'|'fading-soil-study'|'fading-soil-response'|'blight-inspection'|'blight-trial-verification'|'mineral-hearing'|'mineral-decision'|'antidote-gathering'|'antidote-treatment'|'frontier-defense'|'frontier-seal-decision'|'beast-tide-opening'|'first-wave-hold'|'first-wave-proof'|'vein-reach'|'vein-resolution'|'corrupted-den-report'|'alpha-hearing'|'alpha-plan'|'beast-hall-approach'|'beast-hall-bond',target:number,name?:string,location?:string,area?:string,locationId?:string,minimumDepth?:number}} JourneyObjective */
+/** @typedef {{id:string,label:string,type:'contact'|'survey'|'training'|'gather'|'craft'|'lesson'|'foundation'|'seclusion-entry'|'seclusion'|'deployment-drill'|'deployment-event'|'fading-soil-study'|'fading-soil-response'|'blight-inspection'|'blight-trial-verification'|'mineral-hearing'|'mineral-decision'|'antidote-gathering'|'antidote-treatment'|'frontier-defense'|'frontier-seal-decision'|'beast-tide-opening'|'first-wave-hold'|'first-wave-proof'|'vein-reach'|'vein-resolution'|'corrupted-den-report'|'alpha-hearing'|'alpha-plan'|'beast-hall-approach'|'beast-hall-bond'|'permafrost-exploration'|'permafrost-deep'|'permafrost-escape',target:number,name?:string,location?:string,area?:string,locationId?:string,minimumDepth?:number}} JourneyObjective */
 /** @typedef {{id:string,label:string,sourceQuest:string,scope:'verified-chapter'|'preparation',location:string,story?:string,objectives:readonly JourneyObjective[]}} JourneyDefinition */
 /** @param {JourneyDefinition} definition */
 function definition(definition){return Object.freeze({...definition,objectives:Object.freeze(definition.objectives.map(row=>Object.freeze({...row})))});}
@@ -52,6 +53,10 @@ export const JOURNEY_QUESTS=Object.freeze(Object.fromEntries([
  definition({id:'secluded-path',label:'The Secluded Path: emerge from Dao Step Three',sourceQuest:'The Secluded Path',scope:'verified-chapter',location:'Cloud Recess Tavern',objectives:[
   {id:'find_a_cave',label:'Enter one of the mapped secluded meditation caves.',type:'seclusion-entry',target:1},
   {id:'walk_the_dao_steps',label:'Reach Meditation Depth 3 in that cave, then emerge alive.',type:'seclusion',target:1,minimumDepth:3}]}),
+ definition({id:'permafrost-ruins',label:'Delve - Permafrost Ruins: explore, press deeper, and escape the thaw',sourceQuest:PERMAFROST_QUEST,scope:'verified-chapter',location:'Permafrost Ruins',objectives:[
+  {id:'explore_the_ruins',label:'Open the bounded expedition and explore the outer ruins.',type:'permafrost-exploration',target:1},
+  {id:'press_the_deep',label:'Survive a careful or bold push into the deeper ruins.',type:'permafrost-deep',target:1},
+  {id:'flee_the_thaw',label:'Escape alive by actual travel to a mapped safe settlement before the thaw deadline.',type:'permafrost-escape',target:1}]}),
  definition({id:'first-deployment',label:'First Deployment: drill and field decision',sourceQuest:'First Deployment',scope:'verified-chapter',location:'Iron Gate Fortress',objectives:[
   {id:'finish_the_drill',label:"Complete Sergeant Jin's Spear Wall and Shield-Spear Combination drills.",type:'deployment-drill',target:1},
   {id:'hold_or_break',label:"Survive the coordinated-beast deployment, choose a response, and resolve Jin's judgment.",type:'deployment-event',target:1}]}),
@@ -89,7 +94,7 @@ export const JOURNEY_QUESTS=Object.freeze(Object.fromEntries([
  ].map(row=>[row.id,row])));
 // These source quests are not part of the generated starter-quest projection;
 // their identities are checked against supplied JSON data, never authored scripts.
-const NON_STARTER_QUESTS=new Set(['secluded-path','fading-soil','spirit-grain-blight','spirit-vein-divine-stone','poison-antidote-emergency','frontier-siege','beast-hall-initiation','beast-tide-rising','beast-tide-first-wave','beast-tide-cleansing','beast-tide-corrupted-den','beast-tide-alpha-plea']);
+const NON_STARTER_QUESTS=new Set(['secluded-path','permafrost-ruins','fading-soil','spirit-grain-blight','spirit-vein-divine-stone','poison-antidote-emergency','frontier-siege','beast-hall-initiation','beast-tide-rising','beast-tide-first-wave','beast-tide-cleansing','beast-tide-corrupted-den','beast-tide-alpha-plea']);
 for(const row of Object.values(JOURNEY_QUESTS))if(!NON_STARTER_QUESTS.has(row.id)&&!Object.hasOwn(PUBLIC_START_QUESTS,row.sourceQuest))throw Error('JOURNEY_QUEST_MAPPING_DRIFT');
 function firstWaveDefinition(){
  const event=CANONICAL_PROGRESSION_CATALOG.events.find(event=>event.questId==='Beast Tide - The First Wave');
@@ -115,6 +120,7 @@ function alphaPleaDefinition(){
  return event;
 }
 const ALPHA_PLEA=alphaPleaDefinition();
+const PERMAFROST=(()=>{const rule=EXPEDITION_RULES.get(PERMAFROST_QUEST);if(!rule)throw Error('JOURNEY_QUEST_MAPPING_DRIFT');return rule;})();
 function beastHallInitiationDefinition(){
  const event=CANONICAL_PROGRESSION_CATALOG.events.find(event=>event.questId==='Sect Initiation - Myeongryang Beast Hall');
  if(!event)throw Error('JOURNEY_QUEST_MAPPING_DRIFT');
@@ -181,6 +187,9 @@ function kindsFor(objective){
   case 'alpha-plan':return ['ALPHA_PLAN'];
   case 'beast-hall-approach':return ['CANON_PROGRESSION_WANDER'];
   case 'beast-hall-bond':return ['CANON_PROGRESSION_RESPOND'];
+  case 'permafrost-exploration':return ['QUEST_EXPEDITION_OPEN'];
+  case 'permafrost-deep':return ['QUEST_EXPEDITION_PRESS'];
+  case 'permafrost-escape':return ['WORLD_EXPEDITION_TRAVEL'];
   }
 }
 /** @param {string} kind */
@@ -206,7 +215,7 @@ export function assertJourneyQuests(state){
   }
   for(const objective of def.objectives){
    const evidence=row.evidence.filter(e=>e.objectiveId===objective.id);if(!evidence.length)continue;
-   const last=evidence[evidence.length-1],name=objective.name??'',blight=state.questResolution?.records.find(r=>r.questId===BLIGHT_QUEST),mineral=state.questResolution?.records.find(r=>r.questId===MINERAL_QUEST),antidote=state.questResolution?.records.find(r=>r.questId===ANTIDOTE_QUEST),frontier=state.questResolution?.records.find(r=>r.questId===FORT_QUEST);
+   const last=evidence[evidence.length-1],name=objective.name??'',blight=state.questResolution?.records.find(r=>r.questId===BLIGHT_QUEST),mineral=state.questResolution?.records.find(r=>r.questId===MINERAL_QUEST),antidote=state.questResolution?.records.find(r=>r.questId===ANTIDOTE_QUEST),frontier=state.questResolution?.records.find(r=>r.questId===FORT_QUEST),permafrost=state.questResolution?.records.find(r=>r.questId===PERMAFROST_QUEST);
    if(objective.type==='contact'&&(!state.npcMemory?.contacts?.[name]||(state.npcMemory.contacts[name].lastSeenTick<last.tick&&(state.socialEvidence?.contacts?.[name]?.lastTick??-1)<last.tick)))fail('JOURNEY_QUEST_STATE_INVALID');
    if(objective.type==='training'&&((state.sourceSystems.training?.[name]?.sessions??0)<evidence.length||(state.sourceSystems.training?.[name]?.lastTick??-1)<last.tick))fail('JOURNEY_QUEST_STATE_INVALID');
    if(objective.type==='gather'&&(state.productionEconomy?.gathered??0)<evidence.length)fail('JOURNEY_QUEST_STATE_INVALID');
@@ -292,6 +301,26 @@ export function assertJourneyQuests(state){
      attempt?.result!=='approach'||attempt.response?.choice!=='bond'||attempt.response.tick!==e.tick||
      attempt.npcId!==event.terminal.npcId;
    }))fail('JOURNEY_QUEST_STATE_INVALID');
+   if(objective.type==='permafrost-exploration'&&evidence.some(e=>{
+    const expedition=permafrost?.expedition,opening=expedition?.opening,objectiveReceipt=permafrost?.objectives[0];
+    return e.kind!=='QUEST_EXPEDITION_OPEN'||!opening||opening.eventId!==PERMAFROST.events[0]||
+     opening.revision!==e.revision||opening.tick!==e.tick||objectiveReceipt?.objectiveId!==objective.id||
+     objectiveReceipt.kind!=='expedition-phase'||objectiveReceipt.revision!==e.revision||objectiveReceipt.tick!==e.tick;
+   }))fail('JOURNEY_QUEST_STATE_INVALID');
+   if(objective.type==='permafrost-deep'&&evidence.some(e=>{
+    const expedition=permafrost?.expedition,opening=expedition?.opening,deep=expedition?.deep,objectiveReceipt=permafrost?.objectives[1];
+    return e.kind!=='QUEST_EXPEDITION_PRESS'||!opening||!deep||opening.revision<=row.acceptedRevision||
+     deep.eventId!==PERMAFROST.events[1]||deep.revision!==e.revision||deep.tick!==e.tick||
+     objectiveReceipt?.objectiveId!==objective.id||objectiveReceipt.kind!=='expedition-phase'||
+     objectiveReceipt.revision!==e.revision||objectiveReceipt.tick!==e.tick;
+   }))fail('JOURNEY_QUEST_STATE_INVALID');
+   if(objective.type==='permafrost-escape'&&evidence.some(e=>{
+    const expedition=permafrost?.expedition,terminal=expedition?.terminal,objectiveReceipt=permafrost?.objectives[2];
+    return e.kind!=='WORLD_EXPEDITION_TRAVEL'||!expedition?.deep||terminal?.outcome!=='escaped'||
+     terminal.eventId!==PERMAFROST.events[2]||terminal.revision!==e.revision||terminal.tick!==e.tick||
+     objectiveReceipt?.objectiveId!==objective.id||objectiveReceipt.kind!=='expedition-phase'||
+     objectiveReceipt.revision!==e.revision||objectiveReceipt.tick!==e.tick;
+   }))fail('JOURNEY_QUEST_STATE_INVALID');
   }
   if(row.evidence.length===objectives.length){
    if(row.completedRevision!==revision||row.completedTick!==tick)fail('JOURNEY_QUEST_STATE_INVALID');
@@ -317,6 +346,8 @@ export function assertJourneyQuests(state){
    if(alphaChapter?.completedRevision===null&&(state.alphaPlea?.story||alphaProgress?.story))fail('JOURNEY_QUEST_STATE_INVALID');
    const beastHallChapter=ledger.records['beast-hall-initiation'],beastHallProgress=state.eventProgression?.records.find(r=>r.eventId===BEAST_HALL_INITIATION.eventId);
    if(beastHallChapter?.completedRevision===null&&beastHallProgress?.story)fail('JOURNEY_QUEST_STATE_INVALID');
+   const permafrostChapter=ledger.records['permafrost-ruins'],permafrostProgress=state.questResolution?.records.find(r=>r.questId===PERMAFROST_QUEST);
+   if(permafrostChapter?.completedRevision===null&&permafrostProgress?.objectives.some(e=>e.kind==='player-attested'))fail('JOURNEY_QUEST_STATE_INVALID');
   const beastTideChapter=ledger.records['beast-tide-rising'],beastTideReceipt=state.questResolution?.records.find(r=>r.questId===BEAST_TIDE_QUEST),beastEvidence=beastTideChapter?.evidence[0],beastEvent=beastTideReceipt?.fieldEvent;
  if(beastTideChapter?.completedRevision===null&&beastTideReceipt?.objectives.some(e=>e.kind==='player-attested'))fail('JOURNEY_QUEST_STATE_INVALID');
  if(beastTideChapter&&((beastEvent&&(!beastEvidence||beastTideChapter.acceptedRevision>=beastEvent.revision||beastEvidence.revision!==beastEvent.revision))||(!beastEvent&&beastEvidence)))fail('JOURNEY_QUEST_STATE_INVALID');
@@ -351,6 +382,7 @@ export function previewJourneyQuest(state,command){
     const event=state.eventProgression?.records.find(r=>r.eventId===BEAST_HALL_INITIATION.eventId);
     if(event&&(event.phase!=='offered'||event.story))fail('JOURNEY_QUEST_ALREADY_PASSED');
    }
+   if(questId==='permafrost-ruins'&&state.questResolution?.records.some(r=>r.questId===PERMAFROST_QUEST))fail('JOURNEY_QUEST_ALREADY_PASSED');
   if(questId==='poison-antidote-emergency'&&(state.antidoteCase||state.questResolution?.records.some(r=>r.questId===ANTIDOTE_QUEST)))fail('JOURNEY_QUEST_ALREADY_PASSED');
   if(questId==='frontier-siege'&&(state.npcCombat?.frontier||state.questResolution?.records.some(r=>r.questId===FORT_QUEST)))fail('JOURNEY_QUEST_ALREADY_PASSED');
   if(questId==='beast-tide-rising'&&state.questResolution?.records.some(r=>r.questId===BEAST_TIDE_QUEST))fail('JOURNEY_QUEST_ALREADY_PASSED');
@@ -499,6 +531,25 @@ function matches(before,after,command,objective,priorEvidence=[]){
     event.terminal.tick===after.logicalTick&&attempt?.result==='approach'&&
     attempt.response?.choice==='bond'&&attempt.response.revision===before.revision+1&&
     attempt.response.tick===after.logicalTick&&attempt.npcId===event.terminal.npcId;
+  }
+  if(objective.type==='permafrost-exploration'){
+   const beforeRecord=before.questResolution?.records.find(r=>r.questId===PERMAFROST_QUEST),record=after.questResolution?.records.find(r=>r.questId===PERMAFROST_QUEST),opening=record?.expedition?.opening;
+   return command.kind==='QUEST_EXPEDITION_OPEN'&&!beforeRecord&&opening?.eventId===PERMAFROST.events[0]&&
+    opening.revision===before.revision+1&&opening.tick===after.logicalTick&&record?.objectives.length===1&&
+    record.objectives[0]?.objectiveId===objective.id&&record.objectives[0].kind==='expedition-phase';
+  }
+  if(objective.type==='permafrost-deep'){
+   const beforeRecord=before.questResolution?.records.find(r=>r.questId===PERMAFROST_QUEST),record=after.questResolution?.records.find(r=>r.questId===PERMAFROST_QUEST),opening=beforeRecord?.expedition?.opening,deep=record?.expedition?.deep;
+   return command.kind==='QUEST_EXPEDITION_PRESS'&&!!opening&&!beforeRecord?.expedition?.deep&&!beforeRecord?.expedition?.terminal&&
+    deep?.eventId===PERMAFROST.events[1]&&deep.revision===before.revision+1&&deep.tick===after.logicalTick&&
+    record?.objectives.length===2&&record.objectives[1]?.objectiveId===objective.id&&record.objectives[1].kind==='expedition-phase';
+  }
+  if(objective.type==='permafrost-escape'){
+   const beforeRecord=before.questResolution?.records.find(r=>r.questId===PERMAFROST_QUEST),record=after.questResolution?.records.find(r=>r.questId===PERMAFROST_QUEST),terminal=record?.expedition?.terminal;
+   return command.kind==='WORLD_EXPEDITION_TRAVEL'&&!!beforeRecord?.expedition?.deep&&!beforeRecord.expedition.terminal&&
+    terminal?.outcome==='escaped'&&terminal.eventId===PERMAFROST.events[2]&&terminal.to===command.payload.toLocation&&
+    terminal.revision===before.revision+1&&terminal.tick===after.logicalTick&&record?.objectives.length===3&&
+    record.objectives[2]?.objectiveId===objective.id&&record.objectives[2].kind==='expedition-phase';
   }
   if(objective.type==='mineral-hearing'){
    const mineral=after.questResolution?.records.find(r=>r.questId===MINERAL_QUEST);

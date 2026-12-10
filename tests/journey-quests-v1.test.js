@@ -17,6 +17,7 @@ import {WAVE_EVENT} from '../src/world/canonical-progression.js';
 import {CANONICAL_PROGRESSION_CATALOG} from '../src/world/canonical-progression-catalog.js';
 import {WAVE_SITE,WAVE_OUTPOST,WAVE_EXIT,firstWaveView} from '../src/world/first-wave.js';
 import {JOURNEY_QUESTS,JOURNEY_QUEST_KINDS,previewJourneyQuest,applyJourneyQuest,assertJourneyQuests,journeyQuestView} from '../src/world/journey-quests.js';
+import {PERMAFROST_QUEST,expeditionQuestView} from '../src/world/quest-resolution.js';
 import {RPG_SECLUSION_AREAS} from '../src/source-systems/rpg-progression.js';
 
 const attributes={body:13,agility:13,endurance:13,spirit:13,comprehension:13,presence:11};
@@ -54,6 +55,11 @@ async function prepareFirstWave(f){
  await f.run('WAIT',{ticks:16});await f.run('WORLD_EXPEDITION_SURVEY');
  assert.equal(f.state.eventProgression.records.find(r=>r.eventId===WAVE_EVENT).phase,'prepared');
 }
+async function preparePermafrost(f){
+ await f.run('WORLD_EXPEDITION_ENABLE');await f.run('NPC_NETWORK_ENABLE');await f.run('TRIGGER_QUESTS_EXPAND');await f.run('TRIGGER_QUESTS_EXPEDITIONS');
+ await travelWorldTo(f,'Permafrost Ruins');await f.run('TRIGGER_QUEST_ACCEPT',{questId:PERMAFROST_QUEST});await f.run('WORLD_EXPEDITION_SURVEY');
+ assert.equal(f.state.triggerQuests.records.find(r=>r.questId===PERMAFROST_QUEST).status,'prepared');
+}
 async function meetLocal(f,name,area){
  await moveTo(f,area);for(let i=0;i<64;i++){if(localScheduledNPCs(f.state,{limit:32}).some(n=>n.name===name)){await f.run('MEET_NPC',{name});return;}await f.run('WAIT',{ticks:1});}
  throw Error('NPC absent '+name);
@@ -77,10 +83,10 @@ async function enable(f){await f.run('JOURNEY_QUESTS_ENABLE');await f.run('EXPED
 async function file(f,id){const before=f.state;await f.run('JOURNEY_QUEST_CLAIM',{questId:id});assert.deepEqual(f.state.wallets,before.wallets);assert.deepEqual(f.state.sourceSystems,before.sourceSystems);assert.equal(row(f,id).phase,'FILED');assertState(f.state);}
 async function winningId(state,wanted){for(let i=0;i<200;i++){const commandId=`journey_roll_${state.revision}_${i}`,r=await roll({seed:state.seed,branchId:state.branchId,commandId});if((r.face>=11)===wanted)return commandId;}throw Error('No bounded roll fixture');}
 
-test('JQ-01 chapter mappings exist in source and distinguish six preparations from fifteen verified outcomes',async()=>{
+test('JQ-01 chapter mappings exist in source and distinguish six preparations from sixteen verified outcomes',async()=>{
  const source=JSON.parse(await readFile(new URL('../worldpack/New World.json',import.meta.url),'utf8'));
- assert.equal(Object.keys(JOURNEY_QUESTS).length,21);assert.equal(Object.values(JOURNEY_QUESTS).filter(q=>q.scope==='preparation').length,6);
- assert.equal(Object.values(JOURNEY_QUESTS).filter(q=>q.scope==='verified-chapter').length,15);
+ assert.equal(Object.keys(JOURNEY_QUESTS).length,22);assert.equal(Object.values(JOURNEY_QUESTS).filter(q=>q.scope==='preparation').length,6);
+ assert.equal(Object.values(JOURNEY_QUESTS).filter(q=>q.scope==='verified-chapter').length,16);
  for(const def of Object.values(JOURNEY_QUESTS)){
   assert.ok(source.quests[def.sourceQuest]);assert.ok(Object.isFrozen(def));assert.ok(Object.isFrozen(def.objectives));assert.equal(def.reward,undefined);
   for(const objective of def.objectives){assert.ok(Object.isFrozen(objective));if(objective.type==='contact')assert.ok(source.npcs[objective.name]);if(objective.type==='training')assert.ok(source.skills[objective.name]);if(objective.type==='survey')assert.ok(source.locations[objective.location].areas[objective.area]);}
@@ -97,6 +103,9 @@ test('JQ-01 chapter mappings exist in source and distinguish six preparations fr
  const beastHall=source.quests['Sect Initiation - Myeongryang Beast Hall'];
  assert.deepEqual(Object.keys(beastHall.objectives),['wander_the_forest','meet_the_beast']);
  assert.deepEqual(JOURNEY_QUESTS['beast-hall-initiation'].objectives.map(o=>o.id),Object.keys(beastHall.objectives));
+ const permafrost=source.quests[PERMAFROST_QUEST];
+ assert.deepEqual(Object.keys(permafrost.objectives),['explore_the_ruins','press_the_deep','flee_the_thaw']);
+ assert.deepEqual(JOURNEY_QUESTS['permafrost-ruins'].objectives.map(o=>o.id),Object.keys(permafrost.objectives));
  const beastTide=source.quests['Beast Tide Rising'];
  assert.deepEqual(Object.keys(beastTide.objectives),['witness_the_wrongness']);
  assert.deepEqual(JOURNEY_QUESTS['beast-tide-rising'].objectives.map(o=>o.id),Object.keys(beastTide.objectives));
@@ -304,4 +313,64 @@ test('JQ-17 First Wave player-story attestation before acceptance is not Journey
  const f=await setup({story:'Iron Body Acolyte'});await prepareFirstWave(f);
  await f.run('CANON_PROGRESSION_ATTEST',{eventId:WAVE_EVENT,outcome:'held-and-proof'});
  await f.run('JOURNEY_QUESTS_ENABLE');await deny(f.state,'JOURNEY_QUEST_ACCEPT',{questId:'beast-tide-first-wave'},'JOURNEY_QUEST_ALREADY_PASSED');
+});
+
+test('JQ-18 Permafrost preserves its three source objectives through committed exploration, deeper entry, and safe escape',async()=>{
+ const source=JSON.parse(await readFile(new URL('../worldpack/New World.json',import.meta.url),'utf8')).quests[PERMAFROST_QUEST],def=JOURNEY_QUESTS['permafrost-ruins'];
+ assert.ok(def);assert.equal(def.sourceQuest,source.name);assert.deepEqual(def.objectives.map(o=>o.id),Object.keys(source.objectives));
+ assert.equal(source.completionCondition.type,'narrative-event-completed');assert.equal(def.scope,'verified-chapter');assert.equal(def.location,'Permafrost Ruins');
+ const repo=new CampaignRepository(new MemoryStorage()),f=await setup({repo,story:'Iron Body Acolyte'});await preparePermafrost(f);
+ await f.run('JOURNEY_QUESTS_ENABLE');await f.run('JOURNEY_QUEST_ACCEPT',{questId:'permafrost-ruins'});
+ await deny(f.state,'QUEST_RESOLUTION_ATTEST',{questId:PERMAFROST_QUEST,objectiveId:'explore_the_ruins'},'JOURNEY_QUEST_STATE_INVALID');
+ await f.run('QUEST_EXPEDITION_OPEN',{questId:PERMAFROST_QUEST});
+ await f.run('QUEST_EXPEDITION_PRESS',{questId:PERMAFROST_QUEST,approach:'careful'});
+ const expedition=f.state.questResolution.records.find(r=>r.questId===PERMAFROST_QUEST).expedition,journey=f.state.journeyQuests.records['permafrost-ruins'];
+ assert.equal(row(f,'permafrost-ruins').phase,'ACTIVE');assert.equal(journey.evidence.length,2);
+ assert.deepEqual(journey.evidence.map(e=>e.objectiveId),['explore_the_ruins','press_the_deep']);
+ assert.equal(journey.evidence[0].kind,'QUEST_EXPEDITION_OPEN');assert.equal(journey.evidence[0].revision,expedition.opening.revision);
+ assert.equal(journey.evidence[1].kind,'QUEST_EXPEDITION_PRESS');assert.equal(journey.evidence[1].revision,expedition.deep.revision);
+ await deny(f.state,'JOURNEY_QUEST_CLAIM',{questId:'permafrost-ruins'},'JOURNEY_QUEST_OBJECTIVES_REQUIRED');
+ const side=await repo.fork({fromRevision:f.state.revision,newBranchId:'permafrost-before-escape'}),assets=clone(f.state.inventories),wallets=clone(f.state.wallets);
+ const forged=clone(f.state);forged.journeyQuests.records['permafrost-ruins'].evidence[1].revision++;
+ assert.throws(()=>assertJourneyQuests(forged),/JOURNEY_QUEST_STATE_INVALID/);
+ await travelWorldTo(f,'Grain Market Town');
+ assert.equal(expeditionQuestView(f.state,PERMAFROST_QUEST).completed,true);
+ assert.equal(row(f,'permafrost-ruins').phase,'READY_TO_FILE');
+ const receipt=f.state.questResolution.records.find(r=>r.questId===PERMAFROST_QUEST),terminal=receipt.expedition.terminal,last=f.state.journeyQuests.records['permafrost-ruins'].evidence[2];
+ assert.deepEqual(f.state.journeyQuests.records['permafrost-ruins'].evidence.map(e=>e.objectiveId),['explore_the_ruins','press_the_deep','flee_the_thaw']);
+ assert.equal(last.kind,'WORLD_EXPEDITION_TRAVEL');assert.equal(last.revision,terminal.revision);assert.equal(terminal.outcome,'escaped');
+ assert.equal(receipt.objectives.every(e=>e.kind==='expedition-phase'),true);
+ assert.equal(journeyQuestView(side.state).find(q=>q.id==='permafrost-ruins').phase,'ACTIVE');
+ assert.equal(journeyQuestView(side.state).find(q=>q.id==='permafrost-ruins').objectives[2].completed,0);
+ const bad=clone(f.state);bad.questResolution.records.find(r=>r.questId===PERMAFROST_QUEST).expedition.terminal.eventId='invented';
+ assert.throws(()=>assertState(bad));
+ const beforeClaim=clone(f.state);await file(f,'permafrost-ruins');
+ assert.deepEqual(f.state.inventories,beforeClaim.inventories);assert.deepEqual(f.state.wallets,wallets);assert.deepEqual(f.state.inventories,assets);
+ const head=await repo.read();assert.equal((await repo.verifyReplay()).stateHash,head.stateHash);
+ for(const format of ['v1','v2']){const target=new CampaignRepository(new MemoryStorage());assert.equal((await target.importBundle(await repo.exportBundle('branch-main',{format}))).stateHash,head.stateHash);assert.equal(journeyQuestView((await target.read()).state).find(q=>q.id==='permafrost-ruins').phase,'FILED');}
+ assert.deepEqual(await replay(f.genesis,f.events),f.state);
+});
+
+test('JQ-19 an early Permafrost exit earns no deeper-entry or thaw-escape Journey receipt',async()=>{
+ const f=await setup({story:'Iron Body Acolyte'});await preparePermafrost(f);await f.run('JOURNEY_QUESTS_ENABLE');await f.run('JOURNEY_QUEST_ACCEPT',{questId:'permafrost-ruins'});
+ await f.run('QUEST_EXPEDITION_OPEN',{questId:PERMAFROST_QUEST});await travelWorldTo(f,'Grain Market Town');
+ assert.equal(expeditionQuestView(f.state,PERMAFROST_QUEST).phase,'early-exit');
+ assert.deepEqual(f.state.journeyQuests.records['permafrost-ruins'].evidence.map(e=>e.objectiveId),['explore_the_ruins']);
+ assert.equal(row(f,'permafrost-ruins').phase,'ACTIVE');
+ await deny(f.state,'JOURNEY_QUEST_CLAIM',{questId:'permafrost-ruins'},'JOURNEY_QUEST_OBJECTIVES_REQUIRED');
+ assert.deepEqual(await replay(f.genesis,f.events),f.state);
+});
+
+test('JQ-20 prior Permafrost expedition and story-only outcome cannot be accepted retroactively',async()=>{
+ for(const mode of ['expedition','story-only']){
+  const f=await setup({story:'Iron Body Acolyte'});await preparePermafrost(f);
+  if(mode==='expedition'){
+   await f.run('QUEST_EXPEDITION_OPEN',{questId:PERMAFROST_QUEST});await f.run('QUEST_EXPEDITION_PRESS',{questId:PERMAFROST_QUEST,approach:'careful'});
+   await travelWorldTo(f,'Grain Market Town');await travelWorldTo(f,'Permafrost Ruins');
+  }else{
+   for(const objectiveId of ['explore_the_ruins','press_the_deep','flee_the_thaw'])await f.run('QUEST_RESOLUTION_ATTEST',{questId:PERMAFROST_QUEST,objectiveId});
+  }
+  await f.run('JOURNEY_QUESTS_ENABLE');
+  await deny(f.state,'JOURNEY_QUEST_ACCEPT',{questId:'permafrost-ruins'},'JOURNEY_QUEST_ALREADY_PASSED');
+ }
 });
