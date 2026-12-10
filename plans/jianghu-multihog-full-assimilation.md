@@ -177,9 +177,17 @@ Planning research only. No source code copied, no repo history changed, no depen
 
 ## Current Status Addendum
 
-**Updated:** 2026-12-09
+**Updated:** 2026-12-10
 
 This addendum supersedes only the workspace and execution-state snapshot above. Preserve the original roadmap phases, assumptions, and release gates as historical planning context.
+
+### Continued bounded development — 2026-12-10
+
+- At the user's explicit direction, implementation resumed while the native release gate remains blocked. The `Spirit Grain Blight` Journey chapter preserves `examine_the_blight` and `save_the_basin` but consumes only post-acceptance field-inspection and local-trial-verification receipts. It rejects retroactive resolution progress and player-attested substitutes; it verifies one local plot, not basin-wide recovery, and adds no reward.
+- `node --test tests/journey-quests-v1.test.js` passed **13/13**; the downstream Journey/resolution/procedural-story/trigger/agriculture/kernel/repository command passed **121/121**. The generated quest audit reports J=16, 81 exact-title references, and 107 unmapped titles (188 quests / 391 objectives).
+- Source/test/audit commit `345682a` was pushed to `origin/multihog-jianghu`; the canonical handoff records the slice and verification details.
+- Gate 1 remains **NOT PASS** and Gate 2 remains held. This source development does not substitute for separate SillyTavern, live-provider, host/provider-switch, or real-model fault-lifecycle acceptance.
+- Next development action is to screen another quest candidate against direct committed reducer evidence; no next title is selected.
 
 ### Gate 1 native acceptance update — 2026-12-09
 
@@ -205,9 +213,9 @@ This addendum supersedes only the workspace and execution-state snapshot above. 
 - Multihog remains the SillyTavern runtime. Selected Jianghu gameplay is being adapted into the existing Jianghu Engine; validated commands, event journal, repository, and deterministic replay remain the sole authority for gameplay state.
 - The current status and next bounded work item live in [`jianghu-sealed-heaven-handoff.md`](jianghu-sealed-heaven-handoff.md). Fresh-session guidance lives in [`../AGENTS.md`](../AGENTS.md); `README.md` links both.
 - The supplied world catalog matches `worldpack/New World.json` at SHA-256 `c5990bafbc0f76fedc5594219d5c7dbe612f011f4d07cecb6d9e16b45b6e0072`; no importer is needed. Parse world files as data and never execute source JavaScript or inline trigger scripts.
-- Quest implementation includes fifteen opt-in Journey chapters: six preparation-only and nine bounded verified chapters. Their evidence consumes existing receipts and does not imply full authored-story parity. Current counts and limits are summarized in the Gate 1 verification addendum above.
+- Quest implementation includes sixteen opt-in Journey chapters: six preparation-only and ten bounded verified chapters. Their evidence consumes existing receipts and does not imply full authored-story parity. Current counts and limits are summarized in the Gate 1 verification addendum above.
 - Earlier Beast Tide focused-test and catalog-audit records below are historical slice evidence. The latest Gate 1 report supersedes older statements that Playwright or TypeScript were unavailable; it records the current worktree commands and their results.
-- The next bounded implementation slice is **not authorized by this Gate 1 task**. First complete Gate 1 acceptance, especially separate native-host/provider verification; do not treat the old candidate notes below as authority to start Gate 2.
+- The Gate 1 acceptance task does not itself include further feature work. The user explicitly authorized bounded development on 2026-12-10; continue that work without changing the release gates. Gate 1 still requires separate native-host/provider verification, and no implementation slice authorizes Gate 2.
 
 ### Implemented status and evidence
 

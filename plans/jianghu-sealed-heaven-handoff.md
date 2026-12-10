@@ -1,6 +1,6 @@
 # Jianghu × Sealed Heaven — Progress and Handoff
 
-**Updated:** 2026-12-09
+**Updated:** 2026-12-10
 **Workspace:** `D:\projek\Jianghu-wuxia-xianxia_ekstension-multihog-jianghu`
 **Branch:** `multihog-jianghu` (local branch created from `main`)
 **Remote:** `origin` → `https://github.com/PaKu211/Jianghu-wuxia-xianxia_ekstension.git`; `multihog-jianghu` tracks `origin/multihog-jianghu`.
@@ -20,7 +20,7 @@ Fresh-session navigation: start at the repository-root [`AGENTS.md`](../AGENTS.m
 - Baseline HEAD: `69e2d10eaec894ebb5ee8367c692ee3adb2b10e0` on `multihog-jianghu`. The verification/code and Gate 1 notes are committed as `6f9c301409d5a290c3915a6ae02b6f1744947585` and pushed to `origin/multihog-jianghu`; this is not a release.
 - Release identity: package, manifest, and `src/version.js` all report `0.60.13-alpha.1`.
 - Source identity: `worldpack/New World.json` SHA-256 is `c5990bafbc0f76fedc5594219d5c7dbe612f011f4d07cecb6d9e16b45b6e0072`; current bytes equal the HEAD blob. Parsed `heroesVersion` is `37`; registry `SOURCE_COUNTS.heroesVersion` intentionally remains `null`.
-- Current catalog audit: 632 abilities = 17 legacy components + 123 bounded mappings + 492 unsupported effects; Journey has 15 opt-in chapters (6 preparation-only and 9 bounded receipt-backed); 81 exact source-title references and 107 unmapped titles. These are coverage counts, not claims of full source parity.
+- Current catalog audit: 632 abilities = 17 legacy components + 123 bounded mappings + 492 unsupported effects; Journey has 16 opt-in chapters (6 preparation-only and 10 bounded receipt-backed); 81 exact source-title references and 107 unmapped titles. These are coverage counts, not claims of full source parity.
 - The final local release package builder produced and read-back-verified the three versioned ZIPs under `C:\Users\PC_4\AppData\Local\Temp\opencode\jianghu-gate1-final-20261208`; the filtered extension has SHA-256 `bc0f73c099a246e7e6282131cd7b2ff2d79d1004ce154bd6c98af2fd3731fde7`. The candidate was installed only into the disposable TauriTavern test copy; no archive was published or distributed.
 - `npm.cmd run verify` passed: typecheck, 1,972/1,972 Node tests, stress checks, generated-data checks, implementation audit, and resolver tests. The complete configured `npm.cmd run verify:browser` chain passed with exit code 0 (21 task groups, 53 `PASS` log records) using installed Windows Chrome. Browser evidence is mock-host only.
 - Windows TauriTavern 2.4.0 native acceptance passed in an isolated copied portable workspace. The exact candidate ZIP (`bc0f73c099a246e7e6282131cd7b2ff2d79d1004ce154bd6c98af2fd3731fde7`) passed **17/17** native gates, followed by the group supplement (**2/2**) and provider-free disable/re-enable subset (**2/2**); executable SHA-256 remains `f346613b74d4f5f422a5f440dbc7f268bf5ded8f96049be5f2fab45febf7bfe9`, and source-install integrity passed. No installed-app profile was used or modified.
@@ -28,6 +28,15 @@ Fresh-session navigation: start at the repository-root [`AGENTS.md`](../AGENTS.m
 - The provider-free lifecycle subset verified actual TauriTavern disable/re-enable, prompt-slot/UI cleanup, unchanged canonical state during disable, and exactly one post-enable WAIT with replay verification. No inference was requested; this is not the fault-lifecycle safety supplement and does not cover host/provider switching. Reproduce with [`accept_tauri_windows_extension_toggle.py`](../scripts/native_acceptance/accept_tauri_windows_extension_toggle.py); run `e149817a` evidence is at `C:\Users\PC_4\AppData\Local\Temp\opencode\jianghu-tauri-windows-acceptance-34634a22ca61\evidence\provider-free-extension-toggle-script\results.json`. Full scope and command are in the [2026-12-09 native acceptance addendum](../docs/GATE1_NATIVE_ACCEPTANCE_2026-12-09.md).
 - SillyTavern was not found in inspected local locations. SillyTavern acceptance and live-provider/model acceptance remain **NOT RUN**; no provider/model assets were supplied. The real-model/`llama-server` fault-lifecycle supplement and host/provider switch remain outstanding.
 - The 2026-12-08 [Gate 1 report](../docs/GATE1_VERIFIED_FOUNDATION_2026-12-08.md) and [verification matrix](../docs/GATE1_VERIFICATION_MATRIX_2026-12-08.md) retain the original local/mock evidence. Updated native TauriTavern evidence and the current scoped matrix are in the [2026-12-09 native acceptance addendum](../docs/GATE1_NATIVE_ACCEPTANCE_2026-12-09.md). The [next-stage handoff](../docs/NEXT_STAGE_HANDOFF_2026-12-08.md) remains on hold pending ST/provider acceptance.
+
+## Latest development slice — 2026-12-10
+
+- Added an opt-in `Spirit Grain Blight` Journey chapter preserving `examine_the_blight` and `save_the_basin`. Its evidence is limited to the existing committed field-inspection and local-trial-verification receipts; accepting after pre-existing resolution progress is rejected, and player attestation cannot substitute while the chapter is accepted.
+- The completed chapter verifies one local crop plot only. It does not claim basin-wide recovery, complete the authored story, or grant a duplicate reward. Existing resolver/agriculture behavior remains authoritative.
+- Verification: `node --test tests/journey-quests-v1.test.js` passed **13/13**. Downstream `node --test tests/journey-quests-v1.test.js tests/quest-resolution.test.js tests/procedural-story.test.js tests/trigger-quests.test.js tests/regional-agriculture.test.js tests/kernel.test.js tests/repository.test.js` passed **121/121**. The quest-audit generator passed and reports 188 quests / 391 objectives, J=16, 81 exact title references, and 107 unmapped titles. `node --check` passed for the changed JavaScript files.
+- Typecheck and full-suite verification were not run for this JS-only slice. Gate 1 remains **NOT PASS** and Gate 2 remains held; this development does not add native-host or provider evidence.
+- Delivery: source, focused tests, audit generator, and generated audit were committed as `345682a` and pushed to `origin/multihog-jianghu`.
+- Next development action: screen another quest candidate for direct committed reducer receipts. No new candidate is selected yet; keep SillyTavern/provider acceptance separately blocked until its assets are supplied.
 
 ## Current implementation
 
