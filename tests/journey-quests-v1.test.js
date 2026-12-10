@@ -77,10 +77,10 @@ async function enable(f){await f.run('JOURNEY_QUESTS_ENABLE');await f.run('EXPED
 async function file(f,id){const before=f.state;await f.run('JOURNEY_QUEST_CLAIM',{questId:id});assert.deepEqual(f.state.wallets,before.wallets);assert.deepEqual(f.state.sourceSystems,before.sourceSystems);assert.equal(row(f,id).phase,'FILED');assertState(f.state);}
 async function winningId(state,wanted){for(let i=0;i<200;i++){const commandId=`journey_roll_${state.revision}_${i}`,r=await roll({seed:state.seed,branchId:state.branchId,commandId});if((r.face>=11)===wanted)return commandId;}throw Error('No bounded roll fixture');}
 
-test('JQ-01 chapter mappings exist in source and distinguish six preparations from fourteen verified outcomes',async()=>{
+test('JQ-01 chapter mappings exist in source and distinguish six preparations from fifteen verified outcomes',async()=>{
  const source=JSON.parse(await readFile(new URL('../worldpack/New World.json',import.meta.url),'utf8'));
- assert.equal(Object.keys(JOURNEY_QUESTS).length,20);assert.equal(Object.values(JOURNEY_QUESTS).filter(q=>q.scope==='preparation').length,6);
- assert.equal(Object.values(JOURNEY_QUESTS).filter(q=>q.scope==='verified-chapter').length,14);
+ assert.equal(Object.keys(JOURNEY_QUESTS).length,21);assert.equal(Object.values(JOURNEY_QUESTS).filter(q=>q.scope==='preparation').length,6);
+ assert.equal(Object.values(JOURNEY_QUESTS).filter(q=>q.scope==='verified-chapter').length,15);
  for(const def of Object.values(JOURNEY_QUESTS)){
   assert.ok(source.quests[def.sourceQuest]);assert.ok(Object.isFrozen(def));assert.ok(Object.isFrozen(def.objectives));assert.equal(def.reward,undefined);
   for(const objective of def.objectives){assert.ok(Object.isFrozen(objective));if(objective.type==='contact')assert.ok(source.npcs[objective.name]);if(objective.type==='training')assert.ok(source.skills[objective.name]);if(objective.type==='survey')assert.ok(source.locations[objective.location].areas[objective.area]);}
@@ -94,6 +94,9 @@ test('JQ-01 chapter mappings exist in source and distinguish six preparations fr
  const frontier=source.quests['Frontier Siege'];
  assert.deepEqual(Object.keys(frontier.objectives),['hold_the_wall','resolve_the_seal_flaw']);
  assert.deepEqual(JOURNEY_QUESTS['frontier-siege'].objectives.map(o=>o.id),Object.keys(frontier.objectives));
+ const beastHall=source.quests['Sect Initiation - Myeongryang Beast Hall'];
+ assert.deepEqual(Object.keys(beastHall.objectives),['wander_the_forest','meet_the_beast']);
+ assert.deepEqual(JOURNEY_QUESTS['beast-hall-initiation'].objectives.map(o=>o.id),Object.keys(beastHall.objectives));
  const beastTide=source.quests['Beast Tide Rising'];
  assert.deepEqual(Object.keys(beastTide.objectives),['witness_the_wrongness']);
  assert.deepEqual(JOURNEY_QUESTS['beast-tide-rising'].objectives.map(o=>o.id),Object.keys(beastTide.objectives));

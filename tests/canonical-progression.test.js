@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
 import {initialState} from '../src/core/rulesets.js';
 import {apply,preview,replay,assertState} from '../src/core/kernel.js';
 import {canonical,clone} from '../src/core/crypto.js';
@@ -48,6 +49,7 @@ async function fresh(repo=null){return prepare(await ready({repo}));}
 
 import {canonicalProgressionView,INIT_EVENT,RISING_EVENT,WAVE_EVENT,TRIAL_WINDOW,trialDraw} from '../src/world/canonical-progression.js';
 import {CANONICAL_PROGRESSION_CATALOG as C} from '../src/world/canonical-progression-catalog.js';
+import {JOURNEY_QUESTS} from '../src/world/journey-quests.js';
 const prog=(f,id=INIT_EVENT)=>f.s.eventProgression?.records.find(r=>r.eventId===id),cv=f=>canonicalProgressionView(f.s),act=(f,kind,id=INIT_EVENT,extra={})=>f.go('CANON_PROGRESSION_'+kind,{eventId:id,...extra});
 async function open({repo=null,withRoster=true,enableFirst=true,seedValue=seed,grantScroll=true}={}){const f=await fixture({story:'Iron Body Acolyte',repo,seedValue});for(const k of ['WORLD_EXPEDITION_ENABLE','NPC_NETWORK_ENABLE','TRIGGER_QUESTS_EXPAND','TRIGGER_QUESTS_EXPEDITIONS','TRIGGER_QUESTS_FIELD_EVENTS'])await f.go(k);if(enableFirst)await f.go('CANON_PROGRESSION_ENABLE');if(withRoster){for(const k of ['COMBAT_POWER_ENABLE','STUDIO_ENABLE','NPC_COMBAT_ENABLE','NPC_TACTICS_ENABLE','NPC_GROUP_ENABLE','NPC_PARTY_ENABLE'])await f.go(k);if(grantScroll)await f.go('CREATOR_ITEM',{itemId:C.scroll,operation:'add',quantity:1});for(const slot of Object.keys(f.s.sourceSystems.equipped))await f.go('SOURCE_UNEQUIP',{slot});}await travel(f,SITE);return f;}
 async function start(f){await act(f,'ACCEPT');await meet(f,'Yeou-Bi',OUTPOST);await act(f,'TRIAL_START');await move(f,C.rookery);return f;}
@@ -77,3 +79,42 @@ test('CANON-19 preexisting or remote contact/survey cannot finish new preparatio
 
 test('CANON-20 normal no-cheat path requests one real scroll, cannot repeat, binds companion',async()=>{const repo=new CampaignRepository(new MemoryStorage()),f=await open({grantScroll:false,repo});assert.equal(f.s.sourceSystems.inventory[C.scroll]??0,0);await act(f,'ACCEPT');await deny(f.s,'CANON_PROGRESSION_REQUEST_SCROLL',{eventId:INIT_EVENT});await meet(f,'Yeou-Bi',OUTPOST);const before=clone(f.s);await act(f,'REQUEST_SCROLL');assert.equal(f.s.logicalTick,before.logicalTick+1);assert.equal(f.s.sourceSystems.inventory[C.scroll],1);assert.equal(prog(f).scrollIssued.npc,'Yeou-Bi');assert.equal(prog(f).scrollIssued.quantity,1);assert.deepEqual(f.s.wallets,before.wallets);assert.deepEqual(f.s.creatorTools,before.creatorTools);for(const format of ['v1','v2']){const imported=new CampaignRepository(new MemoryStorage());await imported.importBundle(await repo.exportBundle('branch-main',{format}));assert.deepEqual((await imported.read()).state,f.s);assert.equal((await imported.verifyReplay()).stateHash,(await repo.read()).stateHash);}await deny(f.s,'CANON_PROGRESSION_REQUEST_SCROLL',{eventId:INIT_EVENT});await act(f,'TRIAL_START');await move(f,C.rookery);assert.ok(await until(f,'approach'));await act(f,'RESPOND',INIT_EVENT,{choice:'bond'});assert.equal(f.s.sourceSystems.inventory[C.scroll]??0,0);assert.equal(prog(f).phase,'completed');assert.ok(!f.events.some(e=>e.kind==='CREATOR_ITEM'));for(const format of ['v1','v2']){const imported=new CampaignRepository(new MemoryStorage());await imported.importBundle(await repo.exportBundle('branch-main',{format}));assert.deepEqual((await imported.read()).state,f.s);assert.equal((await imported.verifyReplay()).stateHash,(await repo.read()).stateHash);}await deny(f.s,'CANON_PROGRESSION_REQUEST_SCROLL',{eventId:INIT_EVENT});assert.deepEqual(await replay(f.genesis,f.events),f.s);console.log(JSON.stringify({noCheat:true,scrollIssued:prog(f).scrollIssued,terminal:prog(f).terminal,head:f.s.eventHeadHash}));});
 test('CANON-21 scroll issue requires local contact, survives withdrawal, is not repeatable after edits',async()=>{const f=await open({grantScroll:false});await act(f,'ACCEPT');await meet(f,'Yeou-Bi',OUTPOST);await move(f,C.rookery);await deny(f.s,'CANON_PROGRESSION_REQUEST_SCROLL',{eventId:INIT_EVENT});await meet(f,'Yeou-Bi',OUTPOST);await act(f,'ATTEST',INIT_EVENT,{outcome:'beast-accepted'});await deny(f.s,'CANON_PROGRESSION_REQUEST_SCROLL',{eventId:INIT_EVENT});await act(f,'RETRACT');await act(f,'REQUEST_SCROLL');await f.go('CREATOR_ITEM',{itemId:C.scroll,operation:'remove',quantity:1});await deny(f.s,'CANON_PROGRESSION_REQUEST_SCROLL',{eventId:INIT_EVENT});await f.go('CREATOR_ITEM',{itemId:C.scroll,operation:'add',quantity:1});await act(f,'WITHDRAW');assert.equal(f.s.sourceSystems.inventory[C.scroll],1);const forged=clone(f.s);forged.eventProgression.records[0].scrollIssued.quantity=2;assert.throws(()=>assertState(forged));assert.deepEqual(await replay(f.genesis,f.events),f.s);});
+
+test('JQ-28 the Beast Hall Initiation Journey preserves the source objective IDs',()=>{
+ const source=JSON.parse(readFileSync(new URL('../worldpack/New World.json',import.meta.url),'utf8')).quests['Sect Initiation - Myeongryang Beast Hall'];
+ const def=JOURNEY_QUESTS['beast-hall-initiation'];
+ assert.ok(def);
+ assert.deepEqual(def.objectives.map(objective=>objective.id),Object.keys(source.objectives));
+});
+test('JQ-29 the Beast Hall Initiation Journey consumes the voluntary approach and bond receipts',async()=>{
+ const f=await open();await f.go('JOURNEY_QUESTS_ENABLE');await f.go('JOURNEY_QUEST_ACCEPT',{questId:'beast-hall-initiation'});
+ await start(f);assert.ok(await until(f,'approach'));
+ let chapter=f.s.journeyQuests.records['beast-hall-initiation'];
+ assert.deepEqual(chapter.evidence.map(e=>[e.objectiveId,e.kind]),[['wander_the_forest','CANON_PROGRESSION_WANDER']]);
+ const bond=prog(f).trial.attempts.at(-1);
+ assert.equal(bond.result,'approach');await act(f,'RESPOND',INIT_EVENT,{choice:'bond'});
+ chapter=f.s.journeyQuests.records['beast-hall-initiation'];
+ assert.deepEqual(chapter.evidence.map(e=>[e.objectiveId,e.kind]),[['wander_the_forest','CANON_PROGRESSION_WANDER'],['meet_the_beast','CANON_PROGRESSION_RESPOND']]);
+ assert.ok(chapter.evidence[0].revision<chapter.evidence[1].revision);
+ assert.equal(chapter.completedRevision,f.s.revision);
+ const forged=clone(f.s);forged.journeyQuests.records['beast-hall-initiation'].evidence[1].revision++;
+ assert.throws(()=>assertState(forged),/JOURNEY_QUEST_STATE_INVALID/);
+ const beforeClaim=clone(f.s);await f.go('JOURNEY_QUEST_CLAIM',{questId:'beast-hall-initiation'});
+ assert.deepEqual(f.s.wallets,beforeClaim.wallets);assert.deepEqual(f.s.sourceSystems,beforeClaim.sourceSystems);
+ assert.deepEqual(await replay(f.genesis,f.events),f.s);
+});
+test('JQ-30 initiation Journey acceptance cannot credit an already started event',async()=>{
+ const f=await start(await open());assert.ok(await until(f,'approach'));await f.go('JOURNEY_QUESTS_ENABLE');
+ await deny(f.s,'JOURNEY_QUEST_ACCEPT',{questId:'beast-hall-initiation'},'JOURNEY_QUEST_ALREADY_PASSED');
+});
+test('JQ-31 dismissed or story-attested initiation cannot be accepted; active Journey rejects story substitution',async()=>{
+ for(const outcome of ['dismissed','story']){
+  const f=await open();
+  if(outcome==='dismissed')await act(f,'DISMISS');
+  else{await act(f,'ACCEPT');await act(f,'ATTEST',INIT_EVENT,{outcome:'beast-accepted'});}
+  await f.go('JOURNEY_QUESTS_ENABLE');
+  await deny(f.s,'JOURNEY_QUEST_ACCEPT',{questId:'beast-hall-initiation'},'JOURNEY_QUEST_ALREADY_PASSED');
+ }
+ const f=await open();await f.go('JOURNEY_QUESTS_ENABLE');await f.go('JOURNEY_QUEST_ACCEPT',{questId:'beast-hall-initiation'});
+ await act(f,'ACCEPT');await deny(f.s,'CANON_PROGRESSION_ATTEST',{eventId:INIT_EVENT,outcome:'beast-accepted'});
+});
