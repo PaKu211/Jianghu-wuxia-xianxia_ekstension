@@ -105,6 +105,7 @@ const mechanicNotes = {
   [FORT_QUEST]: 'Verified bounded chapter preserves both source objective IDs: an actual vanguard repelled followed by a gate watch held through dawn, then exterior ward inspection and a committed local response. It does not simulate the full siege, diagnose or repair the entire Mandate Seal, create a faction-wide effect, or grant an authored reward; this is not full source-quest parity.',
   [PERMAFROST_QUEST]: 'Bounded expedition receipts for explore/deeper/escape phases; no authored story/reward execution.',
   'Beast Tide Rising': 'Verified bounded chapter preserves objective witness_the_wrongness through the existing local outpost-relief receipt only; acceptance rejects a pre-existing event/story record, and generic attestation cannot satisfy it. The migration cause and wider tide remain unresolved; this is not full source-quest parity.',
+  'Beast Tide - The First Wave': 'Verified bounded Journey chapter preserves both source objective IDs through the existing first-wave reducer: objective hold_the_palisades is recorded only after all three local waves are held, integrity remains positive, and all six civilians are evacuated; carry_out_proof is recorded only from the committed nq_bt_firstwave report witness. Prior runs and story attestations cannot be credited retroactively; no authored reward, independently targetable beast actors, autonomous beast attacks, or basin-wide migration resolution is added. This is not full source-event parity.',
 };
 
 function disposition(id) {
@@ -158,7 +159,7 @@ const questVisibility = Object.entries(questStatuses).map(([status, count]) => `
 
 const report = `# Sealed Heaven Quest Catalog Audit
 
-**Audited:** 2026-12-08
+**Audited:** 2026-12-10
 
 **Source:** \`worldpack/New World.json\`, parsed as JSON data only. No supplied JavaScript or inline trigger script was evaluated.
 
@@ -194,6 +195,8 @@ ${rows.join('\n')}
 **Spirit Farming - The Fading Soil** is now a bounded two-objective chapter. It requires a post-acceptance meeting with Grain Master Bo-Ri, traces the source-described 15% decade-long decline from the Depleted Zone, records an Irrigation Hub study of its channels and formation lines, then commits one of the two authored response paths. The choice is journaled as local policy; crop yields, soil recovery, spirit-vein/seal changes, and downstream famine outcomes are not simulated, so this is not full source-quest parity.
 
 **Spirit Grain Blight** is now a bounded chapter that preserves \`examine_the_blight\` and \`save_the_basin\` while binding them only to the existing field-inspection and local-trial-verification receipts. Both receipts must follow chapter acceptance; existing resolution progress cannot be credited retroactively, and player attestation is rejected while the chapter is active. The completed chapter verifies one local plot only; it does not claim basin-wide recovery or add a reward.
+
+**Beast Tide - The First Wave** is now an opt-in bounded chapter preserving \`hold_the_palisades\` and \`carry_out_proof\`. The first objective requires the existing reducer's three held waves, positive integrity, and all six civilians evacuated; the second requires its committed \`nq_bt_firstwave\` report witness with both source objective IDs. Pre-existing runs and story attestations cannot be credited, and an attestation cannot substitute while the chapter is active. The reducer's local defense/evacuation abstraction does not reproduce the authored tactical battle, add independently targetable beast actors, or resolve the wider tide; it adds no reward.
 
 Other excluded examples: **Imperial Road Crisis** has General Kwon Taehyung indexed at Iron Gate Fortress, not Boundary Waystation, and no corridor/sabotage/civilian state; **Beast Bond - The First Meeting** overlaps the existing canonical beast-bond trial but its source requires Khen's Sanctuary meadow/trust/trial sequence, so do not create a parallel bond/reward flow; **The River's Warning** has no river-channel anomaly evidence. Already-supported dedicated event/quest routes remain valid existing coverage, not new slices.
 

@@ -1,6 +1,6 @@
 # Sealed Heaven Quest Catalog Audit
 
-**Audited:** 2026-12-08
+**Audited:** 2026-12-10
 
 **Source:** `worldpack/New World.json`, parsed as JSON data only. No supplied JavaScript or inline trigger script was evaluated.
 
@@ -8,7 +8,7 @@
 
 - 188 source quests and 391 source objectives inventoried. Objective-count distribution: 4 with 1 objective(s); 170 with 2 objective(s); 9 with 3 objective(s); 5 with 4 objective(s).
 - Completion-condition types: 140 story; 48 narrative-event-completed. Quest visibility: 188 hidden. Objective visibility: 190 active; 201 hidden.
-- Exact quest-title references across current catalogs/indexes: 81 of 188; 107 titles have no exact title reference. Category counts overlap: J=16, T=12, R=12, C=6, M=8, N=62, L=11.
+- Exact quest-title references across current catalogs/indexes: 81 of 188; 107 titles have no exact title reference. Category counts overlap: J=17, T=12, R=12, C=6, M=8, N=62, L=11.
 - **A title/index match is not evidence.** Trigger rules are opt-in preparation; resolution IDs provide ordered slots whose default is player attestation; condition indexes expose only condition *types*; life-quest indexes are leads. Only dedicated reducers/events that validate real commands and state receipts count as mechanical evidence.
 
 ### Evidence tags
@@ -78,7 +78,7 @@ The objective-ID column lists every source objective in source order. The dispos
 | Alliance Corruption Exposed | Court of Ascendants Scribe Pil-Mun | Court Inner Sanctum | story | study_shadow_record, choose_the_evidence_fate | — | No exact quest-title reference in the reviewed quest runtime/index catalogs. |
 | Alliance Inspector's Choice | Alliance Inspector Kwon | Dustwheel Garrison | story | finish_kwon_probe, decide_on_report | — | No exact quest-title reference in the reviewed quest runtime/index catalogs. |
 | Beast Bond - The First Hunt | Iron Bear Khen | Spirit Beast Sanctuary | story | find_corrupted_beast, defeat_it_as_a_pair | — | No exact quest-title reference in the reviewed quest runtime/index catalogs. |
-| Beast Tide - The First Wave | Myeongryang Beast Hall | Spirit Beast Forest | narrative-event-completed | hold_the_palisades, carry_out_proof | C | Canonical event nq_bt_firstwave; mapped objective IDs hold_the_palisades, carry_out_proof; behavior is owned by its event-specific reducer, with no automatic authored rewards. |
+| Beast Tide - The First Wave | Myeongryang Beast Hall | Spirit Beast Forest | narrative-event-completed | hold_the_palisades, carry_out_proof | J,C | Verified bounded Journey chapter preserves both source objective IDs through the existing first-wave reducer: objective hold_the_palisades is recorded only after all three local waves are held, integrity remains positive, and all six civilians are evacuated; carry_out_proof is recorded only from the committed nq_bt_firstwave report witness. Prior runs and story attestations cannot be credited retroactively; no authored reward, independently targetable beast actors, autonomous beast attacks, or basin-wide migration resolution is added. This is not full source-event parity. Canonical event nq_bt_firstwave; mapped objective IDs hold_the_palisades, carry_out_proof; behavior is owned by its event-specific reducer, with no automatic authored rewards. |
 | Breakthrough - Nascent Soul | Internal cultivation | Heaven-Piercing Peak | story | prepare_the_core, hatch_the_soul | — | No exact quest-title reference in the reviewed quest runtime/index catalogs. |
 | Escort the Merchant Caravan | Varies | Heavenly Market City | story | confirm_the_contract, deliver_the_caravan | N | Starter condition-type index only; no quest objective evidence. |
 | Inheritance of the Lost Dao | Wandering Swordsman Kang | Tomb of the Ancient Saint | story | enter_the_tomb, reach_the_deepest_chamber | N | Starter condition-type index only; no quest objective evidence. |
@@ -223,6 +223,8 @@ The objective-ID column lists every source objective in source order. The dispos
 **Spirit Farming - The Fading Soil** is now a bounded two-objective chapter. It requires a post-acceptance meeting with Grain Master Bo-Ri, traces the source-described 15% decade-long decline from the Depleted Zone, records an Irrigation Hub study of its channels and formation lines, then commits one of the two authored response paths. The choice is journaled as local policy; crop yields, soil recovery, spirit-vein/seal changes, and downstream famine outcomes are not simulated, so this is not full source-quest parity.
 
 **Spirit Grain Blight** is now a bounded chapter that preserves `examine_the_blight` and `save_the_basin` while binding them only to the existing field-inspection and local-trial-verification receipts. Both receipts must follow chapter acceptance; existing resolution progress cannot be credited retroactively, and player attestation is rejected while the chapter is active. The completed chapter verifies one local plot only; it does not claim basin-wide recovery or add a reward.
+
+**Beast Tide - The First Wave** is now an opt-in bounded chapter preserving `hold_the_palisades` and `carry_out_proof`. The first objective requires the existing reducer's three held waves, positive integrity, and all six civilians evacuated; the second requires its committed `nq_bt_firstwave` report witness with both source objective IDs. Pre-existing runs and story attestations cannot be credited, and an attestation cannot substitute while the chapter is active. The reducer's local defense/evacuation abstraction does not reproduce the authored tactical battle, add independently targetable beast actors, or resolve the wider tide; it adds no reward.
 
 Other excluded examples: **Imperial Road Crisis** has General Kwon Taehyung indexed at Iron Gate Fortress, not Boundary Waystation, and no corridor/sabotage/civilian state; **Beast Bond - The First Meeting** overlaps the existing canonical beast-bond trial but its source requires Khen's Sanctuary meadow/trust/trial sequence, so do not create a parallel bond/reward flow; **The River's Warning** has no river-channel anomaly evidence. Already-supported dedicated event/quest routes remain valid existing coverage, not new slices.
 

@@ -12,6 +12,10 @@ import {npcPositionAt,localScheduledNPCs} from '../src/world/npc-autonomy.js';
 import {EXPLORATION_LOCATIONS,planExpedition} from '../src/world/exploration.js';
 import {WORLD_EXPEDITION_LOCATIONS,planWorldExpedition} from '../src/world/world-exploration.js';
 import {AREA_PATHS} from '../src/world/area-rules.js';
+import {BEAST_TIDE_QUEST,BEAST_WITNESS,BEAST_OUTPOST} from '../src/world/quest-field-event.js';
+import {WAVE_EVENT} from '../src/world/canonical-progression.js';
+import {CANONICAL_PROGRESSION_CATALOG} from '../src/world/canonical-progression-catalog.js';
+import {WAVE_SITE,WAVE_OUTPOST,WAVE_EXIT,firstWaveView} from '../src/world/first-wave.js';
 import {JOURNEY_QUESTS,JOURNEY_QUEST_KINDS,previewJourneyQuest,applyJourneyQuest,assertJourneyQuests,journeyQuestView} from '../src/world/journey-quests.js';
 import {RPG_SECLUSION_AREAS} from '../src/source-systems/rpg-progression.js';
 
@@ -40,6 +44,31 @@ async function prepareBlight(f){
  await moveTo(f,'Garden of Ages');await atNPC(f,'Farmer Soo-Jin');
  assert.equal(f.state.triggerQuests.records.find(r=>r.questId==='Spirit Grain Blight').status,'prepared');
 }
+async function prepareFirstWave(f){
+ for(const kind of ['WORLD_EXPEDITION_ENABLE','NPC_NETWORK_ENABLE','TRIGGER_QUESTS_EXPAND','TRIGGER_QUESTS_EXPEDITIONS','TRIGGER_QUESTS_FIELD_EVENTS','CANON_PROGRESSION_ENABLE'])await f.run(kind);
+ await travelWorldTo(f,WAVE_SITE);await f.run('TRIGGER_QUEST_ACCEPT',{questId:BEAST_TIDE_QUEST});
+ await moveTo(f,BEAST_WITNESS);await f.run('WORLD_EXPEDITION_SURVEY');await moveTo(f,BEAST_OUTPOST);await f.run('WORLD_EXPEDITION_SURVEY');
+ assert.equal(f.state.triggerQuests.records.find(r=>r.questId===BEAST_TIDE_QUEST).status,'prepared');
+ await f.run('QUEST_FIELD_EVENT_HELP',{questId:BEAST_TIDE_QUEST,choice:'path'});await f.run('WAIT',{ticks:1});
+ await f.run('CANON_PROGRESSION_ACCEPT',{eventId:WAVE_EVENT});await meetLocal(f,'Yeou-Bi',WAVE_OUTPOST);
+ await f.run('WAIT',{ticks:16});await f.run('WORLD_EXPEDITION_SURVEY');
+ assert.equal(f.state.eventProgression.records.find(r=>r.eventId===WAVE_EVENT).phase,'prepared');
+}
+async function meetLocal(f,name,area){
+ await moveTo(f,area);for(let i=0;i<64;i++){if(localScheduledNPCs(f.state,{limit:32}).some(n=>n.name===name)){await f.run('MEET_NPC',{name});return;}await f.run('WAIT',{ticks:1});}
+ throw Error('NPC absent '+name);
+}
+async function holdFirstWave(f,choices=['redirect','redirect','redirect']){
+ await f.run('FIRST_WAVE_ENABLE');
+ for(let i=0;i<64;i++){if(localScheduledNPCs(f.state,{limit:32}).some(n=>CANONICAL_PROGRESSION_CATALOG.contacts.includes(n.name)))break;await f.run('WAIT',{ticks:1});}
+ assert.ok(localScheduledNPCs(f.state,{limit:32}).some(n=>CANONICAL_PROGRESSION_CATALOG.contacts.includes(n.name)));
+ await f.run('FIRST_WAVE_START');for(const choice of choices)await f.run('FIRST_WAVE_DEFEND',{choice});
+ if(firstWaveView(f.state).phase==='evacuate')await f.run('FIRST_WAVE_EVACUATE');
+}
+async function completeFirstWave(f,choices=['redirect','redirect','redirect']){
+ await holdFirstWave(f,choices);
+ await moveTo(f,WAVE_EXIT);await f.run('FIRST_WAVE_REPORT');
+}
 async function travelTo(f,to){const route=planExpedition(f.state.actors.pc_001.locationId,to);assert.ok(route);for(const toLocation of route.path.slice(1)){await moveTo(f,EXPLORATION_LOCATIONS[f.state.actors.pc_001.locationId].entryArea);await f.run('EXPEDITION_TRAVEL',{toLocation});}}
 async function travelWorldTo(f,to){const route=planWorldExpedition(f.state.actors.pc_001.locationId,to);assert.ok(route);for(const toLocation of route.path.slice(1)){const entry=WORLD_EXPEDITION_LOCATIONS[f.state.actors.pc_001.locationId].entryArea;if(entry)await moveTo(f,entry);await f.run('WORLD_EXPEDITION_TRAVEL',{toLocation});}}
 async function deny(s,kind,payload,code,over={}){const before=canonical(s),r=await apply(s,cmd(s,kind,payload,over));assert.equal(r.ok,false);assert.equal(r.code,code);assert.equal(canonical(s),before);assert.equal(canonical(r.nextState),before);assert.deepEqual(r.events,[]);}
@@ -48,10 +77,10 @@ async function enable(f){await f.run('JOURNEY_QUESTS_ENABLE');await f.run('EXPED
 async function file(f,id){const before=f.state;await f.run('JOURNEY_QUEST_CLAIM',{questId:id});assert.deepEqual(f.state.wallets,before.wallets);assert.deepEqual(f.state.sourceSystems,before.sourceSystems);assert.equal(row(f,id).phase,'FILED');assertState(f.state);}
 async function winningId(state,wanted){for(let i=0;i<200;i++){const commandId=`journey_roll_${state.revision}_${i}`,r=await roll({seed:state.seed,branchId:state.branchId,commandId});if((r.face>=11)===wanted)return commandId;}throw Error('No bounded roll fixture');}
 
-test('JQ-01 chapter mappings exist in source and distinguish six preparations from ten verified outcomes',async()=>{
+test('JQ-01 chapter mappings exist in source and distinguish six preparations from eleven verified outcomes',async()=>{
  const source=JSON.parse(await readFile(new URL('../worldpack/New World.json',import.meta.url),'utf8'));
- assert.equal(Object.keys(JOURNEY_QUESTS).length,16);assert.equal(Object.values(JOURNEY_QUESTS).filter(q=>q.scope==='preparation').length,6);
- assert.equal(Object.values(JOURNEY_QUESTS).filter(q=>q.scope==='verified-chapter').length,10);
+ assert.equal(Object.keys(JOURNEY_QUESTS).length,17);assert.equal(Object.values(JOURNEY_QUESTS).filter(q=>q.scope==='preparation').length,6);
+ assert.equal(Object.values(JOURNEY_QUESTS).filter(q=>q.scope==='verified-chapter').length,11);
  for(const def of Object.values(JOURNEY_QUESTS)){
   assert.ok(source.quests[def.sourceQuest]);assert.ok(Object.isFrozen(def));assert.ok(Object.isFrozen(def.objectives));assert.equal(def.reward,undefined);
   for(const objective of def.objectives){assert.ok(Object.isFrozen(objective));if(objective.type==='contact')assert.ok(source.npcs[objective.name]);if(objective.type==='training')assert.ok(source.skills[objective.name]);if(objective.type==='survey')assert.ok(source.locations[objective.location].areas[objective.area]);}
@@ -68,6 +97,9 @@ test('JQ-01 chapter mappings exist in source and distinguish six preparations fr
  const beastTide=source.quests['Beast Tide Rising'];
  assert.deepEqual(Object.keys(beastTide.objectives),['witness_the_wrongness']);
  assert.deepEqual(JOURNEY_QUESTS['beast-tide-rising'].objectives.map(o=>o.id),Object.keys(beastTide.objectives));
+ const firstWave=source.quests['Beast Tide - The First Wave'];
+ assert.deepEqual(Object.keys(firstWave.objectives),['hold_the_palisades','carry_out_proof']);
+ assert.deepEqual(JOURNEY_QUESTS['beast-tide-first-wave'].objectives.map(o=>o.id),Object.keys(firstWave.objectives));
 });
 
 test('JQ-02 opt-in and strict authority gates preserve old campaigns and caller payloads',async()=>{
@@ -213,4 +245,54 @@ test('JQ-12 Spirit Grain Blight records inspection and a verified local plot tri
 test('JQ-13 blight inspection completed before acceptance cannot earn retroactive Journey credit',async()=>{
  const f=await setup({story:'Awakening in Foreign Flesh'});await prepareBlight(f);await present(f,'Farmer Soo-Jin');await f.run('QUEST_BLIGHT_INSPECT');
  await f.run('JOURNEY_QUESTS_ENABLE');await deny(f.state,'JOURNEY_QUEST_ACCEPT',{questId:'spirit-grain-blight'},'JOURNEY_QUEST_ALREADY_PASSED');
+});
+
+test('JQ-14 Beast Tide - The First Wave binds both source objectives to held and reported receipts',async()=>{
+ const source=JSON.parse(await readFile(new URL('../worldpack/New World.json',import.meta.url),'utf8')).quests['Beast Tide - The First Wave'],def=JOURNEY_QUESTS['beast-tide-first-wave'];
+ assert.ok(def);assert.equal(def.sourceQuest,'Beast Tide - The First Wave');assert.deepEqual(def.objectives.map(o=>o.id),Object.keys(source.objectives));
+ assert.equal(source.completionCondition.type,'narrative-event-completed');assert.equal(source.completionCondition.eventId,WAVE_EVENT);
+ assert.equal(def.scope,'verified-chapter');assert.equal(def.location,WAVE_SITE);
+ const repo=new CampaignRepository(new MemoryStorage()),f=await setup({repo,story:'Iron Body Acolyte'});await prepareFirstWave(f);
+ await f.run('JOURNEY_QUESTS_ENABLE');await f.run('JOURNEY_QUEST_ACCEPT',{questId:'beast-tide-first-wave'});
+ await deny(f.state,'CANON_PROGRESSION_ATTEST',{eventId:WAVE_EVENT,outcome:'held-and-proof'},'JOURNEY_QUEST_STATE_INVALID');
+ const side=await repo.fork({fromRevision:f.state.revision,newBranchId:'first-wave-before-proof'}),assets=clone(f.state.inventories);
+ await holdFirstWave(f);assert.equal(row(f,'beast-tide-first-wave').phase,'ACTIVE');
+ assert.equal(row(f,'beast-tide-first-wave').objectives[0].completed,1);assert.equal(row(f,'beast-tide-first-wave').objectives[1].completed,0);
+ await moveTo(f,WAVE_EXIT);await f.run('FIRST_WAVE_REPORT');
+ const firstEvidence=f.state.journeyQuests.records['beast-tide-first-wave'].evidence[0];
+ assert.equal(firstEvidence.kind,'FIRST_WAVE_DEFEND');assert.equal(firstEvidence.revision,f.state.firstWave.run.rounds.at(-1).revision);
+ assert.equal(row(f,'beast-tide-first-wave').phase,'READY_TO_FILE');assert.equal(row(f,'beast-tide-first-wave').objectives[1].completed,1);
+ const witness=f.state.firstWave.run.witness,last=f.state.journeyQuests.records['beast-tide-first-wave'].evidence[1];
+ assert.deepEqual(witness.objectives,Object.keys(source.objectives));assert.equal(last.kind,'FIRST_WAVE_REPORT');assert.equal(last.revision,witness.revision);
+ assert.equal(witness.eventId,WAVE_EVENT);assert.equal(f.state.eventProgression.records.find(r=>r.eventId===WAVE_EVENT).story,null);
+ const forged=clone(f.state);forged.journeyQuests.records['beast-tide-first-wave'].evidence[1].revision++;
+ assert.throws(()=>assertJourneyQuests(forged),/JOURNEY_QUEST_STATE_INVALID/);
+ await file(f,'beast-tide-first-wave');assert.deepEqual(f.state.inventories,assets);
+ assert.equal(journeyQuestView(side.state).find(q=>q.id==='beast-tide-first-wave').phase,'ACTIVE');
+ assert.equal(journeyQuestView(side.state).find(q=>q.id==='beast-tide-first-wave').objectives[0].completed,0);
+ const head=await repo.read();assert.equal((await repo.verifyReplay()).stateHash,head.stateHash);
+ for(const format of ['v1','v2']){const target=new CampaignRepository(new MemoryStorage());assert.equal((await target.importBundle(await repo.exportBundle('branch-main',{format}))).stateHash,head.stateHash);assert.equal(journeyQuestView((await target.read()).state).find(q=>q.id==='beast-tide-first-wave').phase,'FILED');}
+ assert.deepEqual(await replay(f.genesis,f.events),f.state);
+});
+
+test('JQ-15 First Wave completed before Journey acceptance cannot receive retroactive credit',async()=>{
+ const f=await setup({story:'Iron Body Acolyte'});await prepareFirstWave(f);await completeFirstWave(f);
+ await f.run('JOURNEY_QUESTS_ENABLE');await deny(f.state,'JOURNEY_QUEST_ACCEPT',{questId:'beast-tide-first-wave'},'JOURNEY_QUEST_ALREADY_PASSED');
+});
+
+test('JQ-16 First Wave hold objective also binds to the explicit six-person evacuation receipt',async()=>{
+ const f=await setup({story:'Iron Body Acolyte'});await prepareFirstWave(f);
+ await f.run('JOURNEY_QUESTS_ENABLE');await f.run('JOURNEY_QUEST_ACCEPT',{questId:'beast-tide-first-wave'});
+ await completeFirstWave(f,['brace','brace','brace']);
+ const run=f.state.firstWave.run,evidence=f.state.journeyQuests.records['beast-tide-first-wave'].evidence[0];
+ assert.equal(firstWaveView(f.state).phase,'completed');assert.equal(evidence.kind,'FIRST_WAVE_EVACUATE');
+ assert.equal(evidence.revision,run.cleanup.revision);assert.equal(row(f,'beast-tide-first-wave').phase,'READY_TO_FILE');
+ assert.equal(row(f,'beast-tide-first-wave').objectives[0].completed,1);assert.equal(row(f,'beast-tide-first-wave').objectives[1].completed,1);
+ assert.deepEqual(await replay(f.genesis,f.events),f.state);
+});
+
+test('JQ-17 First Wave player-story attestation before acceptance is not Journey evidence',async()=>{
+ const f=await setup({story:'Iron Body Acolyte'});await prepareFirstWave(f);
+ await f.run('CANON_PROGRESSION_ATTEST',{eventId:WAVE_EVENT,outcome:'held-and-proof'});
+ await f.run('JOURNEY_QUESTS_ENABLE');await deny(f.state,'JOURNEY_QUEST_ACCEPT',{questId:'beast-tide-first-wave'},'JOURNEY_QUEST_ALREADY_PASSED');
 });
