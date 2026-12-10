@@ -17,11 +17,13 @@ import {ALCHEMY_TRIAL_LOCATION,ALCHEMY_TRIAL_AREA,ALCHEMY_TRIAL_PRODUCT} from '.
 import {FIRST_HARVEST_LOCATION,FIRST_HARVEST_AREA,FIRST_HARVEST_CYCLE_TICKS} from './first-harvest.js';
 import {FIRST_FERMENT_ACTION_TICKS,FIRST_FERMENT_JOURNEY_ID,FIRST_FERMENT_QUEST,FIRST_FERMENT_CYCLE_TICKS} from './first-ferment.js';
 import {SPIRIT_GARDEN_JOURNEY_ID,SPIRIT_GARDEN_QUEST,SPIRIT_GARDEN_LOCATION,SPIRIT_GARDEN_AREA,SPIRIT_GARDEN_SOIL_TEST_TICKS} from './spirit-garden-survey.js';
+import {WORLD_EXPEDITION_LOCATIONS,WORLD_EXPEDITION_LINKS} from './world-exploration.js';
 
 export const JOURNEY_QUEST_KINDS=Object.freeze(['JOURNEY_QUESTS_ENABLE','JOURNEY_QUEST_ACCEPT','JOURNEY_QUEST_CLAIM']);
 export const JOURNEY_QUEST_FORMAT='jianghu-journey-quests-v1';
 export const JOURNEY_QUEST_POLICY='committed-evidence-chapters-v1';
-/** @typedef {{id:string,label:string,type:'contact'|'survey'|'training'|'gather'|'craft'|'lesson'|'foundation'|'foundation-attempt'|'seclusion-entry'|'seclusion'|'deployment-drill'|'deployment-event'|'fading-soil-study'|'fading-soil-response'|'first-harvest-soil-test'|'first-harvest-crop-cycle'|'first-ferment-preparation'|'first-ferment-presentation'|'spirit-garden-soil-survey'|'blight-inspection'|'blight-trial-verification'|'mineral-hearing'|'mineral-decision'|'antidote-gathering'|'antidote-treatment'|'frontier-defense'|'frontier-seal-decision'|'beast-tide-opening'|'first-wave-hold'|'first-wave-proof'|'vein-reach'|'vein-resolution'|'corrupted-den-report'|'alpha-hearing'|'alpha-plan'|'beast-hall-approach'|'beast-hall-bond'|'permafrost-exploration'|'permafrost-deep'|'permafrost-escape'|'pagoda-ward-inspection'|'alchemy-trial-preparation'|'alchemy-trial-refinement',target:number,name?:string,location?:string,area?:string,locationId?:string,minimumDepth?:number}} JourneyObjective */
+const DEMON_LORD_BOUNDARY_ID='demon-lord-boundary-preparation',DEMON_LORD_BOUNDARY_ORIGIN='Ice Fiend Fortress',DEMON_LORD_BOUNDARY_DESTINATION='Boundary Waystation';
+/** @typedef {{id:string,label:string,type:'contact'|'survey'|'training'|'gather'|'craft'|'lesson'|'foundation'|'foundation-attempt'|'seclusion-entry'|'seclusion'|'deployment-drill'|'deployment-event'|'fading-soil-study'|'fading-soil-response'|'first-harvest-soil-test'|'first-harvest-crop-cycle'|'first-ferment-preparation'|'first-ferment-presentation'|'spirit-garden-soil-survey'|'world-arrival'|'blight-inspection'|'blight-trial-verification'|'mineral-hearing'|'mineral-decision'|'antidote-gathering'|'antidote-treatment'|'frontier-defense'|'frontier-seal-decision'|'beast-tide-opening'|'first-wave-hold'|'first-wave-proof'|'vein-reach'|'vein-resolution'|'corrupted-den-report'|'alpha-hearing'|'alpha-plan'|'beast-hall-approach'|'beast-hall-bond'|'permafrost-exploration'|'permafrost-deep'|'permafrost-escape'|'pagoda-ward-inspection'|'alchemy-trial-preparation'|'alchemy-trial-refinement',target:number,name?:string,location?:string,area?:string,locationId?:string,minimumDepth?:number}} JourneyObjective */
 /** @typedef {{id:string,label:string,sourceQuest:string,scope:'verified-chapter'|'preparation',location:string,story?:string,objectives:readonly JourneyObjective[]}} JourneyDefinition */
 /** @param {JourneyDefinition} definition */
 function definition(definition){return Object.freeze({...definition,objectives:Object.freeze(definition.objectives.map(row=>Object.freeze({...row})))});}
@@ -77,6 +79,8 @@ export const JOURNEY_QUESTS=Object.freeze(Object.fromEntries([
   {id:'explore_the_ruins',label:'Open the bounded expedition and explore the outer ruins.',type:'permafrost-exploration',target:1},
   {id:'press_the_deep',label:'Survive a careful or bold push into the deeper ruins.',type:'permafrost-deep',target:1},
   {id:'flee_the_thaw',label:'Escape alive by actual travel to a mapped safe settlement before the thaw deadline.',type:'permafrost-escape',target:1}]}),
+ definition({id:DEMON_LORD_BOUNDARY_ID,label:"Demon Lord's Wrath: prepare the mapped route to the Boundary Waystation",sourceQuest:"Demon Lord's Wrath - Reach the Boundary",scope:'preparation',location:DEMON_LORD_BOUNDARY_ORIGIN,objectives:[
+  {id:'reach_boundary_waystation',label:`After accepting at Ah-Ra's catalogued location, record a post-acceptance public-map arrival at ${DEMON_LORD_BOUNDARY_DESTINATION}; pursuit, sealed exits, the Burning Pantheon, and realm crossing are not simulated.`,type:'world-arrival',target:1,location:DEMON_LORD_BOUNDARY_DESTINATION}]}),
  definition({id:'pagoda-ward-inspection',label:"The Demon Pagoda's Whisper: inspect the exterior ward only",sourceQuest:WARD_QUEST,scope:'verified-chapter',location:'Shaolin Temple',objectives:[
   {id:'investigate_the_wards',label:'Consult Monk Jin-Tae, then record an actual exterior inspection of the sealed pagoda ward.',type:'pagoda-ward-inspection',target:1}]}),
  definition({id:'first-deployment',label:'First Deployment: drill and field decision',sourceQuest:'First Deployment',scope:'verified-chapter',location:'Iron Gate Fortress',objectives:[
@@ -116,7 +120,7 @@ export const JOURNEY_QUESTS=Object.freeze(Object.fromEntries([
  ].map(row=>[row.id,row])));
 // These source quests are not part of the generated starter-quest projection;
 // their identities are checked against supplied JSON data, never authored scripts.
-const NON_STARTER_QUESTS=new Set(['secluded-path','permafrost-ruins','pagoda-ward-inspection','fading-soil','spirit-grain-blight','spirit-vein-divine-stone','poison-antidote-emergency','frontier-siege','beast-hall-initiation','beast-tide-rising','beast-tide-first-wave','beast-tide-cleansing','beast-tide-corrupted-den','beast-tide-alpha-plea','tournament-champion-preparation','foundation-breakthrough-preparation',SPIRIT_GARDEN_JOURNEY_ID]);
+const NON_STARTER_QUESTS=new Set(['secluded-path','permafrost-ruins',DEMON_LORD_BOUNDARY_ID,'pagoda-ward-inspection','fading-soil','spirit-grain-blight','spirit-vein-divine-stone','poison-antidote-emergency','frontier-siege','beast-hall-initiation','beast-tide-rising','beast-tide-first-wave','beast-tide-cleansing','beast-tide-corrupted-den','beast-tide-alpha-plea','tournament-champion-preparation','foundation-breakthrough-preparation',SPIRIT_GARDEN_JOURNEY_ID]);
 for(const row of Object.values(JOURNEY_QUESTS))if(!NON_STARTER_QUESTS.has(row.id)&&!Object.hasOwn(PUBLIC_START_QUESTS,row.sourceQuest))throw Error('JOURNEY_QUEST_MAPPING_DRIFT');
 function firstWaveDefinition(){
  const event=CANONICAL_PROGRESSION_CATALOG.events.find(event=>event.questId==='Beast Tide - The First Wave');
@@ -156,7 +160,7 @@ function firstWaveHeld(run){
  return !!run&&run.rounds.length===WAVE_COUNT&&(run.rounds.at(-1)?.integrityAfter??INITIAL_INTEGRITY)>0&&
   run.rounds.reduce((total,round)=>total+round.evacuation.ids.length,0)+(run.cleanup?.evacuation.ids.length??0)===CIVILIANS;
 }
-/** @typedef {{objectiveId:string,kind:string,revision:number,tick:number,locationId?:string,depth?:number,result?:string,grain?:'barley'|'millet',finding?:'depleted'}} JourneyEvidence */
+/** @typedef {{objectiveId:string,kind:string,revision:number,tick:number,locationId?:string,fromLocationId?:string,visitCount?:number,depth?:number,result?:string,grain?:'barley'|'millet',finding?:'depleted'}} JourneyEvidence */
 /** @typedef {{acceptedRevision:number,acceptedTick:number,evidence:JourneyEvidence[],completedRevision:number|null,completedTick:number|null,claimedRevision:number|null,claimedTick:number|null,alchemyTrialBaseline?:{gathered:number}}} JourneyQuestRecord */
 /** @typedef {{format:string,policy:string,sourceHash:string,mapHash:string,enabledRevision:number,enabledTick:number,records:Record<string,JourneyQuestRecord>}} JourneyQuestLedger */
 /** @typedef {{id:string,from:string,to:string,disposition:'panic-flight'|'breached',woundedBefore:boolean,woundedAfter:boolean,leader:boolean,tacticalAttack:false}} JourneyFirstWaveBeast */
@@ -169,7 +173,7 @@ function firstWaveHeld(run){
 /** @typedef {{start:{revision:number,tick:number,preparationRevision:number,contact:string},deadline:number,rounds:JourneyFirstWaveRound[],cleanup:JourneyFirstWaveCleanup|null,exit:JourneyFirstWaveExit|null,witness:JourneyFirstWaveWitness|null,terminal:JourneyFirstWaveTerminal|null}} JourneyFirstWaveRun */
 /** @typedef {{version:1,policy:string,catalogHash:string,enabled:{revision:number,tick:number},run:JourneyFirstWaveRun|null,denOffer:{revision:number,tick:number,eventId:string,triggerId:string,sourceRevision:number,sourceTick:number}|null}} JourneyFirstWaveLedger */
 /** @typedef {{eventId:string,phase:string,story:{revision:number,tick:number,outcome:string}|null,accepted:{revision:number,tick:number}|null,trial:{start:{revision:number,tick:number},attempts:Array<{revision:number,tick:number,result:string,npcId:string|null,response:{revision:number,tick:number,choice:string}|null}>}|null,terminal:{revision:number,tick:number,reason:string,npcId:string|null}|null}} JourneyCanonicalProgress */
-/** @typedef {{revision:number,logicalTick:number,rulesetId:string,worldMapHash?:string,actors:Record<string,{alive:boolean,hp:number,realmId:string,locationId:string,areaId?:string}>,sourceSystems?:{format:string,storyStart:string,training?:Record<string,{sessions:number,lastTick:number}>},canonicalQuest?:import('./world-contracts.js').QuestLedger,npcMemory?:{contacts:Record<string,{lastSeenTick:number}>},npcCombat?:import('./npc-combat-contracts.js').NpcCombatLedger,socialEvidence?:{contacts:Record<string,{lastTick:number}>},productionEconomy?:{gathered:number,crafted:number},firstLesson?:{completedRevision:number|null,completedTick:number|null},firstDeployment?:import('./first-deployment.js').FirstDeploymentLedger,exploration?:{surveys:Record<string,{count:number,lastRevision:number,lastTick:number}>},worldExploration?:{surveys:Record<string,{count:number,lastRevision:number,lastTick:number}>},rpgProgression?:{meditationDepth:number,seclusion:{locationId:string,areaId:string,deepestStep:number,enteredRevision:number,enteredTick:number}|null,lastSeclusion:{revision:number,tick:number,depth:number,result:string}|null},fadingSoil?:import('./fading-soil.js').FadingSoilLedger,firstHarvest?:import('./first-harvest.js').FirstHarvestLedger,firstFerment?:import('./first-ferment.js').FirstFermentLedger,spiritGardenSurvey?:import('./spirit-garden-survey.js').SpiritGardenSurveyLedger,questResolution?:import('./quest-resolution.js').ResolutionLedger,localQuestWork?:import('./quest-resolution.js').LocalWorkLedger,antidoteCase?:import('./quest-resolution.js').AntidoteCase,cleansing?:import('./cleansing.js').CleansingLedger,corruptedDen?:import('./corrupted-den.js').DenLedger,alphaPlea?:import('./alpha-plea.js').AlphaLedger,firstWave?:JourneyFirstWaveLedger,eventProgression?:{records:Array<JourneyCanonicalProgress>},journeyQuests?:JourneyQuestLedger}} JourneyQuestState */
+/** @typedef {{revision:number,logicalTick:number,rulesetId:string,worldMapHash?:string,actors:Record<string,{alive:boolean,hp:number,realmId:string,locationId:string,areaId?:string}>,sourceSystems?:{format:string,storyStart:string,training?:Record<string,{sessions:number,lastTick:number}>},canonicalQuest?:import('./world-contracts.js').QuestLedger,npcMemory?:{contacts:Record<string,{lastSeenTick:number}>},npcCombat?:import('./npc-combat-contracts.js').NpcCombatLedger,socialEvidence?:{contacts:Record<string,{lastTick:number}>},productionEconomy?:{gathered:number,crafted:number},firstLesson?:{completedRevision:number|null,completedTick:number|null},firstDeployment?:import('./first-deployment.js').FirstDeploymentLedger,exploration?:{surveys:Record<string,{count:number,lastRevision:number,lastTick:number}>},worldExploration?:import('./world-exploration.js').WorldExplorationLedger,rpgProgression?:{meditationDepth:number,seclusion:{locationId:string,areaId:string,deepestStep:number,enteredRevision:number,enteredTick:number}|null,lastSeclusion:{revision:number,tick:number,depth:number,result:string}|null},fadingSoil?:import('./fading-soil.js').FadingSoilLedger,firstHarvest?:import('./first-harvest.js').FirstHarvestLedger,firstFerment?:import('./first-ferment.js').FirstFermentLedger,spiritGardenSurvey?:import('./spirit-garden-survey.js').SpiritGardenSurveyLedger,questResolution?:import('./quest-resolution.js').ResolutionLedger,localQuestWork?:import('./quest-resolution.js').LocalWorkLedger,antidoteCase?:import('./quest-resolution.js').AntidoteCase,cleansing?:import('./cleansing.js').CleansingLedger,corruptedDen?:import('./corrupted-den.js').DenLedger,alphaPlea?:import('./alpha-plea.js').AlphaLedger,firstWave?:JourneyFirstWaveLedger,eventProgression?:{records:Array<JourneyCanonicalProgress>},journeyQuests?:JourneyQuestLedger}} JourneyQuestState */
 /** @typedef {{actorId:string,origin:string,kind:string,payload:Record<string,unknown>,gmSchema?:number}} JourneyQuestCommand */
 /** @typedef {{kind:string,questId:string|null,revision:number,tick:number}} JourneyQuestGate */
 /** @param {string} code @returns {never} */
@@ -182,6 +186,7 @@ function kindsFor(objective){
  switch(objective.type){
   case 'contact':return ['MEET_NPC','SOCIAL_APPROACH'];
   case 'survey':return ['EXPEDITION_SURVEY','WORLD_EXPEDITION_SURVEY'];
+  case 'world-arrival':return ['WORLD_EXPEDITION_TRAVEL'];
   case 'training':return trainingKinds;
   case 'foundation-attempt':return ['BREAKTHROUGH'];
   case 'first-harvest-soil-test':return ['FIRST_HARVEST_SOIL_TEST'];
@@ -255,6 +260,7 @@ export function assertJourneyQuests(state){
    const evidenceKeys=objective.type==='seclusion'?['objectiveId','kind','revision','tick','locationId','depth','result']:
     objective.type==='seclusion-entry'?['objectiveId','kind','revision','tick','locationId']:
     objective.type==='first-ferment-preparation'?['objectiveId','kind','revision','tick','grain']:
+    objective.type==='world-arrival'?['objectiveId','kind','revision','tick','locationId','fromLocationId','visitCount']:
     objective.type==='spirit-garden-soil-survey'?['objectiveId','kind','revision','tick','finding']:['objectiveId','kind','revision','tick'];
    if(!exact(evidence,evidenceKeys)||evidence.objectiveId!==objective.id||!kindsFor(objective).includes(evidence.kind)||!int(evidence.revision,revision+1,state.revision)||!int(evidence.tick,tick+minimumTicks(evidence.kind),state.logicalTick))fail('JOURNEY_QUEST_STATE_INVALID');
    revision=evidence.revision;tick=evidence.tick;
@@ -291,6 +297,15 @@ export function assertJourneyQuests(state){
      if(!survey||survey.count<matching.length||survey.lastTick<lastSurvey.tick||survey.lastRevision<lastSurvey.revision)fail('JOURNEY_QUEST_STATE_INVALID');
     }
    }
+   if(objective.type==='world-arrival'&&evidence.some(e=>{
+    const visited=state.worldExploration?.visited[objective.location??''];
+    const from=e.fromLocationId;
+    const linked=typeof from==='string'&&WORLD_EXPEDITION_LINKS.some(link=>
+     link.from===from&&link.to===objective.location||link.to===from&&link.from===objective.location);
+    return e.kind!=='WORLD_EXPEDITION_TRAVEL'||e.revision<=row.acceptedRevision||
+     e.locationId!==objective.location||typeof from!=='string'||!Object.hasOwn(WORLD_EXPEDITION_LOCATIONS,from)||!linked||
+     !visited||!int(e.visitCount,1,visited.visits)||visited.firstTick>e.tick||visited.lastTick<e.tick;
+   }))fail('JOURNEY_QUEST_STATE_INVALID');
    if(objective.type==='lesson'&&(state.firstLesson?.completedRevision!==last.revision||state.firstLesson.completedTick!==last.tick))fail('JOURNEY_QUEST_STATE_INVALID');
    if(objective.type==='foundation'&&['Uncultivated','Qi Condensation'].includes(state.actors.pc_001.realmId))fail('JOURNEY_QUEST_STATE_INVALID');
    if(objective.type==='seclusion-entry'&&evidence.some(e=>e.kind!=='SECLUSION_ENTER'||!Object.hasOwn(RPG_SECLUSION_AREAS,e.locationId??'')))fail('JOURNEY_QUEST_STATE_INVALID');
@@ -515,6 +530,16 @@ function matches(before,after,command,objective,priorEvidence=[]){
  if(objective.type==='survey'){
   const pc=after.actors.pc_001,key=JSON.stringify([objective.location,objective.area]),field=command.kind==='WORLD_EXPEDITION_SURVEY'?'worldExploration':'exploration',a=before[field]?.surveys?.[key],b=after[field]?.surveys?.[key];
   return pc.locationId===objective.location&&pc.areaId===objective.area&&!!b&&b.count===(a?.count??0)+1&&b.lastRevision===before.revision+1&&b.lastTick===after.logicalTick;
+ }
+ if(objective.type==='world-arrival'){
+  const accepted=before.journeyQuests?.records[DEMON_LORD_BOUNDARY_ID]?.acceptedRevision;
+  const destination=objective.location??'',prior=before.worldExploration?.visited[destination],visited=after.worldExploration?.visited[destination],trip=after.worldExploration?.lastTrip;
+  return command.kind==='WORLD_EXPEDITION_TRAVEL'&&!!before.worldExploration&&accepted!==undefined&&
+   accepted<before.revision+1&&command.payload.toLocation===destination&&
+   after.worldExploration?.trips===before.worldExploration.trips+1&&visited?.visits===(prior?.visits??0)+1&&
+   visited.lastTick===after.logicalTick&&
+   trip?.revision===before.revision+1&&trip.from===before.actors.pc_001.locationId&&trip.to===destination&&
+   trip.departureTick===before.logicalTick&&trip.arrivalTick===after.logicalTick&&after.actors.pc_001.locationId===destination;
  }
   if(objective.type==='training'){
    const a=before.sourceSystems?.training?.[name],b=after.sourceSystems?.training?.[name];
@@ -779,6 +804,11 @@ export function advanceJourneyQuests(before,draft,command){
    const finding=draft.spiritGardenSurvey?.survey?.diagnosis;
    if(finding!=='depleted')fail('JOURNEY_QUEST_STATE_INVALID');
    evidence[evidence.length-1]={...latestEvidence,finding};
+  }
+  if(objective.type==='world-arrival'){
+   const world=draft.worldExploration,trip=world?.lastTrip,visitCount=world?.visited[objective.location??'']?.visits;
+   if(!trip||trip.to!==objective.location||visitCount===undefined)fail('JOURNEY_QUEST_STATE_INVALID');
+   evidence[evidence.length-1]={...latestEvidence,locationId:trip.to,fromLocationId:trip.from,visitCount};
   }
   records[id]={...row,evidence,completedRevision:done?revision:null,completedTick:done?draft.logicalTick:null};
   updates.push(`${def.label}: ${done?'objectives complete; file the receipt':objective.label}`);

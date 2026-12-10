@@ -1,6 +1,6 @@
 # Sealed Heaven Quest Catalog Audit
 
-**Audited:** 2026-12-10
+**Audited:** 2026-12-11
 
 **Source:** `worldpack/New World.json`, parsed as JSON data only. No supplied JavaScript or inline trigger script was evaluated.
 
@@ -8,8 +8,8 @@
 
 - 188 source quests and 391 source objectives inventoried. Objective-count distribution: 4 with 1 objective(s); 170 with 2 objective(s); 9 with 3 objective(s); 5 with 4 objective(s).
 - Completion-condition types: 140 story; 48 narrative-event-completed. Quest visibility: 188 hidden. Objective visibility: 190 active; 201 hidden.
-- Journey has 29 opt-in chapters: 9 preparation-only and 20 bounded receipt-backed.
-- Exact quest-title references across current catalogs/indexes: 81 of 188; 107 titles have no exact title reference. Category counts overlap: J=25, T=12, R=12, C=6, M=8, N=62, L=11.
+- Journey has 30 opt-in chapters: 10 preparation-only and 20 bounded receipt-backed.
+- Exact quest-title references across current catalogs/indexes: 82 of 188; 106 titles have no exact title reference. Category counts overlap: J=26, T=12, R=12, C=6, M=8, N=62, L=11.
 - **A title/index match is not evidence.** Trigger rules are opt-in preparation; resolution IDs provide ordered slots whose default is player attestation; condition indexes expose only condition *types*; life-quest indexes are leads. Only dedicated reducers/events that validate real commands and state receipts count as mechanical evidence.
 
 ### Evidence tags
@@ -145,7 +145,7 @@ The objective-ID column lists every source objective in source order. The dispos
 | The Sealed Heavens - Godshollow Gambit | The Keeper | Godshollow Core | narrative-event-completed | reach_the_hall, hear_the_pantheon | — | No exact quest-title reference in the reviewed quest runtime/index catalogs. |
 | Beast King's Domain - Survive the Alpha | The wilderness | Ridgeback Trail Hut | story | read_the_alpha, settle_the_territory | N | Starter condition-type index only; no quest objective evidence. |
 | Breakthrough - Foundation Establishment | Internal cultivation | White Jade Academy | story | prepare_to_break_through, open_the_meridians | J,M,N | Two opt-in Journey stages consume existing canonical BREAKTHROUGH evidence: the preparation lead records only the first accepted attempt, while the outcome chapter records a successful Qi Condensation-to-Foundation transition. No preparation/site choice or twelve-meridian count is validated. |
-| Demon Lord's Wrath - Reach the Boundary | Heavenly Demon Cult | Boundary Waystation | narrative-event-completed | run_for_the_waystation, cross_the_boundary | — | No exact quest-title reference in the reviewed quest runtime/index catalogs. |
+| Demon Lord's Wrath - Reach the Boundary | Heavenly Demon Cult | Boundary Waystation | narrative-event-completed | run_for_the_waystation, cross_the_boundary | J | Journey ledger records preparation evidence only; authored story remains unresolved. |
 | Inheritance - The Price of the Lost Dao | Wandering Martial Artist | Tempest Harbor | story | study_the_scripture, choose_its_fate | — | No exact quest-title reference in the reviewed quest runtime/index catalogs. |
 | Seal Investigation - Rumors of the Veil | Court of Ascendants | Boundary Temple | story | read_the_seal, report_to_court | N | Starter condition-type index only; no quest objective evidence. |
 | Sect Initiation - Phantom Orchid Valley | Poison Sage Mu | Phantom Orchid Valley Headquarters | narrative-event-completed | brew_both_natures, drink_what_mu_points_to | N,L | Starter condition-type index only; no quest objective evidence. Life-quest NPC/location lead only; no quest objective evidence. |

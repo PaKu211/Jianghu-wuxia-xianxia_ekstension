@@ -91,9 +91,9 @@ async function enable(f){await f.run('JOURNEY_QUESTS_ENABLE');await f.run('EXPED
 async function file(f,id){const before=f.state;await f.run('JOURNEY_QUEST_CLAIM',{questId:id});assert.deepEqual(f.state.wallets,before.wallets);assert.deepEqual(f.state.sourceSystems,before.sourceSystems);assert.equal(row(f,id).phase,'FILED');assertState(f.state);}
 async function winningId(state,wanted){for(let i=0;i<200;i++){const commandId=`journey_roll_${state.revision}_${i}`,r=await roll({seed:state.seed,branchId:state.branchId,commandId});if((r.face>=11)===wanted)return commandId;}throw Error('No bounded roll fixture');}
 
-test('JQ-01 chapter mappings exist in source and distinguish nine preparations from twenty verified outcomes',async()=>{
+test('JQ-01 chapter mappings exist in source and distinguish ten preparations from twenty verified outcomes',async()=>{
  const source=JSON.parse(await readFile(new URL('../worldpack/New World.json',import.meta.url),'utf8'));
- assert.equal(Object.keys(JOURNEY_QUESTS).length,29);assert.equal(Object.values(JOURNEY_QUESTS).filter(q=>q.scope==='preparation').length,9);
+ assert.equal(Object.keys(JOURNEY_QUESTS).length,30);assert.equal(Object.values(JOURNEY_QUESTS).filter(q=>q.scope==='preparation').length,10);
  assert.equal(Object.values(JOURNEY_QUESTS).filter(q=>q.scope==='verified-chapter').length,20);
  for(const def of Object.values(JOURNEY_QUESTS)){
   assert.ok(source.quests[def.sourceQuest]);assert.ok(Object.isFrozen(def));assert.ok(Object.isFrozen(def.objectives));assert.equal(def.reward,undefined);
@@ -136,6 +136,48 @@ test('JQ-01 chapter mappings exist in source and distinguish nine preparations f
   const corruptedDen=source.quests['Beast Tide - The Corrupted Den'];
   assert.deepEqual(Object.keys(corruptedDen.objectives),['follow_the_refugees']);
   assert.deepEqual(JOURNEY_QUESTS['beast-tide-corrupted-den'].objectives.map(o=>o.id),Object.keys(corruptedDen.objectives));
+ const boundaryQuest=source.quests["Demon Lord's Wrath - Reach the Boundary"];
+ assert.deepEqual(Object.keys(boundaryQuest.objectives),['run_for_the_waystation','cross_the_boundary']);
+ assert.equal(JOURNEY_QUESTS['demon-lord-boundary-preparation'].scope,'preparation');
+ assert.deepEqual(JOURNEY_QUESTS['demon-lord-boundary-preparation'].objectives.map(o=>o.id),['reach_boundary_waystation']);
+});
+
+test('Demon Lord boundary preparation records only a fresh public-map arrival, not an escape or boundary crossing',async()=>{
+ const source=JSON.parse(await readFile(new URL('../worldpack/New World.json',import.meta.url),'utf8'));
+ const quest=source.quests["Demon Lord's Wrath - Reach the Boundary"];
+ const definition=JOURNEY_QUESTS['demon-lord-boundary-preparation'];
+ assert.ok(definition);
+ assert.equal(definition.sourceQuest,quest.name);assert.equal(definition.scope,'preparation');
+ assert.equal(definition.location,source.npcs['Demon Lord Ah-Ra'].currentLocation);
+ assert.deepEqual(definition.objectives.map(o=>o.id),['reach_boundary_waystation']);
+ assert.equal(definition.objectives[0].location,quest.questLocation);
+ const f=await setup();await enable(f);await f.run('WORLD_EXPEDITION_ENABLE');
+ await deny(f.state,'JOURNEY_QUEST_ACCEPT',{questId:definition.id},'JOURNEY_QUEST_LOCATION_REQUIRED');
+ await travelWorldTo(f,'Ice Fiend Fortress');
+ await f.run('JOURNEY_QUEST_ACCEPT',{questId:definition.id});
+ assert.equal(row(f,definition.id).phase,'ACTIVE');
+ await travelWorldTo(f,'Boundary Waystation');
+ assert.equal(row(f,definition.id).phase,'READY_TO_FILE');
+ assert.equal(row(f,definition.id).authoredStoryComplete,false);
+ const evidence=f.state.journeyQuests.records[definition.id].evidence[0];
+ assert.equal(evidence.kind,'WORLD_EXPEDITION_TRAVEL');assert.equal(evidence.locationId,'Boundary Waystation');
+ assert.equal(evidence.fromLocationId,f.state.worldExploration.lastTrip.from);
+ assert.equal(evidence.revision,f.state.worldExploration.lastTrip.revision);
+ assert.equal(evidence.tick,f.state.worldExploration.lastTrip.arrivalTick);
+ for(const mutate of [e=>e.locationId='Ice Fiend Fortress',e=>e.fromLocationId='Boundary Waystation',e=>e.fromLocationId='Unmapped Origin',e=>e.visitCount=Number.MAX_SAFE_INTEGER]){
+  const counterfeit=clone(f.state);mutate(counterfeit.journeyQuests.records[definition.id].evidence[0]);
+  assert.throws(()=>assertJourneyQuests(counterfeit),/JOURNEY_QUEST_STATE_INVALID/);
+ }
+ await file(f,definition.id);assert.deepEqual(await replay(f.genesis,f.events),f.state);
+});
+
+test('Demon Lord boundary preparation ignores a pre-acceptance visit and requires a fresh arrival',async()=>{
+ const id='demon-lord-boundary-preparation',f=await setup();await enable(f);await f.run('WORLD_EXPEDITION_ENABLE');
+ await travelWorldTo(f,'Ice Fiend Fortress');await travelWorldTo(f,'Boundary Waystation');await travelWorldTo(f,'Ice Fiend Fortress');
+ await f.run('JOURNEY_QUEST_ACCEPT',{questId:id});
+ assert.equal(row(f,id).phase,'ACTIVE');assert.equal(row(f,id).objectives[0].completed,0);
+ await travelWorldTo(f,'Boundary Waystation');
+ assert.equal(row(f,id).phase,'READY_TO_FILE');
 });
 
 test('JQ-02 opt-in and strict authority gates preserve old campaigns and caller payloads',async()=>{

@@ -1,6 +1,6 @@
 # Jianghu × Sealed Heaven — Progress and Handoff
 
-**Updated:** 2026-12-10
+**Updated:** 2026-12-11
 **Workspace:** `D:\projek\Jianghu-wuxia-xianxia_ekstension-multihog-jianghu`
 **Branch:** `multihog-jianghu` (local branch created from `main`)
 **Remote:** `origin` → `https://github.com/PaKu211/Jianghu-wuxia-xianxia_ekstension.git`; `multihog-jianghu` tracks `origin/multihog-jianghu`.
@@ -29,7 +29,21 @@ Fresh-session navigation: start at the repository-root [`AGENTS.md`](../AGENTS.m
 - SillyTavern was not found in inspected local locations. SillyTavern acceptance and live-provider/model acceptance remain **NOT RUN**; no provider/model assets were supplied. The real-model/`llama-server` fault-lifecycle supplement and host/provider switch remain outstanding.
 - The 2026-12-08 [Gate 1 report](../docs/GATE1_VERIFIED_FOUNDATION_2026-12-08.md) and [verification matrix](../docs/GATE1_VERIFICATION_MATRIX_2026-12-08.md) retain the original local/mock evidence. Updated native TauriTavern evidence and the current scoped matrix are in the [2026-12-09 native acceptance addendum](../docs/GATE1_NATIVE_ACCEPTANCE_2026-12-09.md). The [next-stage handoff](../docs/NEXT_STAGE_HANDOFF_2026-12-08.md) remains on hold pending ST/provider acceptance.
 
-## Latest development slice — 2026-12-10 — Cultivation: The Spirit Garden survey
+## Latest development slice — 2026-12-11 — Demon Lord's Wrath: boundary-route preparation
+
+- Added opt-in `demon-lord-boundary-preparation`, scoped strictly as preparation. It accepts at Ah-Ra's catalogued `Ice Fiend Fortress` location and records only a post-acceptance `WORLD_EXPEDITION_TRAVEL` arrival at the public-map `Boundary Waystation`. The receipt captures the exact destination, preceding location, and visit count; validation requires a catalogued origin connected to the destination by a public-map link. Earlier visits do not receive retroactive credit, while a new arrival after acceptance does.
+- This does not simulate or validate the source confrontation/wounding, `Burning Pantheon`, pursuit or exit-sealing deadline, or crossing the dimensional boundary. The source objective `cross_the_boundary` remains unsupported; filing does not complete the authored story or grant a reward.
+- RED command before the mapping: `node --test --test-name-pattern="Demon Lord boundary preparation" tests/journey-quests-v1.test.js` failed **2/2** new cases. After implementation, `node --test --test-name-pattern="Demon Lord boundary|JQ-01" tests/journey-quests-v1.test.js` passed **3/3** and `node --test tests/journey-quests-v1.test.js` passed **28/28**. The downstream command passed **294/294**, including deterministic replay, V1/V2 import/export, semantic replay checks, and unchanged authored assets:
+  ```text
+  node --test tests/first-ferment.test.js tests/first-harvest.test.js tests/alchemy-trial.test.js tests/journey-quests-v1.test.js tests/quest-resolution.test.js tests/local-quest-work.test.js tests/authored-quest-expansion.test.js tests/permafrost-expedition.test.js tests/cleansing.test.js tests/alpha-plea.test.js tests/corrupted-den.test.js tests/first-wave.test.js tests/canonical-progression.test.js tests/procedural-story.test.js tests/trigger-quests.test.js tests/regional-agriculture.test.js tests/regional-production.test.js tests/kernel.test.js tests/repository.test.js tests/spirit-garden-survey.test.js tests/world-exploration-v2.test.js
+  ```
+- A review follow-up added a regression check for forged non-map travel origins; the focused boundary tests passed **2/2**, and validation now rejects origins without a direct public-map link.
+- `npm.cmd run typecheck:full`, `node --check src/world/journey-quests.js`, `node --check tests/journey-quests-v1.test.js`, `git diff --check`, and quest-audit generation passed.
+- Audit: 188 quests / 391 objectives; J=26 unique source titles across 30 Journey chapters (10 preparation-only, 20 bounded receipt-backed), 82 exact-title references, and 106 unmapped titles.
+- Full-suite, boundary-contract, and native/provider acceptance were not run for this JS-only slice. Gate 1 remains **NOT PASS**; Gate 2 remains held.
+- Next development action: screen another source quest against its exact objectives and committed reducer evidence. Do not add a mapping when the available receipt cannot bind the claimed mechanic.
+
+## Previous development slice — 2026-12-10 — Cultivation: The Spirit Garden survey
 
 - Added `spirit-garden-soil-survey` as an opt-in, preparation-only Journey chapter for the source objective `survey_the_plot`. It requires the player to equip the source `Qi Soil Testing Kit` and issue a local survey receipt in `Everspring Gardens / Garden of Ages`; evidence is committed through the reducer and deterministic replay.
 - The local four-tick policy records only that the plot is depleted. It does not identify a specific missing nutrient, improve soil, grow or harvest herbs, satisfy `grow_the_garden`, or complete the authored story. No item, inventory, currency, regional yield, or reward is created or consumed.
@@ -47,7 +61,7 @@ Fresh-session navigation: start at the repository-root [`AGENTS.md`](../AGENTS.m
   - `The Imperial Examination` requires sitting the three-day examination and a landed result across law, mathematics, calligraphy, history, and moral philosophy, amid candidate factions. The existing `imperial-study` chapter records only Imperial Law/Bureaucracy practice and a Vermilion Square survey; there is no exam/result reducer, and several tested subjects and political outcomes have no canonical representation. A locally invented result would not be evidence for the source objective, so no sitting chapter or mapping was added.
   - `Escort the Merchant Caravan` requires confirming a particular contract's terms and route, then delivering a protected caravan through hazardous territory. Existing local contracts cover market assistance, a simple herb courier, and day labor; they do not represent a caravan, cargo, destination/risk terms, route choice, hazards, or caravan survival. Player travel receipts alone cannot prove delivery of the caravan, so neither source objective is mapped.
   - These source objectives remain unresolved; no title-only or player-attested mapping was added. The audit remains unchanged.
-- Next development action: screen another source quest against its exact objectives and committed reducer evidence; add no mapping unless the relevant behavior has a faithful receipt path.
+- Next development action at that slice: screen another source quest against its exact objectives and committed reducer evidence; add no mapping unless the relevant behavior has a faithful receipt path.
 
 ## Previous development slice — 2026-12-10 — Spirit Brewing: The First Ferment
 

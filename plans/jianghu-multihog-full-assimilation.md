@@ -177,7 +177,7 @@ Planning research only. No source code copied, no repo history changed, no depen
 
 ## Current Status Addendum
 
-**Updated:** 2026-12-10
+**Updated:** 2026-12-11
 
 This addendum supersedes only the workspace and execution-state snapshot above. Preserve the original roadmap phases, assumptions, and release gates as historical planning context.
 
@@ -218,6 +218,13 @@ This addendum supersedes only the workspace and execution-state snapshot above. 
 - The follow-up screen selected no new Journey chapter: `The Grain Discrepancy` has no warehouse-record/Ho Taek evidence in the abstract regional food-balance reducer; `Dao Interface Awakening` has no canonical interface receipt; Mount Hua's `seal-field` pilot does not resolve `The Failing Seal`; and existing survey/contact evidence does not identify or resolve `The River's Warning` anomaly. `Tournament Registration` has no Alliance registration, three-match sequence, recovery, or tournament-progress receipt; generic combat is not tournament evidence, and the public NPC catalog places Young Master Jin in Heavenly Market City rather than the Grounds. `The Imperial Examination` has no exam/result reducer for its five subjects and political outcomes; the existing `imperial-study` chapter is only Law/Bureaucracy practice and a city survey. These objectives remain unsupported rather than receiving title-only, invented-result, or attestation-backed mappings; the generated quest audit is unchanged.
 - Candidate screen — no `Escort the Merchant Caravan` chapter selected: existing fixed local jobs and player travel do not provide source contract-term/route confirmation or a caravan delivery receipt. Cargo, hazardous-route choice, and caravan survival remain unsupported; the generated quest audit is unchanged.
 - Next development action: screen another source quest against its exact objectives and committed reducer evidence; do not add a title-only or attestation-backed mapping.
+
+### Continued bounded development — 2026-12-11
+
+- Added `demon-lord-boundary-preparation`, an opt-in preparation-only chapter accepted at Demon Lord Ah-Ra's catalogued `Ice Fiend Fortress` location. It records only a fresh post-acceptance public-map travel receipt to `Boundary Waystation`, with a catalogued, directly linked origin; earlier visits do not count. This does not model the source confrontation, Burning Pantheon, pursuit/deadline, or a boundary crossing, and does not complete the authored story or grant rewards. `cross_the_boundary` remains unsupported.
+- The first focused run was RED (**2/2** new cases failed before implementation). The focused mapping tests passed **3/3**, the Journey suite passed **28/28**, and the downstream Journey/quest-resolution/local-work/authored-expansion/Permafrost/Beast Tide/Cleansing/Alchemy/Ferment/Harvest/Spirit Garden/kernel/repository/world-expedition suite passed **294/294**. `npm.cmd run typecheck:full`, changed-file syntax checks, `git diff --check`, and audit regeneration passed.
+- Audit totals: 188 quests / 391 objectives, J=26 unique source titles across 30 Journey chapters (10 preparation-only, 20 bounded receipt-backed), 82 exact-title references, and 106 unmapped titles. Full-suite and boundary-contract checks were not run for this JS-only slice. Gate 1 remains **NOT PASS** and Gate 2 remains held.
+- Review follow-up rejects a forged origin that is not a catalogued location with a direct public-map link; the focused boundary tests passed **2/2**.
 
 ### Gate 1 native acceptance update — 2026-12-09
 

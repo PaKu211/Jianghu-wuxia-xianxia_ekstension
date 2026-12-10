@@ -169,7 +169,7 @@ const questVisibility = Object.entries(questStatuses).map(([status, count]) => `
 
 const report = `# Sealed Heaven Quest Catalog Audit
 
-**Audited:** 2026-12-10
+**Audited:** 2026-12-11
 
 **Source:** \`worldpack/New World.json\`, parsed as JSON data only. No supplied JavaScript or inline trigger script was evaluated.
 
