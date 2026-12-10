@@ -91,10 +91,10 @@ async function enable(f){await f.run('JOURNEY_QUESTS_ENABLE');await f.run('EXPED
 async function file(f,id){const before=f.state;await f.run('JOURNEY_QUEST_CLAIM',{questId:id});assert.deepEqual(f.state.wallets,before.wallets);assert.deepEqual(f.state.sourceSystems,before.sourceSystems);assert.equal(row(f,id).phase,'FILED');assertState(f.state);}
 async function winningId(state,wanted){for(let i=0;i<200;i++){const commandId=`journey_roll_${state.revision}_${i}`,r=await roll({seed:state.seed,branchId:state.branchId,commandId});if((r.face>=11)===wanted)return commandId;}throw Error('No bounded roll fixture');}
 
-test('JQ-01 chapter mappings exist in source and distinguish eight preparations from nineteen verified outcomes',async()=>{
+test('JQ-01 chapter mappings exist in source and distinguish eight preparations from twenty verified outcomes',async()=>{
  const source=JSON.parse(await readFile(new URL('../worldpack/New World.json',import.meta.url),'utf8'));
- assert.equal(Object.keys(JOURNEY_QUESTS).length,27);assert.equal(Object.values(JOURNEY_QUESTS).filter(q=>q.scope==='preparation').length,8);
- assert.equal(Object.values(JOURNEY_QUESTS).filter(q=>q.scope==='verified-chapter').length,19);
+ assert.equal(Object.keys(JOURNEY_QUESTS).length,28);assert.equal(Object.values(JOURNEY_QUESTS).filter(q=>q.scope==='preparation').length,8);
+ assert.equal(Object.values(JOURNEY_QUESTS).filter(q=>q.scope==='verified-chapter').length,20);
  for(const def of Object.values(JOURNEY_QUESTS)){
   assert.ok(source.quests[def.sourceQuest]);assert.ok(Object.isFrozen(def));assert.ok(Object.isFrozen(def.objectives));assert.equal(def.reward,undefined);
   for(const objective of def.objectives){assert.ok(Object.isFrozen(objective));if(objective.type==='contact')assert.ok(source.npcs[objective.name]);if(objective.type==='training')assert.ok(source.skills[objective.name]);if(objective.type==='survey')assert.ok(source.locations[objective.location].areas[objective.area]);}
@@ -127,6 +127,9 @@ test('JQ-01 chapter mappings exist in source and distinguish eight preparations 
  const firstHarvest=source.quests['Spirit Farming - The First Harvest'];
  assert.equal(JOURNEY_QUESTS['farming-preparation'].scope,'preparation');
  assert.deepEqual(JOURNEY_QUESTS['farming-first-harvest'].objectives.map(o=>o.id),Object.keys(firstHarvest.objectives));
+ const firstFerment=source.quests['Spirit Brewing - The First Ferment'];
+ assert.equal(JOURNEY_QUESTS['brewing-preparation'].scope,'preparation');
+ assert.deepEqual(JOURNEY_QUESTS['brewing-first-ferment'].objectives.map(o=>o.id),Object.keys(firstFerment.objectives));
   const cleansing=source.quests['Beast Tide - The Cleansing'];
   assert.deepEqual(Object.keys(cleansing.objectives),['reach_the_vein','cleanse_or_collapse']);
   assert.deepEqual(JOURNEY_QUESTS['beast-tide-cleansing'].objectives.map(o=>o.id),Object.keys(cleansing.objectives));

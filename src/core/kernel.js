@@ -47,6 +47,7 @@ import {CURRICULUM_KINDS,assertSkillCurriculum,previewSkillCurriculum,applySkill
 import {ABILITY_KINDS,assertAbilityEffects,previewAbilityEffect,applyAbilityEffect,advanceAbilityEffects,abilityRequiresRoll,abilityMovementBlocked,abilityQiBlocked,abilityCombatModifiers,absorbAbilityDefense} from '../source-systems/ability-catalog.js';
 import {JOURNEY_QUEST_KINDS,assertJourneyQuests,previewJourneyQuest,applyJourneyQuest,advanceJourneyQuests} from '../world/journey-quests.js';
 import {FIRST_HARVEST_KINDS,assertFirstHarvest,previewFirstHarvest,applyFirstHarvest} from '../world/first-harvest.js';
+import {FIRST_FERMENT_KINDS,assertFirstFerment,previewFirstFerment,applyFirstFerment} from '../world/first-ferment.js';
 import {EXPLORATION_KINDS,assertExploration,previewExploration,applyExploration} from '../world/exploration.js';
 import {RESOURCE_RECOVERY_KINDS,assertResourceRecovery,previewResourceRecovery,applyResourceRecovery,advanceResourceRecovery} from '../source-systems/resource-recovery.js';
 import {HIGHER_CULTIVATION_KINDS,assertHigherCultivation,previewHigherCultivation,applyHigherCultivation,higherCultivationRequiresRoll} from '../source-systems/higher-cultivation.js';
@@ -90,6 +91,8 @@ for(const kind of FADING_SOIL_KINDS)COMMANDS.add(kind);
 OWNED_PATHS.add('fadingSoil');
 for(const kind of FIRST_HARVEST_KINDS)COMMANDS.add(kind);
 OWNED_PATHS.add('firstHarvest');
+for(const kind of FIRST_FERMENT_KINDS)COMMANDS.add(kind);
+OWNED_PATHS.add('firstFerment');
 /** @template S @param {string} code @param {S & {revision:number}} state */
 const failure = (code, state) => ({ok:/** @type {const} */(false),code,revision:state.revision,events:[],nextState:state,receipt:null});
 
@@ -102,7 +105,7 @@ function ensureActor(state, id) { const a=Object.hasOwn(state.actors,id)?state.a
 /** @param {import('./event-contracts.js').InventoryState} inv */
 function itemsCount(inv) {return Object.values(inv.items).reduce((a,v)=>safeAdd(a,number(v)),0);}
 /** Combined state projection for the engine's validated ledgers.
- * @typedef {import('../ai/gm-contracts.js').GMState & import('../source-systems/gameplay-contracts.js').StatusState & import('../source-systems/gameplay-contracts.js').ConsumableState & import('../source-systems/acquisition.js').ShopState & import('../world/training-spar.js').TrainingSparState & import('../world/walking.js').WalkingState & import('../world/first-lesson.js').FirstLessonState & {huaCultivation?:import('../world/mount-hua-cultivation.js').HuaCultivationLedger,huaResponse?:import('../world/mount-hua-response.js').HuaResponseLedger,sealField?:import('../world/seal-field.js').SealFieldLedger,cleansing?:import('../world/cleansing.js').CleansingLedger,alphaPlea?:import('../world/alpha-plea.js').AlphaLedger,corruptedDen?:import('../world/corrupted-den.js').DenLedger,firstWave?:import('../world/first-wave.js').FirstWaveLedger,firstDeployment?:import('../world/first-deployment.js').FirstDeploymentLedger,fadingSoil?:import('../world/fading-soil.js').FadingSoilLedger,firstHarvest?:import('../world/first-harvest.js').FirstHarvestLedger,eventProgression?:import('../world/canonical-progression.js').ProgressionLedger,proceduralStory?:import('../world/procedural-story.js').StoryLedger,regionalMarket?:import('../world/regional-market.js').MarketLedger,regionalAgriculture?:import('../world/regional-agriculture.js').AgricultureLedger,questResolution?:import('../world/quest-resolution.js').ResolutionLedger,antidoteCase?:import('../world/quest-resolution.js').AntidoteCase,localQuestWork?:import('../world/quest-resolution.js').LocalWorkLedger,triggerQuests?:import('../world/trigger-quests.js').TriggerQuestLedger,characterStart?:import('../source-systems/character-creation.js').CharacterStartReceipt,characterJourney?:import('../world/character-journey.js').CharacterJourneyReceipt}} KernelState */
+ * @typedef {import('../ai/gm-contracts.js').GMState & import('../source-systems/gameplay-contracts.js').StatusState & import('../source-systems/gameplay-contracts.js').ConsumableState & import('../source-systems/acquisition.js').ShopState & import('../world/training-spar.js').TrainingSparState & import('../world/walking.js').WalkingState & import('../world/first-lesson.js').FirstLessonState & {huaCultivation?:import('../world/mount-hua-cultivation.js').HuaCultivationLedger,huaResponse?:import('../world/mount-hua-response.js').HuaResponseLedger,sealField?:import('../world/seal-field.js').SealFieldLedger,cleansing?:import('../world/cleansing.js').CleansingLedger,alphaPlea?:import('../world/alpha-plea.js').AlphaLedger,corruptedDen?:import('../world/corrupted-den.js').DenLedger,firstWave?:import('../world/first-wave.js').FirstWaveLedger,firstDeployment?:import('../world/first-deployment.js').FirstDeploymentLedger,fadingSoil?:import('../world/fading-soil.js').FadingSoilLedger,firstHarvest?:import('../world/first-harvest.js').FirstHarvestLedger,firstFerment?:import('../world/first-ferment.js').FirstFermentLedger,eventProgression?:import('../world/canonical-progression.js').ProgressionLedger,proceduralStory?:import('../world/procedural-story.js').StoryLedger,regionalMarket?:import('../world/regional-market.js').MarketLedger,regionalAgriculture?:import('../world/regional-agriculture.js').AgricultureLedger,questResolution?:import('../world/quest-resolution.js').ResolutionLedger,antidoteCase?:import('../world/quest-resolution.js').AntidoteCase,localQuestWork?:import('../world/quest-resolution.js').LocalWorkLedger,triggerQuests?:import('../world/trigger-quests.js').TriggerQuestLedger,characterStart?:import('../source-systems/character-creation.js').CharacterStartReceipt,characterJourney?:import('../world/character-journey.js').CharacterJourneyReceipt}} KernelState */
 /** @typedef {import('./event-contracts.js').GameCommand} GameCommand */
 /** @param {KernelState} state */
 export function assertState(state) {
@@ -142,6 +145,7 @@ export function assertState(state) {
   assertAbilityEffects(state);
   assertJourneyQuests(state);
   assertFirstHarvest(state);
+  assertFirstFerment(state);
   assertFirstDeployment(state);
   assertFadingSoil(state);
   assertExploration(state);
@@ -234,6 +238,7 @@ export function preview(state, command){
     if(JOURNEY_QUEST_KINDS.includes(command.kind))previewJourneyQuest(state,command);
     if(ALCHEMY_TRIAL_KINDS.includes(command.kind))previewAlchemyTrial(state,command);
     if(FIRST_HARVEST_KINDS.includes(command.kind))previewFirstHarvest(state,command);
+    if(FIRST_FERMENT_KINDS.includes(command.kind))previewFirstFerment(state,command);
     if(EXPLORATION_KINDS.includes(command.kind))previewExploration(state,command);
     if(['MOVE_AREA','TRAVEL_LOCATION','WALK_LOCATION','EXPEDITION_TRAVEL','WORLD_EXPEDITION_TRAVEL','CHARACTER_DEPART'].includes(command.kind)&&abilityMovementBlocked(state,command.actorId))throw Error('ABILITY_MOVEMENT_BLOCKED');
     if(['MEDITATE','USE_ITEM','SECLUSION_ENTER','SECLUSION_ADVANCE','SECLUSION_HOLD'].includes(command.kind)&&abilityQiBlocked(state,command.actorId,true))throw Error('ABILITY_QI_RECOVERY_BLOCKED');
@@ -394,6 +399,7 @@ export async function apply(state,command){
     else if(JOURNEY_QUEST_KINDS.includes(command.kind)){summary=applyJourneyQuest(draft,command,previewJourneyQuest(state,command));}
     else if(ALCHEMY_TRIAL_KINDS.includes(command.kind)){summary=applyAlchemyTrial(draft,command);}
     else if(FIRST_HARVEST_KINDS.includes(command.kind)){summary=applyFirstHarvest(draft,command);}
+    else if(FIRST_FERMENT_KINDS.includes(command.kind)){summary=applyFirstFerment(draft,command);}
     else if(EXPLORATION_KINDS.includes(command.kind)){summary=applyExploration(draft,command,previewExploration(state,command));}
     else if(ABILITY_KINDS.includes(command.kind)){
       const gate=previewAbilityEffect(state,command);
