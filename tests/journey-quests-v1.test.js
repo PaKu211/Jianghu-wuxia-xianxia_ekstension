@@ -91,9 +91,9 @@ async function enable(f){await f.run('JOURNEY_QUESTS_ENABLE');await f.run('EXPED
 async function file(f,id){const before=f.state;await f.run('JOURNEY_QUEST_CLAIM',{questId:id});assert.deepEqual(f.state.wallets,before.wallets);assert.deepEqual(f.state.sourceSystems,before.sourceSystems);assert.equal(row(f,id).phase,'FILED');assertState(f.state);}
 async function winningId(state,wanted){for(let i=0;i<200;i++){const commandId=`journey_roll_${state.revision}_${i}`,r=await roll({seed:state.seed,branchId:state.branchId,commandId});if((r.face>=11)===wanted)return commandId;}throw Error('No bounded roll fixture');}
 
-test('JQ-01 chapter mappings exist in source and distinguish eight preparations from twenty verified outcomes',async()=>{
+test('JQ-01 chapter mappings exist in source and distinguish nine preparations from twenty verified outcomes',async()=>{
  const source=JSON.parse(await readFile(new URL('../worldpack/New World.json',import.meta.url),'utf8'));
- assert.equal(Object.keys(JOURNEY_QUESTS).length,28);assert.equal(Object.values(JOURNEY_QUESTS).filter(q=>q.scope==='preparation').length,8);
+ assert.equal(Object.keys(JOURNEY_QUESTS).length,29);assert.equal(Object.values(JOURNEY_QUESTS).filter(q=>q.scope==='preparation').length,9);
  assert.equal(Object.values(JOURNEY_QUESTS).filter(q=>q.scope==='verified-chapter').length,20);
  for(const def of Object.values(JOURNEY_QUESTS)){
   assert.ok(source.quests[def.sourceQuest]);assert.ok(Object.isFrozen(def));assert.ok(Object.isFrozen(def.objectives));assert.equal(def.reward,undefined);

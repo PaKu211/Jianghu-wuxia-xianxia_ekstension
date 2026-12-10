@@ -8,8 +8,8 @@
 
 - 188 source quests and 391 source objectives inventoried. Objective-count distribution: 4 with 1 objective(s); 170 with 2 objective(s); 9 with 3 objective(s); 5 with 4 objective(s).
 - Completion-condition types: 140 story; 48 narrative-event-completed. Quest visibility: 188 hidden. Objective visibility: 190 active; 201 hidden.
-- Journey has 28 opt-in chapters: 8 preparation-only and 20 bounded receipt-backed.
-- Exact quest-title references across current catalogs/indexes: 81 of 188; 107 titles have no exact title reference. Category counts overlap: J=24, T=12, R=12, C=6, M=8, N=62, L=11.
+- Journey has 29 opt-in chapters: 9 preparation-only and 20 bounded receipt-backed.
+- Exact quest-title references across current catalogs/indexes: 81 of 188; 107 titles have no exact title reference. Category counts overlap: J=25, T=12, R=12, C=6, M=8, N=62, L=11.
 - **A title/index match is not evidence.** Trigger rules are opt-in preparation; resolution IDs provide ordered slots whose default is player attestation; condition indexes expose only condition *types*; life-quest indexes are leads. Only dedicated reducers/events that validate real commands and state receipts count as mechanical evidence.
 
 ### Evidence tags
@@ -102,7 +102,7 @@ The objective-ID column lists every source objective in source order. The dispos
 | Breakthrough - Spirit Severing | Internal cultivation | Saint's Hermitage | story | name_the_attachment, sever_the_attachment | — | No exact quest-title reference in the reviewed quest runtime/index catalogs. |
 | Demonic Path - The First Price | Heavenly Demon Cult | Demonic Cult Sanctuary | narrative-event-completed | learn_the_technique, live_with_the_price | N | Starter condition-type index only; no quest objective evidence. |
 | Tournament - Dark Horse Rising | Northern Heavenly Alliance | Heavenly Tournament Grounds | narrative-event-completed | survive_the_corridor, answer_the_guild, answer_the_alliance, meet_the_beggar | — | No exact quest-title reference in the reviewed quest runtime/index catalogs. |
-| Cultivation - The Spirit Garden | Local Alchemist | Everspring Gardens | story | survey_the_plot, grow_the_garden | N | Starter condition-type index only; no quest objective evidence. |
+| Cultivation - The Spirit Garden | Local Alchemist | Everspring Gardens | story | survey_the_plot, grow_the_garden | J,N | Journey ledger records preparation evidence only; authored story remains unresolved. |
 | Delve - Ruins of the First Sect | Exploration | Ruins of the First Sect | narrative-event-completed | enter_the_ruins, reach_scripture_room | — | No exact quest-title reference in the reviewed quest runtime/index catalogs. |
 | Void Walker - The Frozen Vessel | Wandering Void Walker | Frozen Ship Graveyard | narrative-event-completed | find_the_vessel, wake_the_vessel | — | No exact quest-title reference in the reviewed quest runtime/index catalogs. |
 | Void Walker - The Space Between | Wandering Void Walker | Frozen Ship Graveyard | narrative-event-completed | enter_the_between, learn_their_want | — | No exact quest-title reference in the reviewed quest runtime/index catalogs. |
