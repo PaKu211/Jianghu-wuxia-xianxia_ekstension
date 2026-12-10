@@ -18,6 +18,7 @@ import {CANONICAL_PROGRESSION_CATALOG} from '../src/world/canonical-progression-
 import {WAVE_SITE,WAVE_OUTPOST,WAVE_EXIT,firstWaveView} from '../src/world/first-wave.js';
 import {JOURNEY_QUESTS,JOURNEY_QUEST_KINDS,previewJourneyQuest,applyJourneyQuest,assertJourneyQuests,journeyQuestView} from '../src/world/journey-quests.js';
 import {PERMAFROST_QUEST,WARD_QUEST,expeditionQuestView,questResolutionView} from '../src/world/quest-resolution.js';
+import {FOUNDATION_QUEST,canonicalQuestView} from '../src/world/canonical-quests.js';
 import {RPG_SECLUSION_AREAS} from '../src/source-systems/rpg-progression.js';
 
 const attributes={body:13,agility:13,endurance:13,spirit:13,comprehension:13,presence:11};
@@ -90,10 +91,10 @@ async function enable(f){await f.run('JOURNEY_QUESTS_ENABLE');await f.run('EXPED
 async function file(f,id){const before=f.state;await f.run('JOURNEY_QUEST_CLAIM',{questId:id});assert.deepEqual(f.state.wallets,before.wallets);assert.deepEqual(f.state.sourceSystems,before.sourceSystems);assert.equal(row(f,id).phase,'FILED');assertState(f.state);}
 async function winningId(state,wanted){for(let i=0;i<200;i++){const commandId=`journey_roll_${state.revision}_${i}`,r=await roll({seed:state.seed,branchId:state.branchId,commandId});if((r.face>=11)===wanted)return commandId;}throw Error('No bounded roll fixture');}
 
-test('JQ-01 chapter mappings exist in source and distinguish six preparations from seventeen verified outcomes',async()=>{
+test('JQ-01 chapter mappings exist in source and distinguish eight preparations from nineteen verified outcomes',async()=>{
  const source=JSON.parse(await readFile(new URL('../worldpack/New World.json',import.meta.url),'utf8'));
- assert.equal(Object.keys(JOURNEY_QUESTS).length,23);assert.equal(Object.values(JOURNEY_QUESTS).filter(q=>q.scope==='preparation').length,6);
- assert.equal(Object.values(JOURNEY_QUESTS).filter(q=>q.scope==='verified-chapter').length,17);
+ assert.equal(Object.keys(JOURNEY_QUESTS).length,27);assert.equal(Object.values(JOURNEY_QUESTS).filter(q=>q.scope==='preparation').length,8);
+ assert.equal(Object.values(JOURNEY_QUESTS).filter(q=>q.scope==='verified-chapter').length,19);
  for(const def of Object.values(JOURNEY_QUESTS)){
   assert.ok(source.quests[def.sourceQuest]);assert.ok(Object.isFrozen(def));assert.ok(Object.isFrozen(def.objectives));assert.equal(def.reward,undefined);
   for(const objective of def.objectives){assert.ok(Object.isFrozen(objective));if(objective.type==='contact')assert.ok(source.npcs[objective.name]);if(objective.type==='training')assert.ok(source.skills[objective.name]);if(objective.type==='survey')assert.ok(source.locations[objective.location].areas[objective.area]);}
@@ -123,6 +124,9 @@ test('JQ-01 chapter mappings exist in source and distinguish six preparations fr
  const firstWave=source.quests['Beast Tide - The First Wave'];
  assert.deepEqual(Object.keys(firstWave.objectives),['hold_the_palisades','carry_out_proof']);
  assert.deepEqual(JOURNEY_QUESTS['beast-tide-first-wave'].objectives.map(o=>o.id),Object.keys(firstWave.objectives));
+ const firstHarvest=source.quests['Spirit Farming - The First Harvest'];
+ assert.equal(JOURNEY_QUESTS['farming-preparation'].scope,'preparation');
+ assert.deepEqual(JOURNEY_QUESTS['farming-first-harvest'].objectives.map(o=>o.id),Object.keys(firstHarvest.objectives));
   const cleansing=source.quests['Beast Tide - The Cleansing'];
   assert.deepEqual(Object.keys(cleansing.objectives),['reach_the_vein','cleanse_or_collapse']);
   assert.deepEqual(JOURNEY_QUESTS['beast-tide-cleansing'].objectives.map(o=>o.id),Object.keys(cleansing.objectives));
@@ -165,12 +169,33 @@ test('JQ-04 farming and forge preparation use actual NPC meetings, area surveys 
  }
 });
 
-test('JQ-05 alchemy chapter consumes real practice inputs and records only the committed output',async()=>{
- const f=await setup({skills:['Alchemy']});await enable(f);await f.run('WORLD_LIFE_ENABLE');await f.run('PRODUCTION_ENABLE');await f.run('JOURNEY_QUEST_ACCEPT',{questId:'alchemy-apprenticeship'});
- await moveTo(f,'Spring Path');await f.run('HERB_GATHER');await f.run('WAIT',{ticks:16});await f.run('HERB_GATHER');
- await f.run('SOURCE_TRAIN_EXTENDED',{name:'Alchemy'});await f.run('SOURCE_TRAIN_EXTENDED',{name:'Alchemy'});await f.run('SOURCE_EQUIP',{itemId:'Alchemy Cauldron'});
- const before=f.state;await f.run('PILL_CRAFT');assert.equal(f.state.productionEconomy.crafted,before.productionEconomy.crafted+1);assert.equal(row(f,'alchemy-apprenticeship').phase,'READY_TO_FILE');
- await file(f,'alchemy-apprenticeship');assert.equal(row(f,'alchemy-apprenticeship').authoredStoryComplete,false);assert.deepEqual(await replay(f.genesis,f.events),f.state);
+test('JQ-05 alchemy chapter accepts at the Tower and keeps the practice recipe separate',async()=>{
+ const source=JSON.parse(await readFile(new URL('../worldpack/New World.json',import.meta.url),'utf8')).quests["The Master Alchemist's Trial"];
+ const def=JOURNEY_QUESTS['alchemy-tower-trial'];assert.equal(def.scope,'verified-chapter');assert.equal(def.location,'Celestial Pill Tower');
+ assert.equal(JOURNEY_QUESTS['alchemy-apprenticeship'].scope,'preparation');assert.equal(JOURNEY_QUESTS['alchemy-apprenticeship'].location,'Amber Brew Village');
+ assert.deepEqual(def.objectives.map(o=>o.id),Object.keys(source.objectives));
+ assert.deepEqual(def.objectives.map(o=>o.type),['alchemy-trial-preparation','alchemy-trial-refinement']);
+ const f=await setup({skills:['Alchemy']});await enable(f);
+ await deny(f.state,'JOURNEY_QUEST_ACCEPT',{questId:'alchemy-tower-trial'},'JOURNEY_QUEST_LOCATION_REQUIRED');
+ assert.equal(f.state.productionEconomy,undefined);assert.equal(row(f,'alchemy-tower-trial').phase,'AVAILABLE');
+});
+
+test('Tournament Champion Road records only post-acceptance contact and arena preparation, not a championship win',async()=>{
+ const source=JSON.parse(await readFile(new URL('../worldpack/New World.json',import.meta.url),'utf8')).quests['Tournament Champion Road'];
+ const def=JOURNEY_QUESTS['tournament-champion-preparation'];
+ assert.ok(def);assert.equal(def.sourceQuest,source.name);assert.equal(def.scope,'preparation');
+ assert.equal(def.location,'Heavenly Tournament Grounds');
+ assert.deepEqual(Object.keys(source.objectives),['prepare_ryu','win_the_championship']);
+ assert.deepEqual(def.objectives.map(o=>o.id),['meet_ryu','survey_arena']);
+ assert.equal(def.objectives.some(o=>o.id==='win_the_championship'),false);
+ const f=await setup();await f.run('WORLD_EXPEDITION_ENABLE');await f.run('EXPEDITION_ENABLE');
+ await travelWorldTo(f,'Heavenly Tournament Grounds');await atNPC(f,'Arena Champion Ryu');await moveTo(f,'Grand Arena');
+ await f.run('JOURNEY_QUESTS_ENABLE');await f.run('JOURNEY_QUEST_ACCEPT',{questId:def.id});
+ assert.equal(f.state.journeyQuests.records[def.id].evidence.length,0);
+ await atNPC(f,'Arena Champion Ryu');assert.equal(row(f,def.id).phase,'ACTIVE');
+ await moveTo(f,'Grand Arena');await f.run('EXPEDITION_SURVEY');
+ assert.equal(row(f,def.id).phase,'READY_TO_FILE');assert.equal(row(f,def.id).authoredStoryComplete,false);
+ await file(f,def.id);assert.equal(f.state.questResolution,undefined);assert.deepEqual(await replay(f.genesis,f.events),f.state);
 });
 
 test('JQ-06 market and examination chapters are playable through the expedition network',async()=>{
@@ -189,6 +214,57 @@ test('JQ-07 foundation chapter observes successful breakthrough and ignores fail
  await f.run('BREAKTHROUGH',{}, {commandId:await winningId(f.state,true)});assert.equal(row(f,'foundation-breakthrough').authoredStoryComplete,true);await file(f,'foundation-breakthrough');assert.deepEqual(await replay(f.genesis,f.events),f.state);
 });
 
+test('foundation preparation maps only the accepted first attempt; successful breakthrough remains a separate outcome',async()=>{
+ const source=JSON.parse(await readFile(new URL('../worldpack/New World.json',import.meta.url),'utf8'));
+ const sourceQuest=source.quests[FOUNDATION_QUEST],trigger=source.questTriggers[`${FOUNDATION_QUEST}_objective_11`];
+ const prep=JOURNEY_QUESTS['foundation-breakthrough-preparation'];
+ assert.ok(prep);assert.equal(prep.scope,'preparation');
+ assert.deepEqual(prep.objectives.map(o=>o.id),['prepare_to_break_through']);
+ assert.deepEqual(Object.keys(sourceQuest.objectives),['prepare_to_break_through','open_the_meridians']);
+ assert.equal(trigger.effects[0].objectiveId,'prepare_to_break_through');
+ const f=await setup({story:'Reborn in the Gorge',skills:['Qi Circulation'],legacy:true});
+ await f.run('SOURCE_TRACK_QUEST',{questId:FOUNDATION_QUEST});await f.run('CANON_QUEST_ACCEPT',{questId:FOUNDATION_QUEST});
+ await f.run('JOURNEY_QUESTS_ENABLE');
+ await f.run('JOURNEY_QUEST_ACCEPT',{questId:prep.id});await f.run('JOURNEY_QUEST_ACCEPT',{questId:'foundation-breakthrough'});
+ await f.run('BREAKTHROUGH',{}, {commandId:await winningId(f.state,false)});
+ assert.equal(canonicalQuestView(f.state).phase,'OPEN_MERIDIANS');
+ assert.equal(row(f,prep.id).phase,'READY_TO_FILE');assert.equal(row(f,prep.id).authoredStoryComplete,false);
+ assert.equal(row(f,prep.id).objectives[0].id,'prepare_to_break_through');assert.equal(row(f,prep.id).objectives[0].completed,1);
+ assert.equal(row(f,'foundation-breakthrough').phase,'ACTIVE');
+ await f.run('WAIT',{ticks:1});
+ const forged=clone(f.state);forged.journeyQuests.records[prep.id].evidence[0].revision++;
+ assert.throws(()=>assertJourneyQuests(forged),/JOURNEY_QUEST_STATE_INVALID/);
+ await file(f,prep.id);
+ await f.run('PURCHASE',{itemId:'spirit_pill',quantity:1});for(let i=0;i<6;i++)await f.run('MEDITATE');
+ await f.run('BREAKTHROUGH',{}, {commandId:await winningId(f.state,true)});
+ assert.equal(canonicalQuestView(f.state).phase,'COMPLETED');
+ assert.equal(row(f,'foundation-breakthrough').phase,'READY_TO_FILE');
+ await file(f,'foundation-breakthrough');assert.deepEqual(await replay(f.genesis,f.events),f.state);
+});
+
+test('a first-try success records the preparation trigger without claiming it verifies preparation choices',async()=>{
+ const f=await setup({story:'Reborn in the Gorge',skills:['Qi Circulation'],legacy:true});
+ await f.run('SOURCE_TRACK_QUEST',{questId:FOUNDATION_QUEST});await f.run('CANON_QUEST_ACCEPT',{questId:FOUNDATION_QUEST});
+ await f.run('JOURNEY_QUESTS_ENABLE');await f.run('JOURNEY_QUEST_ACCEPT',{questId:'foundation-breakthrough-preparation'});
+ await f.run('JOURNEY_QUEST_ACCEPT',{questId:'foundation-breakthrough'});
+ await f.run('BREAKTHROUGH',{}, {commandId:await winningId(f.state,true)});
+ assert.equal(row(f,'foundation-breakthrough-preparation').phase,'READY_TO_FILE');
+ assert.equal(row(f,'foundation-breakthrough-preparation').authoredStoryComplete,false);
+ assert.equal(row(f,'foundation-breakthrough').phase,'READY_TO_FILE');
+ assert.equal(row(f,'foundation-breakthrough').authoredStoryComplete,true);
+ await file(f,'foundation-breakthrough-preparation');await file(f,'foundation-breakthrough');
+ assert.deepEqual(await replay(f.genesis,f.events),f.state);
+});
+
+test('foundation preparation requires an unattempted accepted canonical quest and rejects retroactive starts',async()=>{
+ const f=await setup({story:'Reborn in the Gorge',skills:['Qi Circulation'],legacy:true});await f.run('JOURNEY_QUESTS_ENABLE');
+ await deny(f.state,'JOURNEY_QUEST_ACCEPT',{questId:'foundation-breakthrough-preparation'},'JOURNEY_QUEST_CANON_QUEST_REQUIRED');
+ const prior=await setup({story:'Reborn in the Gorge',skills:['Qi Circulation'],legacy:true});
+ await prior.run('SOURCE_TRACK_QUEST',{questId:FOUNDATION_QUEST});await prior.run('CANON_QUEST_ACCEPT',{questId:FOUNDATION_QUEST});
+ await prior.run('BREAKTHROUGH',{}, {commandId:await winningId(prior.state,false)});await prior.run('JOURNEY_QUESTS_ENABLE');
+ await deny(prior.state,'JOURNEY_QUEST_ACCEPT',{questId:'foundation-breakthrough-preparation'},'JOURNEY_QUEST_ALREADY_PASSED');
+});
+
 test('JQ-08 academy chapter watches the existing lesson without duplicating its rewards',async()=>{
  const f=await setup({story:'White Jade Initiate',skills:['Qi Circulation']});await enable(f);await f.run('JOURNEY_QUEST_ACCEPT',{questId:'academy-first-lesson'});
  await atNPC(f,'Headmaster Liang');await f.run('FIRST_LESSON_ACCEPT');await f.run('FIRST_LESSON_STUDY');await atNPC(f,'Disciple Yeon-Ah');
@@ -201,7 +277,7 @@ test('JQ-09 future, reordered and duplicated evidence and semantic counterfeits 
  const f=await setup({skills:['Spirit Brewing']});await enable(f);await f.run('JOURNEY_QUEST_ACCEPT',{questId:'brewing-preparation'});await atNPC(f,'Brew Sister Yoon');await moveTo(f,'Brew House');const before=f.state,r=await f.run('EXPEDITION_SURVEY');
  for(const edit of [x=>x.sourceHash='forged',x=>x.records['brewing-preparation'].evidence.reverse(),x=>x.records['brewing-preparation'].evidence[0].revision=Number.MAX_SAFE_INTEGER,x=>x.records['brewing-preparation'].completedRevision=f.state.revision,x=>x.records['brewing-preparation'].evidence.push({...x.records['brewing-preparation'].evidence[0]})]){const state=clone(f.state);edit(state.journeyQuests);assert.throws(()=>assertJourneyQuests(state));}
  for(const edit of [e=>delete e.payload.combatCommand,e=>e.payload.changes.push({path:['journeyQuests','records','brewing-preparation','completedRevision'],op:'set',value:before.revision+1}),e=>e.payload.changes.push({path:['wallets','pc_001','spirit_stones'],op:'set',value:99999})]){const event=clone(r.events[0]);edit(event);delete event.eventHash;event.eventHash=await hashObject(event);await assert.rejects(replay(before,[event]));}
- const poisoned=clone(f.state);poisoned.logicalTick=Number.MAX_SAFE_INTEGER;assert.throws(()=>previewJourneyQuest(poisoned,cmd(poisoned,'JOURNEY_QUEST_ACCEPT',{questId:'alchemy-apprenticeship'})),/INVALID_INTEGER/);
+  const poisoned=clone(f.state);poisoned.logicalTick=Number.MAX_SAFE_INTEGER;assert.throws(()=>previewJourneyQuest(poisoned,cmd(poisoned,'JOURNEY_QUEST_ACCEPT',{questId:'alchemy-apprenticeship'})),/INVALID_INTEGER/);
 });
 
 test('JQ-10 repository receipts survive both save formats and a pre-acceptance fork',async()=>{

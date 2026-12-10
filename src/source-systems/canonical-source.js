@@ -1,4 +1,5 @@
 import {subtractCleansingHerbs} from '../world/cleansing.js';
+import {subtractAlchemyTrialHerbs} from '../world/alchemy-trial.js';
 import {addTrialScroll,subtractTrialScroll} from '../world/canonical-progression.js';
 import {addNpcHarvest} from '../world/npc-activity.js';
 import {subtractNpcCustody} from '../world/npc-resources.js';
@@ -104,6 +105,7 @@ export function assertSourceState(state){
  subtractNpcCustody(state,expectedItems);
  subtractTrialScroll(state,expectedItems);
  subtractCleansingHerbs(state,expectedItems);
+ subtractAlchemyTrialHerbs(state,expectedItems);
  if(state.creatorTools)for(const [name,quantity] of Object.entries(expectedItems))if(quantity===0)delete expectedItems[name];
  if(!plan?.ok||!eq(x.inventory,expectedItems)||(!v4&&JSON.stringify(x.learnedAbilities)!==JSON.stringify(plan.abilities))||
    !simpleKeys(x.equipped,30))fail('SOURCE_STATE_INVALID');

@@ -62,6 +62,9 @@ const categories = {
   L: new Set(Object.keys(LIFE_QUEST_LEADS)),
 };
 const mappedTitles = new Set(Object.values(categories).flatMap(set => [...set]));
+const journeyChapters = Object.values(JOURNEY_QUESTS);
+const journeyPreparationCount = journeyChapters.filter(row => row.scope === 'preparation').length;
+const journeyVerifiedCount = journeyChapters.filter(row => row.scope === 'verified-chapter').length;
 const objectiveTotal = quests.reduce((sum, [, quest]) => sum + Object.keys(quest.objectives ?? {}).length, 0);
 const objectiveCounts = {};
 const conditionCounts = {};
@@ -97,12 +100,14 @@ const mechanicNotes = {
   'First Deployment': 'Verified local event preserves both source objective IDs: Jin’s two named formation drills; coordinated multi-species threat and demonic-corruption evidence; formation break; explicit orders/independent choice; deterministic casualties, survival, Jin judgment, and insignia/go-own-way path. Local policy uses a four-person squad and three nonpersistent threat fronts; beasts are not targetable NPC actors, and no physical insignia, faction membership, or reward is granted. This is bounded local coverage, not full source-event parity.',
   'Spirit Farming - The Fading Soil': 'Verified local chapter preserves both source objective IDs: a post-acceptance Bo-Ri meeting, source-described 15% decade-long decline traced from the Depleted Zone, Irrigation Hub channel/formation study, and an explicit sustainable-farming or direct-spirit-vein response choice. The selected response is a local committed policy only; basin-wide yields, soil recovery, vein/seal changes, and authored downstream consequences are not simulated. This is bounded chapter coverage, not full source-quest parity.',
   'The First Lesson': 'Existing first-lesson tutorial; do not duplicate.',
-  [FOUNDATION_QUEST]: 'Actual breakthrough milestone is recorded; this chapter does not cover all source preparation objectives.',
+  [FOUNDATION_QUEST]: 'Two opt-in Journey stages consume existing canonical BREAKTHROUGH evidence: the preparation lead records only the first accepted attempt, while the outcome chapter records a successful Qi Condensation-to-Foundation transition. No preparation/site choice or twelve-meridian count is validated.',
+  'Spirit Farming - The First Harvest': 'Verified bounded local chapter preserves test_the_soil and plant_and_harvest through a post-acceptance Bo-Ri soil-test receipt and one local crop-cycle receipt. The pilot requires abstract qi-compost and clean-water applications, planting and watering in Main Field, a 48-tick tending threshold, and a 96-tick growth cycle; these are local balance choices. No seed/compost/water/crop item is created or consumed, no regional yield changes, and no authored reward or full source-story parity is claimed.',
   [BLIGHT_QUEST]: 'Local inspection and bounded crop trial only; basin-wide crisis remains unresolved.',
   [MINERAL_QUEST]: 'Verified local chapter preserves both source objective IDs: post-acceptance Gwang-Dol consultation and a committed Alliance report, Remnant Hand research, or black-market-plan decision; the mechanic records only a sealed reference sample and optional local handover/return. Black-market is plan-only: no sale, exposure, payout, transformation, or faction-wide acceptance. This is bounded local coverage, not full source-quest parity.',
   [ANTIDOTE_QUEST]: 'Verified bounded chapter preserves both source objective IDs: a committed receipt for all three sealed collection lots, then a committed local treatment receipt after Poison Sage Mu supervises brewing and dose administration. This is a case-specific fictional pilot only; it creates no generic antidote item, global poison condition, verified cure, patient recovery/survival, or authored reward. This is not full source-quest parity.',
   [WARD_QUEST]: 'Exterior ward inspection only; no entry, breach, diagnosis, or imprisoned-master fate.',
   [FORT_QUEST]: 'Verified bounded chapter preserves both source objective IDs: an actual vanguard repelled followed by a gate watch held through dawn, then exterior ward inspection and a committed local response. It does not simulate the full siege, diagnose or repair the entire Mandate Seal, create a faction-wide effect, or grant an authored reward; this is not full source-quest parity.',
+  'Tournament Champion Road': 'Preparation-only Journey lead records post-acceptance contact with Ryu and a Grand Arena survey; it does not satisfy prepare_ryu or win_the_championship, train or equip Ryu, investigate the rival, or resolve a bout.',
   [PERMAFROST_QUEST]: 'Verified bounded Journey chapter preserves explore_the_ruins, press_the_deep, and flee_the_thaw from the existing expedition reducer: the outer-opening receipt, a successful deeper press, and actual travel alive to a mapped safe settlement before the thaw deadline. Failed presses, early/unsafe exits, expiry, and story-only attestations cannot satisfy the chapter; no authored reward or full source-story parity is implied.',
   'Beast Tide Rising': 'Verified bounded chapter preserves objective witness_the_wrongness through the existing local outpost-relief receipt only; acceptance rejects a pre-existing event/story record, and generic attestation cannot satisfy it. The migration cause and wider tide remain unresolved; this is not full source-quest parity.',
   'Sect Initiation - Myeongryang Beast Hall': 'Verified bounded Journey chapter preserves wander_the_forest only from a post-acceptance voluntary approach receipt and meet_the_beast only from the completed committed bond receipt. Acceptance is allowed while the canonical event is merely offered; any progressed/dismissed event record and any story-only outcome is rejected. No authored reward, sect membership, or wider Beast Tide resolution is granted. This is not full source-event parity.',
@@ -171,6 +176,7 @@ const report = `# Sealed Heaven Quest Catalog Audit
 
 - ${quests.length} source quests and ${objectiveTotal} source objectives inventoried. Objective-count distribution: ${distribution}.
 - Completion-condition types: ${conditions}. Quest visibility: ${questVisibility}. Objective visibility: ${statuses}.
+- Journey has ${journeyChapters.length} opt-in chapters: ${journeyPreparationCount} preparation-only and ${journeyVerifiedCount} bounded receipt-backed.
 - Exact quest-title references across current catalogs/indexes: ${mappedTitles.size} of ${quests.length}; ${quests.length - mappedTitles.size} titles have no exact title reference. Category counts overlap: ${Object.entries(categoryCounts).map(([tag, count]) => `${tag}=${count}`).join(', ')}.
 - **A title/index match is not evidence.** Trigger rules are opt-in preparation; resolution IDs provide ordered slots whose default is player attestation; condition indexes expose only condition *types*; life-quest indexes are leads. Only dedicated reducers/events that validate real commands and state receipts count as mechanical evidence.
 
@@ -206,6 +212,14 @@ ${rows.join('\n')}
 
 **Beast Tide - The Cleansing** is now an opt-in bounded chapter preserving \`reach_the_vein\` and \`cleanse_or_collapse\`. The first objective consumes the existing \`CLEANSING_REACH\` stamp; the second requires the committed \`nq_bt_cleansing\` receipt and its successful local heal or consent-based collapse plan. A pre-existing run or dismissed plan cannot be credited retroactively. The mapping grants no authored reward, faction allegiance, basin-wide recovery, or global Seal resolution; physical trace discovery remains separate and optional.
 
+**The Master Alchemist's Trial** now has a separate Tower chapter, \`alchemy-tower-trial\`, while the existing \`alchemy-apprenticeship\` practice chapter remains compatible and distinct. The Tower chapter maps both source objective IDs to an accepted-afterward preparation and a successful local refinement receipt. Local rules require three post-acceptance gathered bundles, an owned/equipped cauldron, trained Alchemy, and both scheduled Tower observers; the trial allows at most three attempts. Preparation/attempt time, herb and Qi costs, the seeded success check, and target are explicit local balance choices because the source does not specify them. Success records the source-named product only as a receipt: no pill item, Tower recognition, authored reward, source recipe, or full quest parity is claimed.
+
+**Breakthrough - Foundation Establishment** has a separate preparation-stage Journey lead, \`foundation-breakthrough-preparation\`, while the existing \`foundation-breakthrough\` outcome chapter keeps its ID and behavior. The new lead requires the source canonical quest to be accepted with no earlier attempt, then records its committed first \`BREAKTHROUGH\` attempt after Journey acceptance; this matches the source trigger's stage transition, including a first-try success. It does not prove a chosen preparation/site or count twelve individual meridians. The outcome chapter still requires a successful Foundation Establishment transition; no authored reward is added.
+
+**Spirit Farming - The First Harvest** now has a bounded local crop-cycle chapter preserving \`test_the_soil\` and \`plant_and_harvest\`. It requires a post-acceptance meeting with Bo-Ri and a depleted-soil test, ordered abstract compost/water applications, planting and watering in Main Field, then a 96-tick local growth cycle before a viable harvest receipt. The 48-tick watering threshold and 96-tick cycle are local balance choices; no seed/input/crop item, regional yield, or authored reward is added. A finished Journey chapter is not full authored-story or farming-system parity.
+
+**Tournament Champion Road** has a preparation-only Journey lead: contact Ryu and survey the Grand Arena after accepting. These receipts do not satisfy either source objective, prepare Ryu through training/equipment/strategy, investigate the rival's System edge, or prove a championship win. No bout, daughter/future outcome, or authored reward is modeled.
+
 Other excluded examples: **Imperial Road Crisis** has General Kwon Taehyung indexed at Iron Gate Fortress, not Boundary Waystation, and no corridor/sabotage/civilian state; **Beast Bond - The First Meeting** overlaps the existing canonical beast-bond trial but its source requires Khen's Sanctuary meadow/trust/trial sequence, so do not create a parallel bond/reward flow; **The River's Warning** has no river-channel anomaly evidence. Already-supported dedicated event/quest routes remain valid existing coverage, not new slices.
 
 **Beast Tide Rising** is now covered by one opt-in chapter that preserves \`witness_the_wrongness\` and consumes only the existing \`nq_bt_rising\` local-relief receipt. Prior story/event records cannot receive retroactive credit, and player attestation is not accepted as evidence. The chapter does not identify the migration cause or resolve the wider tide; this is bounded local coverage, not full source-quest parity.
@@ -225,4 +239,7 @@ console.log(JSON.stringify({
   categoryCounts,
   uniqueTitleReferences: mappedTitles.size,
   unmappedTitles: quests.length - mappedTitles.size,
+  journeyChapters: journeyChapters.length,
+  journeyPreparationOnly: journeyPreparationCount,
+  journeyBoundedReceiptBacked: journeyVerifiedCount,
 }, null, 2));
