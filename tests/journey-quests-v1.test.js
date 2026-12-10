@@ -8,7 +8,7 @@ import {roll} from '../src/core/rng.js';
 import {CampaignRepository,MemoryStorage} from '../src/core/repository.js';
 import {getCharacterStart} from '../src/source-systems/character-starts.js';
 import {routeWithinLocation} from '../src/world/geography.js';
-import {npcPositionAt} from '../src/world/npc-autonomy.js';
+import {npcPositionAt,localScheduledNPCs} from '../src/world/npc-autonomy.js';
 import {EXPLORATION_LOCATIONS,planExpedition} from '../src/world/exploration.js';
 import {WORLD_EXPEDITION_LOCATIONS,planWorldExpedition} from '../src/world/world-exploration.js';
 import {AREA_PATHS} from '../src/world/area-rules.js';
@@ -33,6 +33,13 @@ async function atNPC(f,name){
  }
  throw Error('NPC routine fixture could not converge');
 }
+async function present(f,name){for(let i=0;i<64;i++){if(localScheduledNPCs(f.state,{limit:32}).some(n=>n.name===name))return;await f.run('WAIT',{ticks:1});}throw Error('NPC absent '+name);}
+async function prepareBlight(f){
+ await f.run('WORLD_EXPEDITION_ENABLE');await f.run('NPC_NETWORK_ENABLE');await f.run('REGIONAL_AGRICULTURE_ENABLE');await f.run('TRIGGER_QUESTS_ENABLE');
+ await f.run('WAIT',{ticks:3});await f.run('TRIGGER_QUEST_ACCEPT',{questId:'Spirit Grain Blight'});await f.run('WORLD_EXPEDITION_SURVEY');
+ await moveTo(f,'Garden of Ages');await atNPC(f,'Farmer Soo-Jin');
+ assert.equal(f.state.triggerQuests.records.find(r=>r.questId==='Spirit Grain Blight').status,'prepared');
+}
 async function travelTo(f,to){const route=planExpedition(f.state.actors.pc_001.locationId,to);assert.ok(route);for(const toLocation of route.path.slice(1)){await moveTo(f,EXPLORATION_LOCATIONS[f.state.actors.pc_001.locationId].entryArea);await f.run('EXPEDITION_TRAVEL',{toLocation});}}
 async function travelWorldTo(f,to){const route=planWorldExpedition(f.state.actors.pc_001.locationId,to);assert.ok(route);for(const toLocation of route.path.slice(1)){const entry=WORLD_EXPEDITION_LOCATIONS[f.state.actors.pc_001.locationId].entryArea;if(entry)await moveTo(f,entry);await f.run('WORLD_EXPEDITION_TRAVEL',{toLocation});}}
 async function deny(s,kind,payload,code,over={}){const before=canonical(s),r=await apply(s,cmd(s,kind,payload,over));assert.equal(r.ok,false);assert.equal(r.code,code);assert.equal(canonical(s),before);assert.equal(canonical(r.nextState),before);assert.deepEqual(r.events,[]);}
@@ -41,10 +48,10 @@ async function enable(f){await f.run('JOURNEY_QUESTS_ENABLE');await f.run('EXPED
 async function file(f,id){const before=f.state;await f.run('JOURNEY_QUEST_CLAIM',{questId:id});assert.deepEqual(f.state.wallets,before.wallets);assert.deepEqual(f.state.sourceSystems,before.sourceSystems);assert.equal(row(f,id).phase,'FILED');assertState(f.state);}
 async function winningId(state,wanted){for(let i=0;i<200;i++){const commandId=`journey_roll_${state.revision}_${i}`,r=await roll({seed:state.seed,branchId:state.branchId,commandId});if((r.face>=11)===wanted)return commandId;}throw Error('No bounded roll fixture');}
 
-test('JQ-01 chapter mappings exist in source and distinguish six preparations from nine verified outcomes',async()=>{
+test('JQ-01 chapter mappings exist in source and distinguish six preparations from ten verified outcomes',async()=>{
  const source=JSON.parse(await readFile(new URL('../worldpack/New World.json',import.meta.url),'utf8'));
- assert.equal(Object.keys(JOURNEY_QUESTS).length,15);assert.equal(Object.values(JOURNEY_QUESTS).filter(q=>q.scope==='preparation').length,6);
- assert.equal(Object.values(JOURNEY_QUESTS).filter(q=>q.scope==='verified-chapter').length,9);
+ assert.equal(Object.keys(JOURNEY_QUESTS).length,16);assert.equal(Object.values(JOURNEY_QUESTS).filter(q=>q.scope==='preparation').length,6);
+ assert.equal(Object.values(JOURNEY_QUESTS).filter(q=>q.scope==='verified-chapter').length,10);
  for(const def of Object.values(JOURNEY_QUESTS)){
   assert.ok(source.quests[def.sourceQuest]);assert.ok(Object.isFrozen(def));assert.ok(Object.isFrozen(def.objectives));assert.equal(def.reward,undefined);
   for(const objective of def.objectives){assert.ok(Object.isFrozen(objective));if(objective.type==='contact')assert.ok(source.npcs[objective.name]);if(objective.type==='training')assert.ok(source.skills[objective.name]);if(objective.type==='survey')assert.ok(source.locations[objective.location].areas[objective.area]);}
@@ -172,4 +179,38 @@ test('JQ-11 The Secluded Path completes only after depth-three survival and emer
  const head=await repo.read();assert.equal((await repo.verifyReplay()).stateHash,head.stateHash);
  for(const format of ['v1','v2']){const target=new CampaignRepository(new MemoryStorage());assert.equal((await target.importBundle(await repo.exportBundle('branch-main',{format}))).stateHash,head.stateHash);assert.equal(journeyQuestView((await target.read()).state).find(q=>q.id==='secluded-path').phase,'FILED');}
  assert.deepEqual(await replay(f.genesis,f.events),f.state);assert.ok(side.state.journeyQuests.records['secluded-path']);
+});
+
+test('JQ-12 Spirit Grain Blight records inspection and a verified local plot trial without claiming basin-wide relief',async()=>{
+ const source=JSON.parse(await readFile(new URL('../worldpack/New World.json',import.meta.url),'utf8')).quests['Spirit Grain Blight'],def=JOURNEY_QUESTS['spirit-grain-blight'];
+ assert.ok(def);assert.equal(def.sourceQuest,source.name);assert.deepEqual(def.objectives.map(o=>o.id),Object.keys(source.objectives));
+ assert.equal(source.completionCondition.type,'story');assert.equal(def.scope,'verified-chapter');assert.equal(def.location,'Everspring Gardens');
+ assert.equal(def.objectives[0].type,'blight-inspection');assert.equal(def.objectives[1].type,'blight-trial-verification');
+ assert.match(def.objectives[1].label,/local.*does not resolve.*basin-wide/i);
+ const repo=new CampaignRepository(new MemoryStorage()),f=await setup({repo,story:'Awakening in Foreign Flesh'});await prepareBlight(f);
+ await f.run('JOURNEY_QUESTS_ENABLE');await f.run('JOURNEY_QUEST_ACCEPT',{questId:'spirit-grain-blight'});
+ await deny(f.state,'QUEST_RESOLUTION_ATTEST',{questId:'Spirit Grain Blight',objectiveId:'examine_the_blight'},'JOURNEY_QUEST_STATE_INVALID');
+ const forkAt=f.state.revision,side=await repo.fork({fromRevision:forkAt,newBranchId:'blight-before-trial'});
+ await present(f,'Farmer Soo-Jin');await f.run('QUEST_BLIGHT_INSPECT');assert.equal(row(f,'spirit-grain-blight').objectives[0].completed,1);
+ await deny(f.state,'QUEST_RESOLUTION_ATTEST',{questId:'Spirit Grain Blight',objectiveId:'save_the_basin'},'JOURNEY_QUEST_STATE_INVALID');
+ await f.run('CREATOR_CURRENCY',{currency:'spirit_stones',operation:'add',amount:20});await f.run('QUEST_BLIGHT_INTERVENE',{choice:'adapt'});await f.run('WAIT',{ticks:32});
+ await present(f,'Farmer Soo-Jin');await f.run('QUEST_BLIGHT_VERIFY');
+ assert.equal(row(f,'spirit-grain-blight').phase,'READY_TO_FILE');assert.equal(row(f,'spirit-grain-blight').objectives[1].completed,1);
+ const trial=f.state.questResolution.records.find(r=>r.questId==='Spirit Grain Blight').trial;
+ assert.equal(trial.verified.revision,f.state.journeyQuests.records['spirit-grain-blight'].evidence[1].revision);
+ assert.equal(trial.intervention.choice,'adapt');assert.equal(f.state.regionalAgriculture.adoption.choice,'adapt');
+ const forged=clone(f.state);forged.questResolution.records.find(r=>r.questId==='Spirit Grain Blight').trial.verified.tick++;
+ assert.throws(()=>assertJourneyQuests(forged),/JOURNEY_QUEST_STATE_INVALID/);
+ const beforeClaim=clone(f.state);await file(f,'spirit-grain-blight');
+ assert.deepEqual(f.state.regionalAgriculture.adoption,beforeClaim.regionalAgriculture.adoption);assert.deepEqual(f.state.questResolution,beforeClaim.questResolution);
+ assert.equal(journeyQuestView(side.state).find(q=>q.id==='spirit-grain-blight').phase,'ACTIVE');
+ assert.equal(journeyQuestView(side.state).find(q=>q.id==='spirit-grain-blight').objectives[0].completed,0);
+ const head=await repo.read();assert.equal((await repo.verifyReplay()).stateHash,head.stateHash);
+ for(const format of ['v1','v2']){const target=new CampaignRepository(new MemoryStorage());assert.equal((await target.importBundle(await repo.exportBundle('branch-main',{format}))).stateHash,head.stateHash);assert.equal(journeyQuestView((await target.read()).state).find(q=>q.id==='spirit-grain-blight').phase,'FILED');}
+ assert.deepEqual(await replay(f.genesis,f.events),f.state);
+});
+
+test('JQ-13 blight inspection completed before acceptance cannot earn retroactive Journey credit',async()=>{
+ const f=await setup({story:'Awakening in Foreign Flesh'});await prepareBlight(f);await present(f,'Farmer Soo-Jin');await f.run('QUEST_BLIGHT_INSPECT');
+ await f.run('JOURNEY_QUESTS_ENABLE');await deny(f.state,'JOURNEY_QUEST_ACCEPT',{questId:'spirit-grain-blight'},'JOURNEY_QUEST_ALREADY_PASSED');
 });

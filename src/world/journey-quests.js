@@ -8,13 +8,13 @@ import {RPG_SECLUSION_AREAS} from '../source-systems/rpg-progression.js';
 import {AREA_RULES_SHA256} from './area-rules.js';
 import {exactKeys as exact,integer as int,plainRecord} from './world-contracts.js';
 import {manualOrReviewedV3} from '../ai/reviewed-actions-v3.js';
-import {MINERAL_QUEST,MINERAL_POLICY,MINERAL_ROUTES,MINERAL_HEAR_TICKS,MINERAL_DECIDE_TICKS,ANTIDOTE_QUEST,ANTIDOTE_POLICY,ANTIDOTE_LOTS,ANTIDOTE_TREAT_TICKS,FORT_QUEST,SEAL_POLICY,SEAL_CHOICES} from './quest-resolution.js';
+import {BLIGHT_QUEST,BLIGHT_POLICY,BLIGHT_INSPECT_TICKS,BLIGHT_VERIFY_TICKS,MINERAL_QUEST,MINERAL_POLICY,MINERAL_ROUTES,MINERAL_HEAR_TICKS,MINERAL_DECIDE_TICKS,ANTIDOTE_QUEST,ANTIDOTE_POLICY,ANTIDOTE_LOTS,ANTIDOTE_TREAT_TICKS,FORT_QUEST,SEAL_POLICY,SEAL_CHOICES} from './quest-resolution.js';
 import {BEAST_TIDE_QUEST,FIELD_HELP} from './quest-field-event.js';
 
 export const JOURNEY_QUEST_KINDS=Object.freeze(['JOURNEY_QUESTS_ENABLE','JOURNEY_QUEST_ACCEPT','JOURNEY_QUEST_CLAIM']);
 export const JOURNEY_QUEST_FORMAT='jianghu-journey-quests-v1';
 export const JOURNEY_QUEST_POLICY='committed-evidence-chapters-v1';
-/** @typedef {{id:string,label:string,type:'contact'|'survey'|'training'|'gather'|'craft'|'lesson'|'foundation'|'seclusion-entry'|'seclusion'|'deployment-drill'|'deployment-event'|'fading-soil-study'|'fading-soil-response'|'mineral-hearing'|'mineral-decision'|'antidote-gathering'|'antidote-treatment'|'frontier-defense'|'frontier-seal-decision'|'beast-tide-opening',target:number,name?:string,location?:string,area?:string,locationId?:string,minimumDepth?:number}} JourneyObjective */
+/** @typedef {{id:string,label:string,type:'contact'|'survey'|'training'|'gather'|'craft'|'lesson'|'foundation'|'seclusion-entry'|'seclusion'|'deployment-drill'|'deployment-event'|'fading-soil-study'|'fading-soil-response'|'blight-inspection'|'blight-trial-verification'|'mineral-hearing'|'mineral-decision'|'antidote-gathering'|'antidote-treatment'|'frontier-defense'|'frontier-seal-decision'|'beast-tide-opening',target:number,name?:string,location?:string,area?:string,locationId?:string,minimumDepth?:number}} JourneyObjective */
 /** @typedef {{id:string,label:string,sourceQuest:string,scope:'verified-chapter'|'preparation',location:string,story?:string,objectives:readonly JourneyObjective[]}} JourneyDefinition */
 /** @param {JourneyDefinition} definition */
 function definition(definition){return Object.freeze({...definition,objectives:Object.freeze(definition.objectives.map(row=>Object.freeze({...row})))});}
@@ -56,6 +56,9 @@ export const JOURNEY_QUESTS=Object.freeze(Object.fromEntries([
  definition({id:'fading-soil',label:'Spirit Farming: trace the fading soil',sourceQuest:'Spirit Farming - The Fading Soil',scope:'verified-chapter',location:'Spirit Grain Farmlands',objectives:[
   {id:'trace_the_soil',label:'Trace the declining soil qi to the Irrigation Hub and study its channels and formation lines.',type:'fading-soil-study',target:1},
   {id:'secure_a_response',label:'Secure a sustainable-farming or direct spirit-vein response with Grain Master Bo-Ri.',type:'fading-soil-response',target:1}]}),
+ definition({id:'spirit-grain-blight',label:'Spirit Grain Blight: inspect and verify a local crop trial',sourceQuest:'Spirit Grain Blight',scope:'verified-chapter',location:'Everspring Gardens',objectives:[
+  {id:'examine_the_blight',label:'Inspect the blighted grain with Farmer Soo-Jin and record the local finding.',type:'blight-inspection',target:1},
+  {id:'save_the_basin',label:'Verify one local field trial only; this does not resolve the basin-wide crisis.',type:'blight-trial-verification',target:1}]}),
   definition({id:'spirit-vein-divine-stone',label:'Spirit Vein Divine Stone: decide the stones',sourceQuest:'Spirit Vein Divine Stone',scope:'verified-chapter',location:'Spirit Vein Mine',objectives:[
    {id:'hear_gwang_dol',label:'Hear Miner Gwang-Dol out about the hidden divine-qi stone vein.',type:'mineral-hearing',target:1},
    {id:'decide_the_stones',label:'Choose Alliance report, Remnant Hand research, or a black-market plan only.',type:'mineral-decision',target:1}]}),
@@ -70,7 +73,7 @@ export const JOURNEY_QUESTS=Object.freeze(Object.fromEntries([
  ].map(row=>[row.id,row])));
 // These source quests are not part of the generated starter-quest projection;
 // their identities are checked against supplied JSON data, never authored scripts.
-const NON_STARTER_QUESTS=new Set(['secluded-path','fading-soil','spirit-vein-divine-stone','poison-antidote-emergency','frontier-siege','beast-tide-rising']);
+const NON_STARTER_QUESTS=new Set(['secluded-path','fading-soil','spirit-grain-blight','spirit-vein-divine-stone','poison-antidote-emergency','frontier-siege','beast-tide-rising']);
 for(const row of Object.values(JOURNEY_QUESTS))if(!NON_STARTER_QUESTS.has(row.id)&&!Object.hasOwn(PUBLIC_START_QUESTS,row.sourceQuest))throw Error('JOURNEY_QUEST_MAPPING_DRIFT');
 /** @typedef {{objectiveId:string,kind:string,revision:number,tick:number,locationId?:string,depth?:number,result?:string}} JourneyEvidence */
 /** @typedef {{acceptedRevision:number,acceptedTick:number,evidence:JourneyEvidence[],completedRevision:number|null,completedTick:number|null,claimedRevision:number|null,claimedTick:number|null}} JourneyQuestRecord */
@@ -99,6 +102,8 @@ function kindsFor(objective){
   case 'deployment-event':return ['FIRST_DEPLOYMENT_JUDGMENT'];
   case 'fading-soil-study':return ['FADING_SOIL_STUDY'];
   case 'fading-soil-response':return ['FADING_SOIL_RESPONSE'];
+  case 'blight-inspection':return ['QUEST_BLIGHT_INSPECT'];
+  case 'blight-trial-verification':return ['QUEST_BLIGHT_VERIFY'];
   case 'mineral-hearing':return ['QUEST_MINERAL_HEAR'];
   case 'mineral-decision':return ['QUEST_MINERAL_DECIDE'];
   case 'antidote-gathering':return ['QUEST_ANTIDOTE_GATHER'];
@@ -109,7 +114,7 @@ function kindsFor(objective){
  }
 }
 /** @param {string} kind */
-const minimumTicks=kind=>trainingKinds.includes(kind)||kind==='PILL_CRAFT'||kind==='FIRST_DEPLOYMENT_DRILL'||kind==='FADING_SOIL_RESPONSE'?8:kind==='QUEST_MINERAL_HEAR'?MINERAL_HEAR_TICKS:kind==='QUEST_MINERAL_DECIDE'?MINERAL_DECIDE_TICKS:kind==='QUEST_ANTIDOTE_GATHER'?Math.min(...Object.values(ANTIDOTE_LOTS).map(lot=>lot.ticks)):kind==='QUEST_ANTIDOTE_TREAT'?ANTIDOTE_TREAT_TICKS:kind==='QUEST_SEAL_RESOLVE'?Math.min(...Object.values(SEAL_CHOICES).map(choice=>choice.ticks)):kind==='QUEST_FIELD_EVENT_HELP'?Math.min(...Object.values(FIELD_HELP).map(choice=>choice.ticks)):kind==='HERB_GATHER'||kind==='EXPEDITION_SURVEY'||kind==='WORLD_EXPEDITION_SURVEY'||kind==='FADING_SOIL_STUDY'?4:1;
+const minimumTicks=kind=>trainingKinds.includes(kind)||kind==='PILL_CRAFT'||kind==='FIRST_DEPLOYMENT_DRILL'||kind==='FADING_SOIL_RESPONSE'?8:kind==='QUEST_MINERAL_HEAR'?MINERAL_HEAR_TICKS:kind==='QUEST_MINERAL_DECIDE'?MINERAL_DECIDE_TICKS:kind==='QUEST_ANTIDOTE_GATHER'?Math.min(...Object.values(ANTIDOTE_LOTS).map(lot=>lot.ticks)):kind==='QUEST_ANTIDOTE_TREAT'?ANTIDOTE_TREAT_TICKS:kind==='QUEST_SEAL_RESOLVE'?Math.min(...Object.values(SEAL_CHOICES).map(choice=>choice.ticks)):kind==='QUEST_FIELD_EVENT_HELP'?Math.min(...Object.values(FIELD_HELP).map(choice=>choice.ticks)):kind==='QUEST_BLIGHT_INSPECT'?BLIGHT_INSPECT_TICKS:kind==='QUEST_BLIGHT_VERIFY'?BLIGHT_VERIFY_TICKS:kind==='HERB_GATHER'||kind==='EXPEDITION_SURVEY'||kind==='WORLD_EXPEDITION_SURVEY'||kind==='FADING_SOIL_STUDY'?4:1;
 /** @param {JourneyDefinition} def */
 function expandedObjectives(def){return def.objectives.flatMap(objective=>Array.from({length:objective.target},()=>objective));}
 /** @param {JourneyQuestState} state */
@@ -131,7 +136,7 @@ export function assertJourneyQuests(state){
   }
   for(const objective of def.objectives){
    const evidence=row.evidence.filter(e=>e.objectiveId===objective.id);if(!evidence.length)continue;
-   const last=evidence[evidence.length-1],name=objective.name??'',mineral=state.questResolution?.records.find(r=>r.questId===MINERAL_QUEST),antidote=state.questResolution?.records.find(r=>r.questId===ANTIDOTE_QUEST),frontier=state.questResolution?.records.find(r=>r.questId===FORT_QUEST);
+   const last=evidence[evidence.length-1],name=objective.name??'',blight=state.questResolution?.records.find(r=>r.questId===BLIGHT_QUEST),mineral=state.questResolution?.records.find(r=>r.questId===MINERAL_QUEST),antidote=state.questResolution?.records.find(r=>r.questId===ANTIDOTE_QUEST),frontier=state.questResolution?.records.find(r=>r.questId===FORT_QUEST);
    if(objective.type==='contact'&&(!state.npcMemory?.contacts?.[name]||(state.npcMemory.contacts[name].lastSeenTick<last.tick&&(state.socialEvidence?.contacts?.[name]?.lastTick??-1)<last.tick)))fail('JOURNEY_QUEST_STATE_INVALID');
    if(objective.type==='training'&&((state.sourceSystems.training?.[name]?.sessions??0)<evidence.length||(state.sourceSystems.training?.[name]?.lastTick??-1)<last.tick))fail('JOURNEY_QUEST_STATE_INVALID');
    if(objective.type==='gather'&&(state.productionEconomy?.gathered??0)<evidence.length)fail('JOURNEY_QUEST_STATE_INVALID');
@@ -152,6 +157,8 @@ export function assertJourneyQuests(state){
    if(objective.type==='deployment-event'&&evidence.some(e=>e.kind!=='FIRST_DEPLOYMENT_JUDGMENT'||state.firstDeployment?.run?.terminal?.revision!==e.revision||state.firstDeployment.run.terminal.eventId!=='nq_first_deployment'))fail('JOURNEY_QUEST_STATE_INVALID');
    if(objective.type==='fading-soil-study'&&evidence.some(e=>e.kind!=='FADING_SOIL_STUDY'||state.fadingSoil?.study?.revision!==e.revision))fail('JOURNEY_QUEST_STATE_INVALID');
    if(objective.type==='fading-soil-response'&&evidence.some(e=>e.kind!=='FADING_SOIL_RESPONSE'||state.fadingSoil?.response?.revision!==e.revision||state.fadingSoil.response.sourceQuest!=='Spirit Farming - The Fading Soil'))fail('JOURNEY_QUEST_STATE_INVALID');
+   if(objective.type==='blight-inspection'&&evidence.some(e=>e.kind!=='QUEST_BLIGHT_INSPECT'||blight?.objectives[0]?.objectiveId!==objective.id||blight.objectives[0].kind!=='field-inspection'||blight.objectives[0].revision!==e.revision||blight.objectives[0].tick!==e.tick||blight.trial?.policy!==BLIGHT_POLICY))fail('JOURNEY_QUEST_STATE_INVALID');
+   if(objective.type==='blight-trial-verification'&&evidence.some(e=>e.kind!=='QUEST_BLIGHT_VERIFY'||blight?.objectives.length!==1||blight.objectives[0].objectiveId!=='examine_the_blight'||blight.objectives[0].kind!=='field-inspection'||blight.trial?.policy!==BLIGHT_POLICY||!blight.trial.intervention||blight.trial.verified?.revision!==e.revision||blight.trial.verified.tick!==e.tick))fail('JOURNEY_QUEST_STATE_INVALID');
    if(objective.type==='mineral-hearing'&&evidence.some(e=>e.kind!=='QUEST_MINERAL_HEAR'||mineral?.objectives[0]?.objectiveId!=='hear_gwang_dol'||mineral?.objectives[0]?.revision!==e.revision||mineral?.objectives[0]?.kind!=='miner-consultation'||mineral?.mineral?.policy!==MINERAL_POLICY))fail('JOURNEY_QUEST_STATE_INVALID');
    if(objective.type==='mineral-decision'&&evidence.some(e=>e.kind!=='QUEST_MINERAL_DECIDE'||mineral?.objectives[1]?.objectiveId!=='decide_the_stones'||mineral?.objectives[1]?.revision!==e.revision||mineral?.objectives[1]?.kind!=='mineral-decision'||mineral?.mineral?.decision?.revision!==e.revision||!Object.hasOwn(MINERAL_ROUTES,mineral?.mineral?.decision?.route??'')))fail('JOURNEY_QUEST_STATE_INVALID');
    if(objective.type==='antidote-gathering'&&evidence.some(e=>e.kind!=='QUEST_ANTIDOTE_GATHER'||antidote?.objectives[0]?.objectiveId!=='gather_ingredients'||antidote?.objectives[0]?.revision!==e.revision||antidote?.objectives[0]?.kind!=='antidote-gathered'||state.antidoteCase?.policy!==ANTIDOTE_POLICY||state.antidoteCase.lots.length!==3))fail('JOURNEY_QUEST_STATE_INVALID');
@@ -173,7 +180,9 @@ export function assertJourneyQuests(state){
  if(antidoteChapter?.completedRevision===null&&antidoteReceipt?.objectives.some(e=>e.kind==='player-attested'))fail('JOURNEY_QUEST_STATE_INVALID');
  const frontierChapter=ledger.records['frontier-siege'],frontierReceipt=state.questResolution?.records.find(r=>r.questId===FORT_QUEST);
  if(frontierChapter?.completedRevision===null&&frontierReceipt?.objectives.some(e=>e.kind==='player-attested'))fail('JOURNEY_QUEST_STATE_INVALID');
- const beastTideChapter=ledger.records['beast-tide-rising'],beastTideReceipt=state.questResolution?.records.find(r=>r.questId===BEAST_TIDE_QUEST),beastEvidence=beastTideChapter?.evidence[0],beastEvent=beastTideReceipt?.fieldEvent;
+  const blightChapter=ledger.records['spirit-grain-blight'],blightReceipt=state.questResolution?.records.find(r=>r.questId===BLIGHT_QUEST);
+  if(blightChapter&&blightReceipt?.objectives.some(e=>e.kind==='player-attested'))fail('JOURNEY_QUEST_STATE_INVALID');
+  const beastTideChapter=ledger.records['beast-tide-rising'],beastTideReceipt=state.questResolution?.records.find(r=>r.questId===BEAST_TIDE_QUEST),beastEvidence=beastTideChapter?.evidence[0],beastEvent=beastTideReceipt?.fieldEvent;
  if(beastTideChapter?.completedRevision===null&&beastTideReceipt?.objectives.some(e=>e.kind==='player-attested'))fail('JOURNEY_QUEST_STATE_INVALID');
  if(beastTideChapter&&((beastEvent&&(!beastEvidence||beastTideChapter.acceptedRevision>=beastEvent.revision||beastEvidence.revision!==beastEvent.revision))||(!beastEvent&&beastEvidence)))fail('JOURNEY_QUEST_STATE_INVALID');
 }
@@ -198,6 +207,7 @@ export function previewJourneyQuest(state,command){
   if(def.story&&state.sourceSystems.storyStart!==def.story)fail('JOURNEY_QUEST_STORY_REQUIRED');
   if(def.location&&state.actors.pc_001.locationId!==def.location)fail('JOURNEY_QUEST_LOCATION_REQUIRED');
   if(questId==='spirit-vein-divine-stone'&&state.questResolution?.records.some(r=>r.questId===MINERAL_QUEST))fail('JOURNEY_QUEST_ALREADY_PASSED');
+  if(questId==='spirit-grain-blight'&&state.questResolution?.records.some(r=>r.questId===BLIGHT_QUEST))fail('JOURNEY_QUEST_ALREADY_PASSED');
   if(questId==='poison-antidote-emergency'&&(state.antidoteCase||state.questResolution?.records.some(r=>r.questId===ANTIDOTE_QUEST)))fail('JOURNEY_QUEST_ALREADY_PASSED');
   if(questId==='frontier-siege'&&(state.npcCombat?.frontier||state.questResolution?.records.some(r=>r.questId===FORT_QUEST)))fail('JOURNEY_QUEST_ALREADY_PASSED');
   if(questId==='beast-tide-rising'&&state.questResolution?.records.some(r=>r.questId===BEAST_TIDE_QUEST))fail('JOURNEY_QUEST_ALREADY_PASSED');
@@ -269,6 +279,19 @@ function matches(before,after,command,objective,priorEvidence=[]){
    after.fadingSoil?.study?.revision===before.revision+1&&after.fadingSoil.study.tick===after.logicalTick;
   if(objective.type==='fading-soil-response')return command.kind==='FADING_SOIL_RESPONSE'&&
    after.fadingSoil?.response?.revision===before.revision+1&&after.fadingSoil.response.tick===after.logicalTick;
+  if(objective.type==='blight-inspection'){
+   const beforeBlight=before.questResolution?.records.find(r=>r.questId===BLIGHT_QUEST),blight=after.questResolution?.records.find(r=>r.questId===BLIGHT_QUEST);
+   return command.kind==='QUEST_BLIGHT_INSPECT'&&!beforeBlight&&blight?.objectives.length===1&&
+    blight.objectives[0]?.objectiveId===objective.id&&blight.objectives[0].kind==='field-inspection'&&
+    blight.objectives[0].revision===before.revision+1&&blight.objectives[0].tick===after.logicalTick&&blight.trial?.policy===BLIGHT_POLICY;
+  }
+  if(objective.type==='blight-trial-verification'){
+   const beforeBlight=before.questResolution?.records.find(r=>r.questId===BLIGHT_QUEST),blight=after.questResolution?.records.find(r=>r.questId===BLIGHT_QUEST);
+   return command.kind==='QUEST_BLIGHT_VERIFY'&&beforeBlight?.objectives.length===1&&beforeBlight.trial?.policy===BLIGHT_POLICY&&
+    !!beforeBlight.trial.intervention&&!beforeBlight.trial.verified&&blight?.trial?.policy===BLIGHT_POLICY&&
+    blight.trial.intervention?.revision===beforeBlight.trial.intervention.revision&&
+    blight.trial.verified?.revision===before.revision+1&&blight.trial.verified.tick===after.logicalTick;
+  }
   if(objective.type==='mineral-hearing'){
    const mineral=after.questResolution?.records.find(r=>r.questId===MINERAL_QUEST);
    return command.kind==='QUEST_MINERAL_HEAR'&&mineral?.objectives[0]?.objectiveId==='hear_gwang_dol'&&
