@@ -4,9 +4,12 @@ import {readFile} from 'node:fs/promises';
 import {initialState} from '../src/core/rulesets.js';
 import {apply,replay,assertState} from '../src/core/kernel.js';
 import {canonical,clone,hashObject} from '../src/core/crypto.js';
+import {changes} from '../src/core/state-patch.js';
+import {sealEvent} from '../src/core/event-contracts.js';
 import {roll} from '../src/core/rng.js';
 import {CampaignRepository,MemoryStorage} from '../src/core/repository.js';
 import {getCharacterStart} from '../src/source-systems/character-starts.js';
+import {getExtendedStart,requiredTraitsV2} from '../src/source-systems/extended-starts.js';
 import {routeWithinLocation} from '../src/world/geography.js';
 import {npcPositionAt,localScheduledNPCs} from '../src/world/npc-autonomy.js';
 import {EXPLORATION_LOCATIONS,planExpedition} from '../src/world/exploration.js';
@@ -15,6 +18,7 @@ import {AREA_PATHS} from '../src/world/area-rules.js';
 import {BEAST_TIDE_QUEST,BEAST_WITNESS,BEAST_OUTPOST} from '../src/world/quest-field-event.js';
 import {WAVE_EVENT} from '../src/world/canonical-progression.js';
 import {CANONICAL_PROGRESSION_CATALOG} from '../src/world/canonical-progression-catalog.js';
+import {skillProgress} from '../src/source-systems/training.js';
 import {WAVE_SITE,WAVE_OUTPOST,WAVE_EXIT,firstWaveView} from '../src/world/first-wave.js';
 import {JOURNEY_QUESTS,JOURNEY_QUEST_KINDS,previewJourneyQuest,applyJourneyQuest,assertJourneyQuests,journeyQuestView} from '../src/world/journey-quests.js';
 import {PERMAFROST_QUEST,WARD_QUEST,expeditionQuestView,questResolutionView} from '../src/world/quest-resolution.js';
@@ -23,11 +27,11 @@ import {RPG_SECLUSION_AREAS} from '../src/source-systems/rpg-progression.js';
 
 const attributes={body:13,agility:13,endurance:13,spirit:13,comprehension:13,presence:11};
 const cmd=(s,kind,payload={},over={})=>({campaignId:s.campaignId,branchId:s.branchId,commandId:`journey_${s.revision}_${kind}`,actorId:'pc_001',origin:'manual-ui',expectedRevision:s.revision,kind,payload,...over});
-async function setup({story='Hearth and Home',skills=[],repo=null,legacy=false}={}){
+async function setup({story='Hearth and Home',skills=[],traits=[],repo=null,legacy=false}={}){
  const genesis=repo?(await repo.create()).state:await initialState(),events=[];let state=genesis;
  const run=async(kind,payload={},over={})=>{const command=cmd(state,kind,payload,over),result=repo?await repo.dispatch(command):await apply(state,command);assert.ok(result.ok,`${kind}: ${result.code}`);events.push(...result.events);state=result.nextState;return result;};
  if(legacy){await run('SOURCE_ATTACH',{storyStart:story,traits:[],skills});await run('SOURCE_ASSIGN_ATTRIBUTES',{attributes});await run('SOURCE_ENABLE_PROGRESSION');}
- else{const p=getCharacterStart(story);await run('CHARACTER_CREATE',{storyStart:p.name,displayName:'Journey witness',traits:[...p.requiredTraits,...p.suggestedTraits],skills,attributes,locationId:p.locationId,areaId:p.areaId});}
+ else{const p=getCharacterStart(story),q=getExtendedStart(story);if(p)await run('CHARACTER_CREATE',{storyStart:p.name,displayName:'Journey witness',traits:[...new Set([...p.requiredTraits,...p.suggestedTraits,...traits])],skills,attributes,locationId:p.locationId,areaId:p.areaId});else{assert.ok(q,`unknown journey test start: ${story}`);await run('CHARACTER_CREATE_V2',{version:2,storyStart:q.name,displayName:'Journey witness',traits:requiredTraitsV2(q.name,q.suggestedRealm),skills,attributes,locationId:q.locationId,areaId:q.areaOptions[0]??null,realmId:q.suggestedRealm});}}
  return {genesis,events,run,get state(){return state;}};
 }
 async function moveTo(f,toArea){const pc=f.state.actors.pc_001,path=routeWithinLocation(pc.locationId,pc.areaId,toArea);assert.ok(path,`${pc.locationId} / ${pc.areaId} → ${toArea}`);for(const toArea of path.slice(1))await f.run('MOVE_AREA',{toArea});}
@@ -91,15 +95,19 @@ async function enable(f){await f.run('JOURNEY_QUESTS_ENABLE');await f.run('EXPED
 async function file(f,id){const before=f.state;await f.run('JOURNEY_QUEST_CLAIM',{questId:id});assert.deepEqual(f.state.wallets,before.wallets);assert.deepEqual(f.state.sourceSystems,before.sourceSystems);assert.equal(row(f,id).phase,'FILED');assertState(f.state);}
 async function winningId(state,wanted){for(let i=0;i<200;i++){const commandId=`journey_roll_${state.revision}_${i}`,r=await roll({seed:state.seed,branchId:state.branchId,commandId});if((r.face>=11)===wanted)return commandId;}throw Error('No bounded roll fixture');}
 
-test('JQ-01 chapter mappings exist in source and distinguish ten preparations from twenty verified outcomes',async()=>{
- const source=JSON.parse(await readFile(new URL('../worldpack/New World.json',import.meta.url),'utf8'));
- assert.equal(Object.keys(JOURNEY_QUESTS).length,30);assert.equal(Object.values(JOURNEY_QUESTS).filter(q=>q.scope==='preparation').length,10);
- assert.equal(Object.values(JOURNEY_QUESTS).filter(q=>q.scope==='verified-chapter').length,20);
+test('JQ-01 chapter mappings exist in source and distinguish twenty-three preparations from twenty-two verified outcomes',async()=>{
+     const source=JSON.parse(await readFile(new URL('../worldpack/New World.json',import.meta.url),'utf8'));
+      assert.equal(Object.keys(JOURNEY_QUESTS).length,45);assert.equal(Object.values(JOURNEY_QUESTS).filter(q=>q.scope==='preparation').length,23);
+  assert.equal(Object.values(JOURNEY_QUESTS).filter(q=>q.scope==='verified-chapter').length,22);
  for(const def of Object.values(JOURNEY_QUESTS)){
   assert.ok(source.quests[def.sourceQuest]);assert.ok(Object.isFrozen(def));assert.ok(Object.isFrozen(def.objectives));assert.equal(def.reward,undefined);
-  for(const objective of def.objectives){assert.ok(Object.isFrozen(objective));if(objective.type==='contact')assert.ok(source.npcs[objective.name]);if(objective.type==='training')assert.ok(source.skills[objective.name]);if(objective.type==='survey')assert.ok(source.locations[objective.location].areas[objective.area]);}
- }
- const mineral=source.quests['Spirit Vein Divine Stone'];
+   for(const objective of def.objectives){assert.ok(Object.isFrozen(objective));if(objective.type==='contact')assert.ok(source.npcs[objective.name]);if(objective.type==='training')assert.ok(source.skills[objective.name]);if(objective.type==='survey')assert.ok(source.locations[objective.location].areas[objective.area]);if(objective.type==='area-route'){assert.ok(source.locations[objective.location].areas[objective.fromArea]);assert.ok(source.locations[objective.location].areas[objective.toArea]);assert.ok(AREA_PATHS[objective.location]?.[objective.fromArea]?.includes(objective.toArea));}}
+  }
+  const bloodIce=source.quests['Delve - Blood Ice Caverns'];
+  assert.deepEqual(Object.keys(bloodIce.objectives),['reach_the_blood_pool','settle_the_pool']);
+  assert.deepEqual(JOURNEY_QUESTS['blood-ice-caverns-route'].sourceObjectiveIds,['reach_the_blood_pool']);
+  assert.deepEqual(JOURNEY_QUESTS['blood-ice-caverns-route'].objectives.map(o=>o.id),['pass_ritual_chamber','reach_blood_pool']);
+  const mineral=source.quests['Spirit Vein Divine Stone'];
  assert.deepEqual(Object.keys(mineral.objectives),['hear_gwang_dol','decide_the_stones']);
  assert.deepEqual(JOURNEY_QUESTS['spirit-vein-divine-stone'].objectives.map(o=>o.id),Object.keys(mineral.objectives));
  const antidote=source.quests['Poison Antidote Emergency'];
@@ -140,6 +148,14 @@ test('JQ-01 chapter mappings exist in source and distinguish ten preparations fr
  assert.deepEqual(Object.keys(boundaryQuest.objectives),['run_for_the_waystation','cross_the_boundary']);
  assert.equal(JOURNEY_QUESTS['demon-lord-boundary-preparation'].scope,'preparation');
  assert.deepEqual(JOURNEY_QUESTS['demon-lord-boundary-preparation'].objectives.map(o=>o.id),['reach_boundary_waystation']);
+ const coreQuest=source.quests['Breakthrough - Core Formation'];
+ assert.deepEqual(Object.keys(coreQuest.objectives),['prepare_for_compression','form_the_core']);
+ assert.equal(JOURNEY_QUESTS['core-formation-breakthrough'].scope,'verified-chapter');
+ assert.deepEqual(JOURNEY_QUESTS['core-formation-breakthrough'].objectives.map(o=>o.id),['form_the_core']);
+ const daoResonance=source.quests['Dao Resonance'];
+ assert.deepEqual(Object.keys(daoResonance.objectives),['enter_the_cave','reach_step_five']);
+ assert.equal(JOURNEY_QUESTS['dao-resonance'].scope,'verified-chapter');
+ assert.deepEqual(JOURNEY_QUESTS['dao-resonance'].objectives.map(o=>o.id),['enter_the_cave','reach_step_five']);
 });
 
 test('Demon Lord boundary preparation records only a fresh public-map arrival, not an escape or boundary crossing',async()=>{
@@ -178,6 +194,262 @@ test('Demon Lord boundary preparation ignores a pre-acceptance visit and require
  assert.equal(row(f,id).phase,'ACTIVE');assert.equal(row(f,id).objectives[0].completed,0);
  await travelWorldTo(f,'Boundary Waystation');
  assert.equal(row(f,id).phase,'READY_TO_FILE');
+});
+
+test('Core Formation Journey records only a post-acceptance real breakthrough at Mount Zhongyue',async()=>{
+ const id='core-formation-breakthrough';
+ assert.ok(JOURNEY_QUESTS[id]);
+ const source=JSON.parse(await readFile(new URL('../worldpack/New World.json',import.meta.url),'utf8'));
+ const sourceQuest=source.quests['Breakthrough - Core Formation'],f=await setup({story:'A Seat at the Table',skills:['Qi Circulation'],legacy:true});
+ await enable(f);await f.run('WORLD_EXPEDITION_ENABLE');
+ await deny(f.state,'JOURNEY_QUEST_ACCEPT',{questId:id},'JOURNEY_QUEST_LOCATION_REQUIRED');
+ while(skillProgress(f.state.sourceSystems.training?.['Qi Circulation']?.sessions??0).level<5)await f.run('SOURCE_TRAIN_SKILL',{name:'Qi Circulation'});
+ await f.run('BREAKTHROUGH',{}, {commandId:await winningId(f.state,true)});await f.run('CULTIVATION_BEGIN');
+ await f.run('PURCHASE',{itemId:'spirit_pill',quantity:1});
+ for(let i=0;i<3;i++){
+  while(f.state.actors.pc_001.cultivationProgress<100||f.state.actors.pc_001.qi<80)await f.run('MEDITATE');
+  await f.run('CULTIVATION_ADVANCE');
+ }
+ assert.equal(f.state.sourceCultivation.step,3);assert.equal(f.state.actors.pc_001.realmId,'Foundation Establishment');
+ while(f.state.actors.pc_001.cultivationProgress<100||f.state.actors.pc_001.qi<80)await f.run('MEDITATE');
+ await travelWorldTo(f,'Mount Zhongyue');await f.run('JOURNEY_QUEST_ACCEPT',{questId:id});
+ assert.equal(row(f,id).phase,'ACTIVE');assert.deepEqual(row(f,id).objectives.map(o=>o.id),['form_the_core']);assert.equal(row(f,id).objectives[0].completed,0);
+ const before=f.state,breakthrough=await f.run('CULTIVATION_ADVANCE',{},{commandId:await winningId(f.state,true)});
+ assert.equal(before.sourceCultivation.step,3);assert.equal(f.state.sourceCultivation.step,4);
+ assert.equal(f.state.actors.pc_001.realmId,'Core Formation');assert.equal(row(f,id).phase,'READY_TO_FILE');
+ assert.equal(f.state.journeyQuests.records[id].evidence[0].locationId,'Mount Zhongyue');
+ const counterfeit=clone(f.state);counterfeit.journeyQuests.records[id].evidence[0].locationId='Amber Brew Village';
+ assert.throws(()=>assertState(counterfeit),/JOURNEY_QUEST_STATE_INVALID/);
+ const forgedState=clone(f.state);forgedState.actors.pc_001.qi=Math.min(forgedState.actors.pc_001.maxQi,forgedState.actors.pc_001.qi+1);
+ assertState(forgedState);
+ const {eventHash,...forgedBody}=clone(breakthrough.events[0]);
+ forgedBody.payload.changes=changes(before,forgedState).filter(p=>!['revision','eventHeadHash'].includes(p.path[0]));
+ await assert.rejects(replay(before,[await sealEvent(forgedBody)]),/COMBAT_SEMANTIC_REPLAY_DRIFT/);
+ await file(f,id);assert.deepEqual(await replay(f.genesis,f.events),f.state);
+ assert.equal(sourceQuest.objectives.prepare_for_compression.status,'active');
+});
+
+test('Dao Resonance Journey requires depth five and successful emergence from the same mapped cave',async()=>{
+ const source=JSON.parse(await readFile(new URL('../worldpack/New World.json',import.meta.url),'utf8')).quests['Dao Resonance'];
+ const id='dao-resonance',def=JOURNEY_QUESTS[id];
+ assert.ok(def);assert.equal(def.sourceQuest,source.name);assert.deepEqual(def.objectives.map(o=>o.id),Object.keys(source.objectives));
+ assert.equal(def.scope,'verified-chapter');assert.equal(def.location,'');
+ assert.equal(def.objectives[0].type,'seclusion-entry');assert.equal(def.objectives[1].type,'seclusion');
+ assert.equal(def.objectives[1].minimumDepth,5);
+ assert.match(source.completionCondition.query,/Meditation Depth 5.*emerged.*without suffering qi deviation/i);
+ assert.ok(Object.hasOwn(RPG_SECLUSION_AREAS,'Celestial Stillness Cave'));
+ const repo=new CampaignRepository(new MemoryStorage()),f=await setup({repo,story:'Hearth and Home',skills:['Meditation'],traits:['Dao of the Mind']});
+ await f.run('JOURNEY_QUESTS_ENABLE');await f.run('WORLD_EXPEDITION_ENABLE');await travelWorldTo(f,'Stillwind Seclusion Cave');
+ await moveTo(f,'meditation-chamber');await f.run('RPG_ENABLE');assert.equal(f.state.rpgProgression.maxWillpower,75);await f.run('JOURNEY_QUEST_ACCEPT',{questId:id});
+ for(let i=0;i<10;i++)await f.run('SOURCE_TRAIN_SKILL',{name:'Meditation'});
+ await f.run('SECLUSION_ENTER');assert.equal(row(f,id).objectives[0].completed,1);assert.equal(row(f,id).objectives[1].completed,0);
+ await f.run('SECLUSION_ADVANCE');await f.run('SECLUSION_EMERGE');
+ assert.equal(f.state.rpgProgression.lastSeclusion.depth,2);assert.equal(row(f,id).phase,'ACTIVE');
+ await f.run('SECLUSION_ENTER');for(let i=0;i<4;i++)await f.run('SECLUSION_ADVANCE');
+ assert.equal(f.state.rpgProgression.meditationDepth,5);
+ const before=f.state,emerge=await f.run('SECLUSION_EMERGE');
+ assert.equal(f.state.rpgProgression.lastSeclusion.depth,5);assert.equal(f.state.rpgProgression.lastSeclusion.result,'emerged');
+ assert.equal(row(f,id).phase,'READY_TO_FILE');
+ assert.deepEqual(f.state.journeyQuests.records[id].evidence.map(e=>[e.objectiveId,e.kind]),[
+  ['enter_the_cave','SECLUSION_ENTER'],['reach_step_five','SECLUSION_EMERGE'],
+ ]);
+ assert.equal(f.state.journeyQuests.records[id].evidence[0].locationId,'Stillwind Seclusion Cave');
+ assert.equal(f.state.journeyQuests.records[id].evidence[1].locationId,'Stillwind Seclusion Cave');
+ const shallow=clone(f.state);shallow.journeyQuests.records[id].evidence[1].depth=4;
+ assert.throws(()=>assertState(shallow),/JOURNEY_QUEST_STATE_INVALID/);
+ const wrongCave=clone(f.state);wrongCave.journeyQuests.records[id].evidence[1].locationId='Celestial Stillness Cave';
+ assert.throws(()=>assertState(wrongCave),/JOURNEY_QUEST_STATE_INVALID/);
+ const forgedState=clone(f.state);forgedState.rpgProgression.willpower=Math.max(0,forgedState.rpgProgression.willpower-1);
+ assertState(forgedState);
+ const {eventHash,...forgedBody}=clone(emerge.events[0]);
+ forgedBody.payload.changes=changes(before,forgedState).filter(p=>!['revision','eventHeadHash'].includes(p.path[0]));
+ await assert.rejects(replay(before,[await sealEvent(forgedBody)]),/COMBAT_SEMANTIC_REPLAY_DRIFT/);
+ await file(f,id);assert.deepEqual(await replay(f.genesis,f.events),f.state);
+ const head=await repo.read();assert.equal((await repo.verifyReplay()).stateHash,head.stateHash);
+  for(const format of ['v1','v2']){
+   const target=new CampaignRepository(new MemoryStorage());
+   assert.equal((await target.importBundle(await repo.exportBundle('branch-main',{format}))).stateHash,head.stateHash);
+  }
+ });
+
+test('First Sect ruins Journey records only the post-acceptance Entrance Pillar to Main Hall route',async()=>{
+ const source=JSON.parse(await readFile(new URL('../worldpack/New World.json',import.meta.url),'utf8')).quests['Delve - Ruins of the First Sect'];
+ const id='first-sect-ruins-route',def=JOURNEY_QUESTS[id];
+ assert.ok(def);assert.equal(def.sourceQuest,source.name);
+ assert.deepEqual(def.objectives.map(o=>o.id),['enter_the_ruins']);
+ assert.equal(def.scope,'preparation');assert.equal(def.location,source.questLocation);
+ assert.equal(def.objectives[0].type,'area-route');
+ assert.match(def.objectives[0].label,/no shifting-sand hazard/i);
+ assert.ok(source.objectives.reach_scripture_room);
+ const f=await setup();await enable(f);await f.run('WORLD_EXPEDITION_ENABLE');
+ await travelWorldTo(f,source.questLocation);
+ assert.equal(f.state.actors.pc_001.areaId,'Entrance Pillar');
+ await moveTo(f,'Main Hall');await moveTo(f,'Entrance Pillar');
+ await f.run('JOURNEY_QUEST_ACCEPT',{questId:id});
+ assert.equal(row(f,id).objectives[0].completed,0);
+ await deny(f.state,'MOVE_AREA',{toArea:'Hidden Scripture Room'},'AREA_NOT_CONNECTED');
+ const beforeRoute=f.state,route=await f.run('MOVE_AREA',{toArea:'Main Hall'});
+ assert.equal(row(f,id).phase,'READY_TO_FILE');
+ assert.equal(row(f,id).objectives[0].completed,1);
+ assert.equal(row(f,id).authoredStoryComplete,false);
+ const evidence=f.state.journeyQuests.records[id].evidence[0];
+ assert.deepEqual(evidence,{objectiveId:'enter_the_ruins',kind:'MOVE_AREA',revision:evidence.revision,tick:evidence.tick,locationId:source.questLocation,fromArea:'Entrance Pillar',toArea:'Main Hall'});
+ for(const mutate of [e=>e.locationId='Main Hall',e=>e.fromArea='Main Hall',e=>e.toArea='Hidden Scripture Room']){
+  const counterfeit=clone(f.state);mutate(counterfeit.journeyQuests.records[id].evidence[0]);
+  assert.throws(()=>assertJourneyQuests(counterfeit),/JOURNEY_QUEST_STATE_INVALID/);
+ }
+ const forgedState=clone(f.state);forgedState.actors.pc_001.areaId='Hidden Scripture Room';
+ const {eventHash,...forgedBody}=clone(route.events[0]);
+ forgedBody.payload.changes=changes(beforeRoute,forgedState).filter(p=>!['revision','eventHeadHash'].includes(p.path[0]));
+ await assert.rejects(replay(beforeRoute,[await sealEvent(forgedBody)]),/COMBAT_SEMANTIC_REPLAY_DRIFT/);
+ await file(f,id);assert.deepEqual(await replay(f.genesis,f.events),f.state);
+});
+
+test('Blood Ice Caverns Journey records only the post-acceptance route through the Ritual Chamber back to the Blood Pool',async()=>{
+ const world=JSON.parse(await readFile(new URL('../worldpack/New World.json',import.meta.url),'utf8')),source=world.quests['Delve - Blood Ice Caverns'];
+ const id='blood-ice-caverns-route',def=JOURNEY_QUESTS[id];
+ assert.ok(def);assert.equal(def.sourceQuest,source.name);assert.deepEqual(def.sourceObjectiveIds,['reach_the_blood_pool']);
+ assert.ok(Object.isFrozen(def.sourceObjectiveIds));assert.ok(source.objectives[def.sourceObjectiveIds[0]]);
+ assert.equal(def.scope,'preparation');assert.equal(def.location,source.questLocation);
+ assert.deepEqual(def.objectives.map(o=>o.id),['pass_ritual_chamber','reach_blood_pool']);
+ assert.ok(def.objectives.every(o=>o.type==='area-route'&&o.location===source.questLocation));
+ assert.deepEqual(def.objectives.map(o=>[o.fromArea,o.toArea]),[['Blood Pool','Ritual Chamber'],['Ritual Chamber','Blood Pool']]);
+ assert.ok(source.objectives.settle_the_pool);
+ const f=await setup();await f.run('JOURNEY_QUESTS_ENABLE');await f.run('WORLD_EXPEDITION_ENABLE');
+ await travelWorldTo(f,source.questLocation);
+ assert.equal(f.state.actors.pc_001.areaId,'Blood Pool');
+ await moveTo(f,'Ritual Chamber');await moveTo(f,'Blood Pool');
+ await f.run('JOURNEY_QUEST_ACCEPT',{questId:id});
+ assert.deepEqual(row(f,id).objectives.map(o=>o.completed),[0,0]);
+ await f.run('MOVE_AREA',{toArea:'Ritual Chamber'});
+ assert.deepEqual(row(f,id).objectives.map(o=>o.completed),[1,0]);
+ const first=f.state.journeyQuests.records[id].evidence[0];
+ assert.deepEqual(first,{objectiveId:'pass_ritual_chamber',kind:'MOVE_AREA',revision:first.revision,tick:first.tick,locationId:source.questLocation,fromArea:'Blood Pool',toArea:'Ritual Chamber'});
+ const beforeReturn=f.state,routeResult=await f.run('MOVE_AREA',{toArea:'Blood Pool'});
+ assert.equal(row(f,id).phase,'READY_TO_FILE');assert.deepEqual(row(f,id).objectives.map(o=>o.completed),[1,1]);
+ assert.equal(row(f,id).authoredStoryComplete,false);
+ const second=f.state.journeyQuests.records[id].evidence[1];
+ assert.deepEqual(second,{objectiveId:'reach_blood_pool',kind:'MOVE_AREA',revision:second.revision,tick:second.tick,locationId:source.questLocation,fromArea:'Ritual Chamber',toArea:'Blood Pool'});
+ for(const [index,mutate] of [[0,e=>e.fromArea='Ritual Chamber'],[1,e=>e.fromArea='Blood Pool']]){
+  const counterfeit=clone(f.state);mutate(counterfeit.journeyQuests.records[id].evidence[index]);
+  assert.throws(()=>assertJourneyQuests(counterfeit),/JOURNEY_QUEST_STATE_INVALID/);
+ }
+ const forgedState=clone(f.state);forgedState.actors.pc_001.areaId='Ritual Chamber';
+ const {eventHash,...forgedBody}=clone(routeResult.events[0]);
+ forgedBody.payload.changes=changes(beforeReturn,forgedState).filter(p=>!['revision','eventHeadHash'].includes(p.path[0]));
+ await assert.rejects(replay(beforeReturn,[await sealEvent(forgedBody)]),/COMBAT_SEMANTIC_REPLAY_DRIFT/);
+ assert.equal(f.state.journeyQuests.records[id].evidence.length,2);
+  await file(f,id);assert.deepEqual(await replay(f.genesis,f.events),f.state);
+ });
+
+ test('Tomb of the Ancient Saint Journey records only the post-acceptance passage from Entrance Hall into the Trial Chamber',async()=>{
+  const world=JSON.parse(await readFile(new URL('../worldpack/New World.json',import.meta.url),'utf8')),source=world.quests['Delve - Tomb of the Ancient Saint'];
+  const id='tomb-of-ancient-saint-entry',def=JOURNEY_QUESTS[id];
+  assert.ok(def);assert.equal(def.sourceQuest,source.name);assert.deepEqual(def.sourceObjectiveIds,['pass_the_soldiers']);
+  assert.ok(Object.isFrozen(def.sourceObjectiveIds));assert.ok(source.objectives[def.sourceObjectiveIds[0]]);
+  assert.equal(def.scope,'preparation');assert.equal(def.location,source.questLocation);
+  assert.deepEqual(def.objectives.map(o=>o.id),['pass_the_soldiers']);
+  assert.deepEqual([def.objectives[0].type,def.objectives[0].fromArea,def.objectives[0].toArea],['area-route','Entrance Hall','Trial Chamber']);
+  assert.ok(source.objectives.walk_the_labyrinth);
+  const f=await setup();await f.run('JOURNEY_QUESTS_ENABLE');await f.run('WORLD_EXPEDITION_ENABLE');
+  await travelWorldTo(f,source.questLocation);
+  assert.equal(f.state.actors.pc_001.areaId,'Entrance Hall');
+  await moveTo(f,'Trial Chamber');await moveTo(f,'Entrance Hall');
+  await f.run('JOURNEY_QUEST_ACCEPT',{questId:id});
+  assert.equal(row(f,id).objectives[0].completed,0);
+  const beforeRoute=f.state,route=await f.run('MOVE_AREA',{toArea:'Trial Chamber'});
+  assert.equal(row(f,id).phase,'READY_TO_FILE');assert.equal(row(f,id).objectives[0].completed,1);
+  assert.equal(row(f,id).authoredStoryComplete,false);
+  const evidence=f.state.journeyQuests.records[id].evidence[0];
+  assert.deepEqual(evidence,{objectiveId:'pass_the_soldiers',kind:'MOVE_AREA',revision:evidence.revision,tick:evidence.tick,locationId:source.questLocation,fromArea:'Entrance Hall',toArea:'Trial Chamber'});
+  for(const mutate of [e=>e.fromArea='Trial Chamber',e=>e.toArea='Hidden Vault']){
+   const counterfeit=clone(f.state);mutate(counterfeit.journeyQuests.records[id].evidence[0]);
+   assert.throws(()=>assertJourneyQuests(counterfeit),/JOURNEY_QUEST_STATE_INVALID/);
+  }
+  const forgedState=clone(f.state);forgedState.actors.pc_001.areaId='Entrance Hall';
+  const {eventHash,...forgedBody}=clone(route.events[0]);
+  forgedBody.payload.changes=changes(beforeRoute,forgedState).filter(p=>!['revision','eventHeadHash'].includes(p.path[0]));
+  await assert.rejects(replay(beforeRoute,[await sealEvent(forgedBody)]),/COMBAT_SEMANTIC_REPLAY_DRIFT/);
+   await file(f,id);assert.deepEqual(await replay(f.genesis,f.events),f.state);
+  });
+
+ test('Demonic Base Escape Journey records only the post-acceptance route through Upper Passage to the Surface Exit',async()=>{
+  const world=JSON.parse(await readFile(new URL('../worldpack/New World.json',import.meta.url),'utf8')),source=world.quests['Demonic Base Escape - Tunnel Breakout'];
+  const id='demonic-base-escape-route',def=JOURNEY_QUESTS[id];
+  assert.ok(def);assert.equal(def.sourceQuest,source.name);assert.deepEqual(def.sourceObjectiveIds,['flee_the_tunnels']);
+  assert.ok(Object.isFrozen(def.sourceObjectiveIds));assert.ok(source.objectives[def.sourceObjectiveIds[0]]);
+  assert.equal(def.scope,'preparation');assert.equal(def.location,source.questLocation);
+  assert.deepEqual(def.objectives.map(o=>o.id),['take_upper_passage','reach_surface_exit']);
+  assert.deepEqual(def.objectives.map(o=>[o.type,o.location,o.fromArea,o.toArea]),[
+   ['area-route',source.questLocation,'Junction Chamber','Upper Passage'],
+   ['area-route',source.questLocation,'Upper Passage','Surface Exit']
+  ]);
+  assert.ok(source.objectives.leave_by_last_exit);
+  const f=await setup({story:'Broken Out of Bloodhollow'});await f.run('JOURNEY_QUESTS_ENABLE');
+  assert.equal(f.state.actors.pc_001.locationId,source.questLocation);assert.equal(f.state.actors.pc_001.areaId,'Junction Chamber');
+  await moveTo(f,'Surface Exit');await moveTo(f,'Junction Chamber');
+  await f.run('JOURNEY_QUEST_ACCEPT',{questId:id});
+  assert.deepEqual(row(f,id).objectives.map(o=>o.completed),[0,0]);
+  await f.run('MOVE_AREA',{toArea:'Upper Passage'});
+  assert.deepEqual(row(f,id).objectives.map(o=>o.completed),[1,0]);
+  const first=f.state.journeyQuests.records[id].evidence[0];
+  assert.deepEqual(first,{objectiveId:'take_upper_passage',kind:'MOVE_AREA',revision:first.revision,tick:first.tick,locationId:source.questLocation,fromArea:'Junction Chamber',toArea:'Upper Passage'});
+  const beforeExit=f.state,exit=await f.run('MOVE_AREA',{toArea:'Surface Exit'});
+  assert.equal(row(f,id).phase,'READY_TO_FILE');assert.deepEqual(row(f,id).objectives.map(o=>o.completed),[1,1]);
+  assert.equal(row(f,id).authoredStoryComplete,false);
+  const second=f.state.journeyQuests.records[id].evidence[1];
+  assert.deepEqual(second,{objectiveId:'reach_surface_exit',kind:'MOVE_AREA',revision:second.revision,tick:second.tick,locationId:source.questLocation,fromArea:'Upper Passage',toArea:'Surface Exit'});
+  for(const [index,mutate] of [[0,e=>e.fromArea='Deep Passage'],[1,e=>e.toArea='Upper Passage']]){
+   const counterfeit=clone(f.state);mutate(counterfeit.journeyQuests.records[id].evidence[index]);
+   assert.throws(()=>assertJourneyQuests(counterfeit),/JOURNEY_QUEST_STATE_INVALID/);
+  }
+  const forgedState=clone(f.state);forgedState.actors.pc_001.areaId='Upper Passage';
+  const {eventHash,...forgedBody}=clone(exit.events[0]);
+  forgedBody.payload.changes=changes(beforeExit,forgedState).filter(p=>!['revision','eventHeadHash'].includes(p.path[0]));
+  await assert.rejects(replay(beforeExit,[await sealEvent(forgedBody)]),/COMBAT_SEMANTIC_REPLAY_DRIFT/);
+  await file(f,id);assert.deepEqual(await replay(f.genesis,f.events),f.state);
+ });
+
+ test('Godshollow Gambit Journey records a post-acceptance same-realm arrival and Convergence Hall entry',async()=>{
+ const world=JSON.parse(await readFile(new URL('../worldpack/New World.json',import.meta.url),'utf8')),source=world.quests['The Sealed Heavens - Godshollow Gambit'];
+ const id='godshollow-gambit-route',def=JOURNEY_QUESTS[id];
+ assert.ok(def);assert.equal(def.sourceQuest,source.name);assert.deepEqual(def.sourceObjectiveIds,['reach_the_hall']);
+ assert.ok(Object.isFrozen(def.sourceObjectiveIds));assert.ok(source.objectives[def.sourceObjectiveIds[0]]);
+ assert.equal(def.scope,'preparation');assert.equal(def.location,world.npcs[source.questSource].currentLocation);
+ assert.deepEqual(def.objectives.map(o=>o.id),['reach_godshollow','enter_convergence_hall']);
+ assert.equal(def.objectives[0].type,'world-arrival');assert.equal(def.objectives[0].location,'Godshollow Core');
+ assert.equal(def.objectives[1].type,'area-route');assert.equal(def.objectives[1].fromArea,'Silence Antechamber');
+ assert.equal(def.objectives[1].toArea,'Convergence Hall');assert.ok(source.objectives.hear_the_pantheon);
+ const f=await setup({story:'The Whispering Pact'});await f.run('JOURNEY_QUESTS_ENABLE');await f.run('WORLD_EXPEDITION_ENABLE');
+ assert.equal(f.state.actors.pc_001.locationId,'Godshollow Core');assert.equal(f.state.actors.pc_001.areaId,'Convergence Hall');
+ await travelWorldTo(f,'The Convergence');await travelWorldTo(f,'Godshollow Core');
+ assert.equal(f.state.actors.pc_001.areaId,'Silence Antechamber');
+ await moveTo(f,'Convergence Hall');
+ await travelWorldTo(f,"Jade Emperor's Garden");
+ await f.run('JOURNEY_QUEST_ACCEPT',{questId:id});
+ assert.deepEqual(row(f,id).objectives.map(o=>o.completed),[0,0]);
+ await travelWorldTo(f,'Godshollow Core');
+ assert.equal(f.state.actors.pc_001.areaId,'Silence Antechamber');
+ assert.deepEqual(row(f,id).objectives.map(o=>o.completed),[1,0]);
+ const arrival=f.state.journeyQuests.records[id].evidence[0];
+ assert.equal(arrival.kind,'WORLD_EXPEDITION_TRAVEL');assert.equal(arrival.locationId,'Godshollow Core');
+ assert.equal(arrival.fromLocationId,f.state.worldExploration.lastTrip.from);
+ for(const mutate of [e=>e.locationId='The Convergence',e=>e.fromLocationId='Godshollow Core',e=>e.fromLocationId='Unmapped Origin',e=>e.visitCount=Number.MAX_SAFE_INTEGER]){
+  const counterfeit=clone(f.state);mutate(counterfeit.journeyQuests.records[id].evidence[0]);
+  assert.throws(()=>assertJourneyQuests(counterfeit),/JOURNEY_QUEST_STATE_INVALID/);
+ }
+ const beforeRoute=f.state,routeResult=await f.run('MOVE_AREA',{toArea:'Convergence Hall'});
+ assert.equal(row(f,id).phase,'READY_TO_FILE');assert.deepEqual(row(f,id).objectives.map(o=>o.completed),[1,1]);
+ assert.equal(row(f,id).authoredStoryComplete,false);
+ const route=f.state.journeyQuests.records[id].evidence[1];
+ assert.deepEqual(route,{objectiveId:'enter_convergence_hall',kind:'MOVE_AREA',revision:route.revision,tick:route.tick,locationId:'Godshollow Core',fromArea:'Silence Antechamber',toArea:'Convergence Hall'});
+ const counterfeitRoute=clone(f.state);counterfeitRoute.journeyQuests.records[id].evidence[1].toArea='Covenant Stones';
+ assert.throws(()=>assertJourneyQuests(counterfeitRoute),/JOURNEY_QUEST_STATE_INVALID/);
+ const forgedState=clone(f.state);forgedState.actors.pc_001.areaId='Covenant Stones';
+ const {eventHash,...forgedBody}=clone(routeResult.events[0]);
+ forgedBody.payload.changes=changes(beforeRoute,forgedState).filter(p=>!['revision','eventHeadHash'].includes(p.path[0]));
+ await assert.rejects(replay(beforeRoute,[await sealEvent(forgedBody)]),/COMBAT_SEMANTIC_REPLAY_DRIFT/);
+ await file(f,id);assert.deepEqual(await replay(f.genesis,f.events),f.state);
 });
 
 test('JQ-02 opt-in and strict authority gates preserve old campaigns and caller payloads',async()=>{
@@ -226,8 +498,8 @@ test('JQ-05 alchemy chapter accepts at the Tower and keeps the practice recipe s
 });
 
 test('Tournament Champion Road records only post-acceptance contact and arena preparation, not a championship win',async()=>{
- const source=JSON.parse(await readFile(new URL('../worldpack/New World.json',import.meta.url),'utf8')).quests['Tournament Champion Road'];
- const def=JOURNEY_QUESTS['tournament-champion-preparation'];
+  const source=JSON.parse(await readFile(new URL('../worldpack/New World.json',import.meta.url),'utf8')).quests['Tournament Champion Road'];
+  const def=JOURNEY_QUESTS['tournament-champion-preparation'];
  assert.ok(def);assert.equal(def.sourceQuest,source.name);assert.equal(def.scope,'preparation');
  assert.equal(def.location,'Heavenly Tournament Grounds');
  assert.deepEqual(Object.keys(source.objectives),['prepare_ryu','win_the_championship']);
@@ -240,7 +512,238 @@ test('Tournament Champion Road records only post-acceptance contact and arena pr
  await atNPC(f,'Arena Champion Ryu');assert.equal(row(f,def.id).phase,'ACTIVE');
  await moveTo(f,'Grand Arena');await f.run('EXPEDITION_SURVEY');
  assert.equal(row(f,def.id).phase,'READY_TO_FILE');assert.equal(row(f,def.id).authoredStoryComplete,false);
- await file(f,def.id);assert.equal(f.state.questResolution,undefined);assert.deepEqual(await replay(f.genesis,f.events),f.state);
+  await file(f,def.id);assert.equal(f.state.questResolution,undefined);assert.deepEqual(await replay(f.genesis,f.events),f.state);
+ });
+
+test('Drinking Challenge preparation records a fresh opponent contact without claiming a drinking round',async()=>{
+ const source=JSON.parse(await readFile(new URL('../worldpack/New World.json',import.meta.url),'utf8')).quests['The Drinking Challenge'];
+ const def=JOURNEY_QUESTS['drinking-challenge-preparation'];
+ assert.ok(def);assert.equal(def.sourceQuest,source.name);assert.equal(def.scope,'preparation');
+ assert.equal(def.location,'Cloud Recess Tavern');
+ assert.deepEqual(Object.keys(source.objectives),['beat_the_first_two','face_ho_soo_jin']);
+ assert.deepEqual(def.objectives.map(o=>o.id),['meet_opponent']);
+ assert.equal(def.sourceObjectiveIds,undefined);
+ const f=await setup({story:'Last Meal for the Dying'});
+ await f.run('JOURNEY_QUESTS_ENABLE');await f.run('WORLD_EXPEDITION_ENABLE');await f.run('NPC_NETWORK_ENABLE');
+ assert.equal(f.state.actors.pc_001.locationId,'Cloud Recess Tavern');
+ await f.run('MEET_NPC',{name:'Ho Soo-Jin'});
+ await f.run('JOURNEY_QUEST_ACCEPT',{questId:def.id});
+ assert.equal(f.state.journeyQuests.records[def.id].evidence.length,0);
+ await f.run('MEET_NPC',{name:'Ho Soo-Jin'});
+ assert.equal(row(f,def.id).phase,'READY_TO_FILE');
+ assert.equal(row(f,def.id).authoredStoryComplete,false);
+ await file(f,def.id);
+ assert.equal(f.state.questResolution,undefined);
+ assert.deepEqual(await replay(f.genesis,f.events),f.state);
+});
+
+test('Manor competition preparation records fresh household contacts without claiming contest entry or outcome',async()=>{
+ const source=JSON.parse(await readFile(new URL('../worldpack/New World.json',import.meta.url),'utf8')).quests['Manor Inheritance Competition'];
+ const def=JOURNEY_QUESTS['manor-inheritance-preparation'];
+ assert.ok(def);assert.equal(def.sourceQuest,source.name);assert.equal(def.scope,'preparation');
+ assert.equal(def.location,'Jade Ancestor Manor');
+ assert.deepEqual(Object.keys(source.objectives),['enter_the_contest','outlast_the_rivals']);
+ assert.deepEqual(def.objectives.map(o=>o.id),['meet_patriarch','meet_elder_sister']);
+ assert.equal(def.sourceObjectiveIds,undefined);
+ const f=await setup({story:'Jade Ancestor Manor'});await f.run('JOURNEY_QUESTS_ENABLE');
+ assert.equal(f.state.actors.pc_001.locationId,'Jade Ancestor Manor');
+ await atNPC(f,'Manor Patriarch Jin-Wei');
+ await f.run('JOURNEY_QUEST_ACCEPT',{questId:def.id});
+ assert.equal(f.state.journeyQuests.records[def.id].evidence.length,0);
+ await atNPC(f,'Manor Patriarch Jin-Wei');
+ await atNPC(f,'Manor Elder Sister Jin-Ara');
+ assert.equal(row(f,def.id).phase,'READY_TO_FILE');
+ assert.equal(row(f,def.id).authoredStoryComplete,false);
+ await file(f,def.id);
+ assert.equal(f.state.questResolution,undefined);
+ assert.deepEqual(await replay(f.genesis,f.events),f.state);
+});
+
+test('River warning preparation records captain contact and a public spring-bank survey without claiming an anomaly',async()=>{
+ const source=JSON.parse(await readFile(new URL('../worldpack/New World.json',import.meta.url),'utf8')).quests["The River's Warning"];
+ const def=JOURNEY_QUESTS['rivers-warning-preparation'];
+ assert.ok(def);assert.equal(def.sourceQuest,source.name);assert.equal(def.scope,'preparation');
+ assert.equal(def.location,'Amber Brew Village');
+ assert.deepEqual(Object.keys(source.objectives),['search_the_channel','decide_what_to_do']);
+ assert.deepEqual(def.objectives.map(o=>o.id),['meet_ferry_captain','survey_spring_path']);
+ assert.equal(def.sourceObjectiveIds,undefined);
+ const f=await setup({story:'Fish and Fire'});
+ await f.run('JOURNEY_QUESTS_ENABLE');await f.run('WORLD_EXPEDITION_ENABLE');await f.run('NPC_NETWORK_ENABLE');
+ assert.equal(f.state.actors.pc_001.locationId,'Amber Brew Village');
+ await atNPC(f,'Ferry Captain Yoon');
+ await moveTo(f,'Spring Path');await f.run('WORLD_EXPEDITION_SURVEY');
+ await moveTo(f,'Market Square');
+ await f.run('JOURNEY_QUEST_ACCEPT',{questId:def.id});
+ assert.equal(f.state.journeyQuests.records[def.id].evidence.length,0);
+ await atNPC(f,'Ferry Captain Yoon');
+ assert.equal(row(f,def.id).phase,'ACTIVE');
+ await moveTo(f,'Spring Path');await f.run('WAIT',{ticks:4});await f.run('WORLD_EXPEDITION_SURVEY');
+ assert.equal(row(f,def.id).phase,'READY_TO_FILE');
+ assert.equal(row(f,def.id).authoredStoryComplete,false);
+ await file(f,def.id);
+ assert.equal(f.state.questResolution,undefined);
+ assert.deepEqual(await replay(f.genesis,f.events),f.state);
+});
+
+test('Rune That Remembers preparation records Chen contact, tower survey and unsupervised Rune Carving practice only',async()=>{
+ const source=JSON.parse(await readFile(new URL('../worldpack/New World.json',import.meta.url),'utf8')).quests['Crafting - The Rune That Remembers'];
+ const def=JOURNEY_QUESTS['rune-carving-preparation'];
+ assert.ok(def);assert.equal(def.sourceQuest,source.name);assert.equal(def.scope,'preparation');
+ assert.equal(def.location,'Starlight Tower');
+ assert.deepEqual(Object.keys(source.objectives),['deliver_components','inscribe_the_ward']);
+ assert.deepEqual(def.objectives.map(o=>o.id),['meet_chen','survey_observation_deck','practice_rune_carving']);
+ assert.equal(def.sourceObjectiveIds,undefined);
+ const f=await setup({story:"The Saint-Slayer's Bounty",skills:['Rune Carving']});
+ await f.run('WORLD_EXPEDITION_ENABLE');await f.run('NPC_NETWORK_ENABLE');
+ await travelWorldTo(f,'Starlight Tower');await f.run('JOURNEY_QUESTS_ENABLE');
+ assert.equal(f.state.actors.pc_001.locationId,'Starlight Tower');
+ await atNPC(f,'Formation Elder Chen');
+ await f.run('JOURNEY_QUEST_ACCEPT',{questId:def.id});
+ assert.equal(f.state.journeyQuests.records[def.id].evidence.length,0);
+ await atNPC(f,'Formation Elder Chen');
+ assert.equal(row(f,def.id).phase,'ACTIVE');
+ await moveTo(f,'Observation Deck');await f.run('WORLD_EXPEDITION_SURVEY');
+ assert.equal(row(f,def.id).phase,'ACTIVE');
+ for(let i=0;i<2;i++)await f.run('SOURCE_TRAIN_GENERALIZED',{name:'Rune Carving'});
+ assert.equal(row(f,def.id).phase,'READY_TO_FILE');
+ assert.equal(row(f,def.id).authoredStoryComplete,false);
+ await file(f,def.id);
+ assert.equal(f.state.questResolution,undefined);
+ assert.deepEqual(await replay(f.genesis,f.events),f.state);
+});
+
+test('Third Shadow preparation records fresh contact with Dam Ho-Yeon without claiming answers or resolving the mystery',async()=>{
+ const world=JSON.parse(await readFile(new URL('../worldpack/New World.json',import.meta.url),'utf8')),source=world.quests['The Third Shadow'];
+ const def=JOURNEY_QUESTS['third-shadow-preparation'];
+ assert.ok(def);assert.equal(def.sourceQuest,source.name);assert.equal(def.scope,'preparation');
+ assert.equal(def.location,source.questLocation);
+ assert.deepEqual(Object.keys(source.objectives),['ask_about_the_counts','choose_whom_to_tell']);
+ assert.deepEqual(def.objectives.map(o=>o.id),['meet_dam_ho_yeon']);
+ assert.equal(def.sourceObjectiveIds,undefined);
+ assert.equal(world.npcs[source.questSource].currentLocation,source.questLocation);
+ const f=await setup({story:'Three Shadows at Dusk'});
+ await f.run('JOURNEY_QUESTS_ENABLE');await f.run('WORLD_EXPEDITION_ENABLE');await f.run('NPC_NETWORK_ENABLE');
+ assert.equal(f.state.actors.pc_001.locationId,source.questLocation);
+ await f.run('MEET_NPC',{name:'Dam Ho-Yeon'});
+ await f.run('JOURNEY_QUEST_ACCEPT',{questId:def.id});
+ assert.equal(f.state.journeyQuests.records[def.id].evidence.length,0);
+ await f.run('MEET_NPC',{name:'Dam Ho-Yeon'});
+ assert.equal(row(f,def.id).phase,'READY_TO_FILE');
+ assert.equal(row(f,def.id).authoredStoryComplete,false);
+ assert.deepEqual(f.state.journeyQuests.records[def.id].evidence.map(e=>e.kind),['MEET_NPC']);
+ await file(f,def.id);
+ assert.equal(f.state.questResolution,undefined);
+ assert.deepEqual(await replay(f.genesis,f.events),f.state);
+});
+
+test("Blood God's Harvest preparation records the river-to-monastery route and Bone Mother contact, not the reanimation signal",async()=>{
+ const world=JSON.parse(await readFile(new URL('../worldpack/New World.json',import.meta.url),'utf8')),source=world.quests["The Blood God's Harvest"];
+ const id='blood-gods-harvest-route',def=JOURNEY_QUESTS[id];
+ assert.ok(def);assert.equal(def.sourceQuest,source.name);assert.equal(def.scope,'preparation');
+ assert.equal(def.location,source.questLocation);
+ assert.deepEqual(Object.keys(source.objectives),['trace_the_signal','settle_the_harvest']);
+ assert.deepEqual(def.objectives.map(o=>o.id),['follow_the_river_route','enter_the_heart_monastery','meet_bone_mother']);
+ assert.deepEqual(def.objectives.slice(0,2).map(o=>[o.type,o.location,o.fromArea,o.toArea]),[
+  ['area-route',source.questLocation,'Bone Marrow River','Transformation Pit'],
+  ['area-route',source.questLocation,'Transformation Pit','Heart Monastery'],
+ ]);
+ assert.equal(def.sourceObjectiveIds,undefined);
+ assert.equal(world.npcs['Bone Mother Gwi-Ok'].currentLocation,source.questLocation);
+ assert.equal(world.npcs['Bone Mother Gwi-Ok'].currentArea,'Heart Monastery');
+ const f=await setup({story:'Broken Out of Bloodhollow'});
+ await f.run('JOURNEY_QUESTS_ENABLE');await f.run('WORLD_EXPEDITION_ENABLE');await f.run('NPC_NETWORK_ENABLE');
+ await travelWorldTo(f,source.questLocation);
+ assert.equal(f.state.actors.pc_001.areaId,'Bone Marrow River');
+ await moveTo(f,'Transformation Pit');await moveTo(f,'Heart Monastery');
+ await atNPC(f,'Bone Mother Gwi-Ok');
+ await moveTo(f,'Bone Marrow River');
+ await f.run('JOURNEY_QUEST_ACCEPT',{questId:id});
+ assert.equal(f.state.journeyQuests.records[id].evidence.length,0);
+ await f.run('MOVE_AREA',{toArea:'Transformation Pit'});
+ assert.deepEqual(row(f,id).objectives.map(o=>o.completed),[1,0,0]);
+ await f.run('MOVE_AREA',{toArea:'Heart Monastery'});
+ assert.deepEqual(row(f,id).objectives.map(o=>o.completed),[1,1,0]);
+ await atNPC(f,'Bone Mother Gwi-Ok');
+ assert.equal(row(f,id).phase,'READY_TO_FILE');
+ assert.equal(row(f,id).authoredStoryComplete,false);
+ const evidence=f.state.journeyQuests.records[id].evidence;
+ assert.deepEqual(evidence.map(e=>[e.objectiveId,e.kind,e.fromArea??null,e.toArea??null]),[
+  ['follow_the_river_route','MOVE_AREA','Bone Marrow River','Transformation Pit'],
+  ['enter_the_heart_monastery','MOVE_AREA','Transformation Pit','Heart Monastery'],
+  ['meet_bone_mother','MEET_NPC',null,null],
+ ]);
+ const counterfeit=clone(f.state);counterfeit.journeyQuests.records[id].evidence[0].toArea='Heart Monastery';
+ assert.throws(()=>assertJourneyQuests(counterfeit),/JOURNEY_QUEST_STATE_INVALID/);
+ await file(f,id);
+ assert.equal(f.state.questResolution,undefined);
+ assert.deepEqual(await replay(f.genesis,f.events),f.state);
+});
+
+test('Farm Under Siege preparation records fresh contact with Grain Mother Yoon, not farmer organization or a raider',async()=>{
+ const world=JSON.parse(await readFile(new URL('../worldpack/New World.json',import.meta.url),'utf8')),source=world.quests['Farm Under Siege - Defend the Harvest'];
+ const id='farm-under-siege-preparation',def=JOURNEY_QUESTS[id],localNpcs=Object.values(world.npcs).filter(n=>n.currentLocation===source.questLocation);
+ assert.ok(def);assert.equal(def.sourceQuest,source.name);assert.equal(def.scope,'preparation');
+ assert.equal(def.location,source.questLocation);
+ assert.deepEqual(Object.keys(source.objectives),['meet_the_raiders','end_the_siege']);
+ assert.deepEqual(def.objectives.map(o=>o.id),['meet_grain_mother']);
+ assert.equal(def.objectives[0].type,'contact');assert.equal(def.objectives[0].name,'Grain Mother Yoon');
+ assert.equal(def.sourceObjectiveIds,undefined);
+ assert.ok(localNpcs.some(n=>n.name==='Grain Mother Yoon'));
+ assert.equal(world.npcs[source.questSource],undefined);
+ assert.equal(localNpcs.some(n=>/raider|bandit/i.test(`${n.name} ${n.type}`)),false);
+ const f=await setup({story:'An Ordinary Morning'});
+ await f.run('JOURNEY_QUESTS_ENABLE');await f.run('WORLD_EXPEDITION_ENABLE');await f.run('NPC_NETWORK_ENABLE');
+ assert.equal(f.state.actors.pc_001.locationId,source.questLocation);
+ await f.run('MEET_NPC',{name:'Grain Mother Yoon'});
+ await f.run('JOURNEY_QUEST_ACCEPT',{questId:id});
+ assert.equal(f.state.journeyQuests.records[id].evidence.length,0);
+ await f.run('MEET_NPC',{name:'Grain Master Ho Taek'});
+ assert.equal(f.state.journeyQuests.records[id].evidence.length,0);
+ await f.run('MEET_NPC',{name:'Grain Mother Yoon'});
+ assert.equal(row(f,id).phase,'READY_TO_FILE');
+ assert.equal(row(f,id).authoredStoryComplete,false);
+ assert.deepEqual(f.state.journeyQuests.records[id].evidence.map(e=>[e.objectiveId,e.kind]),[['meet_grain_mother','MEET_NPC']]);
+ const counterfeit=clone(f.state);counterfeit.journeyQuests.records[id].evidence[0].objectiveId='meet_the_raiders';
+ assert.throws(()=>assertJourneyQuests(counterfeit),/JOURNEY_QUEST_STATE_INVALID/);
+ await file(f,id);
+ assert.equal(f.state.questResolution,undefined);
+ assert.deepEqual(await replay(f.genesis,f.events),f.state);
+});
+
+test('Qi Parasite preparation records Ho Taek contact and a public depleted-zone survey, not parasite discovery or fate',async()=>{
+ const world=JSON.parse(await readFile(new URL('../worldpack/New World.json',import.meta.url),'utf8')),source=world.quests['Spirit Farming - The Qi Parasite'];
+ const id='qi-parasite-preparation',def=JOURNEY_QUESTS[id],site=world.locations[source.questLocation];
+ assert.ok(def);assert.equal(def.sourceQuest,source.name);assert.equal(def.scope,'preparation');
+ assert.equal(def.location,source.questLocation);
+ assert.deepEqual(Object.keys(source.objectives),['find_the_parasites','decide_their_fate']);
+ assert.deepEqual(def.objectives.map(o=>o.id),['meet_ho_taek','survey_depleted_zone']);
+ assert.deepEqual(def.objectives.map(o=>[o.type,o.name??null,o.location??null,o.area??null]),[
+  ['contact','Grain Master Ho Taek',null,null],
+  ['survey',null,source.questLocation,'Depleted Zone'],
+ ]);
+ assert.equal(def.sourceObjectiveIds,undefined);
+ assert.equal(world.npcs[source.questSource].currentLocation,'Grain Market Town');
+ assert.ok(site.areas['Depleted Zone']);
+ assert.ok(AREA_PATHS[source.questLocation]['Depleted Zone']);
+ const f=await setup({story:'An Ordinary Morning'});
+ await f.run('JOURNEY_QUESTS_ENABLE');await f.run('WORLD_EXPEDITION_ENABLE');await f.run('NPC_NETWORK_ENABLE');
+ await f.run('MEET_NPC',{name:'Grain Master Ho Taek'});
+ await travelWorldTo(f,source.questLocation);await moveTo(f,'Depleted Zone');await f.run('WORLD_EXPEDITION_SURVEY');
+ await f.run('JOURNEY_QUEST_ACCEPT',{questId:id});
+ assert.equal(f.state.journeyQuests.records[id].evidence.length,0);
+ await travelWorldTo(f,'Grain Market Town');await present(f,'Grain Master Ho Taek');await f.run('MEET_NPC',{name:'Grain Master Ho Taek'});
+ assert.deepEqual(row(f,id).objectives.map(o=>o.completed),[1,0]);
+ await travelWorldTo(f,source.questLocation);await moveTo(f,'Depleted Zone');await f.run('WORLD_EXPEDITION_SURVEY');
+ assert.equal(row(f,id).phase,'READY_TO_FILE');
+ assert.equal(row(f,id).authoredStoryComplete,false);
+ assert.deepEqual(f.state.journeyQuests.records[id].evidence.map(e=>[e.objectiveId,e.kind]),[
+  ['meet_ho_taek','MEET_NPC'],['survey_depleted_zone','WORLD_EXPEDITION_SURVEY'],
+ ]);
+ const counterfeit=clone(f.state);counterfeit.journeyQuests.records[id].evidence[1].objectiveId='find_the_parasites';
+ assert.throws(()=>assertJourneyQuests(counterfeit),/JOURNEY_QUEST_STATE_INVALID/);
+ await file(f,id);
+ assert.equal(f.state.questResolution,undefined);
+ assert.deepEqual(await replay(f.genesis,f.events),f.state);
 });
 
 test('JQ-06 market and examination chapters are playable through the expedition network',async()=>{

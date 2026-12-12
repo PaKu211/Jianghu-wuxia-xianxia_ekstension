@@ -5,7 +5,7 @@ import {canonical,safeAdd} from '../core/crypto.js';
 import {SOURCE_SHA256} from '../source-systems/data/public-registry.js';
 import {PUBLIC_START_QUESTS} from '../source-systems/data/public-quest-index.js';
 import {RPG_SECLUSION_AREAS} from '../source-systems/rpg-progression.js';
-import {AREA_RULES_SHA256} from './area-rules.js';
+import {AREA_PATHS,AREA_RULES_SHA256} from './area-rules.js';
 import {exactKeys as exact,integer as int,plainRecord} from './world-contracts.js';
 import {manualOrReviewedV3} from '../ai/reviewed-actions-v3.js';
 import {BLIGHT_QUEST,BLIGHT_POLICY,BLIGHT_INSPECT_TICKS,BLIGHT_VERIFY_TICKS,MINERAL_QUEST,MINERAL_POLICY,MINERAL_ROUTES,MINERAL_HEAR_TICKS,MINERAL_DECIDE_TICKS,ANTIDOTE_QUEST,ANTIDOTE_POLICY,ANTIDOTE_LOTS,ANTIDOTE_TREAT_TICKS,WARD_QUEST,FORT_QUEST,SEAL_POLICY,SEAL_CHOICES,PERMAFROST_QUEST} from './quest-resolution.js';
@@ -23,10 +23,13 @@ export const JOURNEY_QUEST_KINDS=Object.freeze(['JOURNEY_QUESTS_ENABLE','JOURNEY
 export const JOURNEY_QUEST_FORMAT='jianghu-journey-quests-v1';
 export const JOURNEY_QUEST_POLICY='committed-evidence-chapters-v1';
 const DEMON_LORD_BOUNDARY_ID='demon-lord-boundary-preparation',DEMON_LORD_BOUNDARY_ORIGIN='Ice Fiend Fortress',DEMON_LORD_BOUNDARY_DESTINATION='Boundary Waystation';
-/** @typedef {{id:string,label:string,type:'contact'|'survey'|'training'|'gather'|'craft'|'lesson'|'foundation'|'foundation-attempt'|'seclusion-entry'|'seclusion'|'deployment-drill'|'deployment-event'|'fading-soil-study'|'fading-soil-response'|'first-harvest-soil-test'|'first-harvest-crop-cycle'|'first-ferment-preparation'|'first-ferment-presentation'|'spirit-garden-soil-survey'|'world-arrival'|'blight-inspection'|'blight-trial-verification'|'mineral-hearing'|'mineral-decision'|'antidote-gathering'|'antidote-treatment'|'frontier-defense'|'frontier-seal-decision'|'beast-tide-opening'|'first-wave-hold'|'first-wave-proof'|'vein-reach'|'vein-resolution'|'corrupted-den-report'|'alpha-hearing'|'alpha-plan'|'beast-hall-approach'|'beast-hall-bond'|'permafrost-exploration'|'permafrost-deep'|'permafrost-escape'|'pagoda-ward-inspection'|'alchemy-trial-preparation'|'alchemy-trial-refinement',target:number,name?:string,location?:string,area?:string,locationId?:string,minimumDepth?:number}} JourneyObjective */
-/** @typedef {{id:string,label:string,sourceQuest:string,scope:'verified-chapter'|'preparation',location:string,story?:string,objectives:readonly JourneyObjective[]}} JourneyDefinition */
+const GODSHOLLOW_ROUTE_ID='godshollow-gambit-route',GODSHOLLOW_LOCATION='Godshollow Core';
+const GODSHOLLOW_ROUTE_ORIGIN="Jade Emperor's Garden";
+const CORE_FORMATION_ID='core-formation-breakthrough',CORE_FORMATION_LOCATION='Mount Zhongyue';
+/** @typedef {{id:string,label:string,type:'contact'|'survey'|'area-route'|'training'|'gather'|'craft'|'lesson'|'foundation'|'foundation-attempt'|'cultivation-breakthrough'|'seclusion-entry'|'seclusion'|'deployment-drill'|'deployment-event'|'fading-soil-study'|'fading-soil-response'|'first-harvest-soil-test'|'first-harvest-crop-cycle'|'first-ferment-preparation'|'first-ferment-presentation'|'spirit-garden-soil-survey'|'world-arrival'|'blight-inspection'|'blight-trial-verification'|'mineral-hearing'|'mineral-decision'|'antidote-gathering'|'antidote-treatment'|'frontier-defense'|'frontier-seal-decision'|'beast-tide-opening'|'first-wave-hold'|'first-wave-proof'|'vein-reach'|'vein-resolution'|'corrupted-den-report'|'alpha-hearing'|'alpha-plan'|'beast-hall-approach'|'beast-hall-bond'|'permafrost-exploration'|'permafrost-deep'|'permafrost-escape'|'pagoda-ward-inspection'|'alchemy-trial-preparation'|'alchemy-trial-refinement',target:number,name?:string,location?:string,area?:string,fromArea?:string,toArea?:string,locationId?:string,minimumDepth?:number}} JourneyObjective */
+/** @typedef {{id:string,label:string,sourceQuest:string,sourceObjectiveIds?:readonly string[],scope:'verified-chapter'|'preparation',location:string,story?:string,objectives:readonly JourneyObjective[]}} JourneyDefinition */
 /** @param {JourneyDefinition} definition */
-function definition(definition){return Object.freeze({...definition,objectives:Object.freeze(definition.objectives.map(row=>Object.freeze({...row})))});}
+function definition(definition){return Object.freeze({...definition,...(definition.sourceObjectiveIds?{sourceObjectiveIds:Object.freeze([...definition.sourceObjectiveIds])}:{}),objectives:Object.freeze(definition.objectives.map(row=>Object.freeze({...row})))});}
 /** @type {Readonly<Record<string,JourneyDefinition>>} */
 export const JOURNEY_QUESTS=Object.freeze(Object.fromEntries([
  definition({id:'academy-first-lesson',label:'Academy: finish the first lesson',sourceQuest:'The First Lesson',scope:'verified-chapter',location:'White Jade Academy',story:'White Jade Initiate',objectives:[
@@ -35,6 +38,8 @@ export const JOURNEY_QUESTS=Object.freeze(Object.fromEntries([
   {id:'prepare_to_break_through',label:'Begin an accepted canonical breakthrough attempt; preparation and site choices are not verified.',type:'foundation-attempt',target:1}]}),
  definition({id:'foundation-breakthrough',label:'Establish a cultivation foundation',sourceQuest:'Breakthrough - Foundation Establishment',scope:'verified-chapter',location:'',objectives:[
   {id:'foundation',label:'Achieve Foundation Establishment through an actual breakthrough.',type:'foundation',target:1}]}),
+ definition({id:CORE_FORMATION_ID,label:'Core Formation: record the actual realm transition',sourceQuest:'Breakthrough - Core Formation',scope:'verified-chapter',location:CORE_FORMATION_LOCATION,objectives:[
+  {id:'form_the_core',label:'Record only the successful Foundation Establishment Peak → Core Formation transition here; preparation for compression remains unsupported.',type:'cultivation-breakthrough',target:1,location:CORE_FORMATION_LOCATION}]}),
  definition({id:'brewing-preparation',label:'Brewing: meet the teacher and prepare',sourceQuest:'Spirit Brewing - The First Ferment',scope:'preparation',location:'Amber Brew Village',objectives:[
   {id:'teacher',label:'Meet or approach Brew Sister Yoon.',type:'contact',target:1,name:'Brew Sister Yoon'},
   {id:'workplace',label:'Survey the Brew House.',type:'survey',target:1,location:'Amber Brew Village',area:'Brew House'},
@@ -51,7 +56,12 @@ export const JOURNEY_QUESTS=Object.freeze(Object.fromEntries([
  definition({id:'farming-first-harvest',label:'Farming: test, plant, tend, and harvest spirit grain',sourceQuest:'Spirit Farming - The First Harvest',scope:'verified-chapter',location:FIRST_HARVEST_LOCATION,objectives:[
   {id:'test_the_soil',label:'Test the depleted field with Grain Master Bo-Ri after accepting this chapter.',type:'first-harvest-soil-test',target:1},
   {id:'plant_and_harvest',label:`Apply compost and clean water, plant and tend spirit grain, wait at least ${FIRST_HARVEST_CYCLE_TICKS} ticks, then harvest a viable crop in ${FIRST_HARVEST_AREA}.`,type:'first-harvest-crop-cycle',target:1}]}),
- definition({id:'forge-preparation',label:'Forge: prepare for a first blade',sourceQuest:'Crafting - The First Blade',scope:'preparation',location:'Eternal Forge Mountain',objectives:[
+  definition({id:'farm-under-siege-preparation',label:'Farm Under Siege: meet Grain Mother Yoon; farmer organization and the siege remain unresolved',sourceQuest:'Farm Under Siege - Defend the Harvest',scope:'preparation',location:'Grain Market Town',objectives:[
+   {id:'meet_grain_mother',label:'Make fresh post-acceptance contact with Grain Mother Yoon as local preparation only; this does not prove farmer organization, a raider conversation, or that the siege and hunger ended.',type:'contact',target:1,name:'Grain Mother Yoon'}]}),
+  definition({id:'qi-parasite-preparation',label:'Spirit Farming - The Qi Parasite: consult Ho Taek and survey the depleted fields; the parasite remains unidentified',sourceQuest:'Spirit Farming - The Qi Parasite',scope:'preparation',location:'Spirit Grain Farmlands',objectives:[
+   {id:'meet_ho_taek',label:'Make fresh post-acceptance contact with Grain Master Ho Taek at Grain Market Town; contact does not identify a parasite or its source.',type:'contact',target:1,name:'Grain Master Ho Taek'},
+   {id:'survey_depleted_zone',label:'Survey the public Depleted Zone as surface reconnaissance only; the area survey does not discover a parasite or determine its fate.',type:'survey',target:1,location:'Spirit Grain Farmlands',area:'Depleted Zone'}]}),
+  definition({id:'forge-preparation',label:'Forge: prepare for a first blade',sourceQuest:'Crafting - The First Blade',scope:'preparation',location:'Eternal Forge Mountain',objectives:[
   {id:'teacher',label:'Meet or approach Forge Master Yun.',type:'contact',target:1,name:'Forge Master Yun'},
   {id:'forge',label:'Survey the Main Forge.',type:'survey',target:1,location:'Eternal Forge Mountain',area:'Main Forge'},
   {id:'practice',label:'Complete two Blacksmithing practice sessions.',type:'training',target:2,name:'Blacksmithing'}]}),
@@ -61,10 +71,28 @@ export const JOURNEY_QUESTS=Object.freeze(Object.fromEntries([
   definition({id:'alchemy-tower-trial',label:"The Master Alchemist's Trial: refine under Tower observation",sourceQuest:"The Master Alchemist's Trial",scope:'verified-chapter',location:ALCHEMY_TRIAL_LOCATION,objectives:[
    {id:'source_and_prepare',label:`Source three trial ingredients after acceptance, then prepare at ${ALCHEMY_TRIAL_AREA} under two local observers.`,type:'alchemy-trial-preparation',target:1},
    {id:'refine_the_pill',label:`Refine a ${ALCHEMY_TRIAL_PRODUCT} within three observed attempts.`,type:'alchemy-trial-refinement',target:1}]}),
- definition({id:'tournament-champion-preparation',label:'Tournament Champion Road: meet Ryu and study the arena',sourceQuest:'Tournament Champion Road',scope:'preparation',location:'Heavenly Tournament Grounds',objectives:[
-  {id:'meet_ryu',label:'Make contact with Arena Champion Ryu; no training or gear change is implied.',type:'contact',target:1,name:'Arena Champion Ryu'},
-  {id:'survey_arena',label:'Survey the Grand Arena as local preparation only.',type:'survey',target:1,location:'Heavenly Tournament Grounds',area:'Grand Arena'}]}),
- definition({id:'merchant-fieldwork',label:'Trade: study the market',sourceQuest:"The Merchant's Gambit",scope:'preparation',location:'Heavenly Market City',objectives:[
+  definition({id:'tournament-champion-preparation',label:'Tournament Champion Road: meet Ryu and study the arena',sourceQuest:'Tournament Champion Road',scope:'preparation',location:'Heavenly Tournament Grounds',objectives:[
+   {id:'meet_ryu',label:'Make contact with Arena Champion Ryu; no training or gear change is implied.',type:'contact',target:1,name:'Arena Champion Ryu'},
+   {id:'survey_arena',label:'Survey the Grand Arena as local preparation only.',type:'survey',target:1,location:'Heavenly Tournament Grounds',area:'Grand Arena'}]}),
+  definition({id:'drinking-challenge-preparation',label:'The Drinking Challenge: meet Ho Soo-Jin before the contest; drinking rounds remain unresolved',sourceQuest:'The Drinking Challenge',scope:'preparation',location:'Cloud Recess Tavern',objectives:[
+   {id:'meet_opponent',label:'Make fresh contact with Ho Soo-Jin as local preparation only; no drinking round, outcome, wine effect, purse, or approval is implied.',type:'contact',target:1,name:'Ho Soo-Jin'}]}),
+  definition({id:'manor-inheritance-preparation',label:'Manor Inheritance Competition: meet household members; formal contest remains unresolved',sourceQuest:'Manor Inheritance Competition',scope:'preparation',location:'Jade Ancestor Manor',objectives:[
+   {id:'meet_patriarch',label:'Make fresh contact with Manor Patriarch Jin-Wei as local preparation only; no contest entry or succession outcome is implied.',type:'contact',target:1,name:'Manor Patriarch Jin-Wei'},
+   {id:'meet_elder_sister',label:'Make fresh contact with Manor Elder Sister Jin-Ara as local preparation only; no rival result or household standing is implied.',type:'contact',target:1,name:'Manor Elder Sister Jin-Ara'}]}),
+  definition({id:'rivers-warning-preparation',label:"The River's Warning: meet Ferry Captain Yoon and survey the public spring path; river anomaly remains unresolved",sourceQuest:"The River's Warning",scope:'preparation',location:'Amber Brew Village',objectives:[
+   {id:'meet_ferry_captain',label:'Make fresh post-acceptance contact with Ferry Captain Yoon; this is not testimony about an underwater anomaly.',type:'contact',target:1,name:'Ferry Captain Yoon'},
+   {id:'survey_spring_path',label:'Survey the public Spring Path as local preparation only; this does not identify or prove what is beneath the river.',type:'survey',target:1,location:'Amber Brew Village',area:'Spring Path'}]}),
+  definition({id:'rune-carving-preparation',label:'Crafting - The Rune That Remembers: meet Chen and practice; blade inscription remains unresolved',sourceQuest:'Crafting - The Rune That Remembers',scope:'preparation',location:'Starlight Tower',objectives:[
+    {id:'meet_chen',label:'Make fresh contact with Formation Elder Chen as local preparation; no component delivery or supervised lesson is implied.',type:'contact',target:1,name:'Formation Elder Chen'},
+    {id:'survey_observation_deck',label:'Survey the public Observation Deck as tower preparation; this does not locate or deliver components to a remote array.',type:'survey',target:1,location:'Starlight Tower',area:'Observation Deck'},
+    {id:'practice_rune_carving',label:'Complete two generic Rune Carving practice sessions; these are not Chen-supervised instruction or a blade inscription.',type:'training',target:2,name:'Rune Carving'}]}),
+  definition({id:'third-shadow-preparation',label:'The Third Shadow: meet Dam Ho-Yeon; shadow-count inquiry remains unresolved',sourceQuest:'The Third Shadow',scope:'preparation',location:'The Seam-Light Shrine',objectives:[
+   {id:'meet_dam_ho_yeon',label:'Make fresh contact with Dam Ho-Yeon as local preparation only; this does not prove the counts, their recipient, the Meridian’s widening, or whom to tell.',type:'contact',target:1,name:'Dam Ho-Yeon'}]}),
+  definition({id:'blood-gods-harvest-route',label:"The Blood God's Harvest: follow the mapped river-to-monastery route; signal and harvest remain unresolved",sourceQuest:"The Blood God's Harvest",scope:'preparation',location:'Marrowdeep',objectives:[
+   {id:'follow_the_river_route',label:'After acceptance, move from Bone Marrow River to Transformation Pit; route only, no reanimation signal is observed.',type:'area-route',target:1,location:'Marrowdeep',fromArea:'Bone Marrow River',toArea:'Transformation Pit'},
+   {id:'enter_the_heart_monastery',label:'Continue from Transformation Pit to Heart Monastery; travel does not establish a signal trail or harvest site.',type:'area-route',target:1,location:'Marrowdeep',fromArea:'Transformation Pit',toArea:'Heart Monastery'},
+   {id:'meet_bone_mother',label:'Make fresh contact with Bone Mother Gwi-Ok as local preparation only; no harvest clue or power decision is implied.',type:'contact',target:1,name:'Bone Mother Gwi-Ok'}]}),
+  definition({id:'merchant-fieldwork',label:'Trade: study the market',sourceQuest:"The Merchant's Gambit",scope:'preparation',location:'Heavenly Market City',objectives:[
   {id:'market',label:'Survey Merchant Row.',type:'survey',target:1,location:'Heavenly Market City',area:'Merchant Row'},
   {id:'practice',label:'Complete two Commerce practice sessions.',type:'training',target:2,name:'Commerce'},
   {id:'auction',label:'Survey the Underground Auction area.',type:'survey',target:1,location:'Heavenly Market City',area:'Underground Auction'}]}),
@@ -75,7 +103,23 @@ export const JOURNEY_QUESTS=Object.freeze(Object.fromEntries([
  definition({id:'secluded-path',label:'The Secluded Path: emerge from Dao Step Three',sourceQuest:'The Secluded Path',scope:'verified-chapter',location:'Cloud Recess Tavern',objectives:[
   {id:'find_a_cave',label:'Enter one of the mapped secluded meditation caves.',type:'seclusion-entry',target:1},
   {id:'walk_the_dao_steps',label:'Reach Meditation Depth 3 in that cave, then emerge alive.',type:'seclusion',target:1,minimumDepth:3}]}),
- definition({id:'permafrost-ruins',label:'Delve - Permafrost Ruins: explore, press deeper, and escape the thaw',sourceQuest:PERMAFROST_QUEST,scope:'verified-chapter',location:'Permafrost Ruins',objectives:[
+   definition({id:'dao-resonance',label:'Dao Resonance: reach Meditation Depth Five and emerge without deviation',sourceQuest:'Dao Resonance',scope:'verified-chapter',location:'',objectives:[
+    {id:'enter_the_cave',label:'Settle into meditation in a mapped secluded cave after accepting this chapter.',type:'seclusion-entry',target:1},
+    {id:'reach_step_five',label:'Reach Meditation Depth 5 and emerge without qi deviation from the same cave.',type:'seclusion',target:1,minimumDepth:5}]}),
+   definition({id:'first-sect-ruins-route',label:'Delve - First Sect ruins: traverse the mapped entry route; scripture acceptance remains unresolved',sourceQuest:'Delve - Ruins of the First Sect',scope:'preparation',location:'Ruins of the First Sect',objectives:[
+     {id:'enter_the_ruins',label:'After acceptance, move from Entrance Pillar to Main Hall on the authored map; no shifting-sand hazard is simulated.',type:'area-route',target:1,location:'Ruins of the First Sect',fromArea:'Entrance Pillar',toArea:'Main Hall'}]}),
+    definition({id:'blood-ice-caverns-route',label:'Delve - Blood Ice Caverns: pass the Ritual Chamber and reach the Blood Pool; pool choice remains unresolved',sourceQuest:'Delve - Blood Ice Caverns',sourceObjectiveIds:['reach_the_blood_pool'],scope:'preparation',location:'Blood Ice Caverns',objectives:[
+      {id:'pass_ritual_chamber',label:'After acceptance, traverse from the authored Blood Pool into the Ritual Chamber.',type:'area-route',target:1,location:'Blood Ice Caverns',fromArea:'Blood Pool',toArea:'Ritual Chamber'},
+      {id:'reach_blood_pool',label:'Return from the Ritual Chamber to the Blood Pool; the pool choice remains unresolved.',type:'area-route',target:1,location:'Blood Ice Caverns',fromArea:'Ritual Chamber',toArea:'Blood Pool'}]}),
+     definition({id:'tomb-of-ancient-saint-entry',label:'Delve - Tomb of the Ancient Saint: cross the guarded entry; soldier and labyrinth trials remain unresolved',sourceQuest:'Delve - Tomb of the Ancient Saint',sourceObjectiveIds:['pass_the_soldiers'],scope:'preparation',location:'Tomb of the Ancient Saint',objectives:[
+       {id:'pass_the_soldiers',label:'After acceptance, move from the authored Entrance Hall into the Trial Chamber; soldier combat and formation unlocking are not simulated.',type:'area-route',target:1,location:'Tomb of the Ancient Saint',fromArea:'Entrance Hall',toArea:'Trial Chamber'}]}),
+    definition({id:'demonic-base-escape-route',label:'Demonic Base Escape: follow the authored Upper Passage to Surface Exit; patrols and actual escape remain unresolved',sourceQuest:'Demonic Base Escape - Tunnel Breakout',sourceObjectiveIds:['flee_the_tunnels'],scope:'preparation',location:'Bloodhollow Escape Tunnels',objectives:[
+      {id:'take_upper_passage',label:'After acceptance, move from Junction Chamber into the authored Upper Passage; patrols and alerts are not simulated.',type:'area-route',target:1,location:'Bloodhollow Escape Tunnels',fromArea:'Junction Chamber',toArea:'Upper Passage'},
+      {id:'reach_surface_exit',label:'Continue from Upper Passage to the authored Surface Exit; this records local route progress, not emergence onto the surface.',type:'area-route',target:1,location:'Bloodhollow Escape Tunnels',fromArea:'Upper Passage',toArea:'Surface Exit'}]}),
+     definition({id:GODSHOLLOW_ROUTE_ID,label:'Godshollow Gambit: travel from the Keeper’s garden to Convergence Hall; pantheon hearing remains unresolved',sourceQuest:'The Sealed Heavens - Godshollow Gambit',sourceObjectiveIds:['reach_the_hall'],scope:'preparation',location:GODSHOLLOW_ROUTE_ORIGIN,objectives:[
+      {id:'reach_godshollow',label:'After acceptance, record a fresh same-realm public-map arrival at Godshollow Core; no realm crossing is simulated.',type:'world-arrival',target:1,location:GODSHOLLOW_LOCATION},
+      {id:'enter_convergence_hall',label:'From the authored arrival area Silence Antechamber, move into Convergence Hall; the convention remains unheard.',type:'area-route',target:1,location:GODSHOLLOW_LOCATION,fromArea:'Silence Antechamber',toArea:'Convergence Hall'}]}),
+  definition({id:'permafrost-ruins',label:'Delve - Permafrost Ruins: explore, press deeper, and escape the thaw',sourceQuest:PERMAFROST_QUEST,scope:'verified-chapter',location:'Permafrost Ruins',objectives:[
   {id:'explore_the_ruins',label:'Open the bounded expedition and explore the outer ruins.',type:'permafrost-exploration',target:1},
   {id:'press_the_deep',label:'Survive a careful or bold push into the deeper ruins.',type:'permafrost-deep',target:1},
   {id:'flee_the_thaw',label:'Escape alive by actual travel to a mapped safe settlement before the thaw deadline.',type:'permafrost-escape',target:1}]}),
@@ -120,7 +164,7 @@ export const JOURNEY_QUESTS=Object.freeze(Object.fromEntries([
  ].map(row=>[row.id,row])));
 // These source quests are not part of the generated starter-quest projection;
 // their identities are checked against supplied JSON data, never authored scripts.
-const NON_STARTER_QUESTS=new Set(['secluded-path','permafrost-ruins',DEMON_LORD_BOUNDARY_ID,'pagoda-ward-inspection','fading-soil','spirit-grain-blight','spirit-vein-divine-stone','poison-antidote-emergency','frontier-siege','beast-hall-initiation','beast-tide-rising','beast-tide-first-wave','beast-tide-cleansing','beast-tide-corrupted-den','beast-tide-alpha-plea','tournament-champion-preparation','foundation-breakthrough-preparation',SPIRIT_GARDEN_JOURNEY_ID]);
+   const NON_STARTER_QUESTS=new Set(['secluded-path','dao-resonance','first-sect-ruins-route','blood-ice-caverns-route','tomb-of-ancient-saint-entry','demonic-base-escape-route',GODSHOLLOW_ROUTE_ID,'permafrost-ruins',DEMON_LORD_BOUNDARY_ID,CORE_FORMATION_ID,'pagoda-ward-inspection','fading-soil','spirit-grain-blight','spirit-vein-divine-stone','poison-antidote-emergency','frontier-siege','beast-hall-initiation','beast-tide-rising','beast-tide-first-wave','beast-tide-cleansing','beast-tide-corrupted-den','beast-tide-alpha-plea','tournament-champion-preparation','foundation-breakthrough-preparation',SPIRIT_GARDEN_JOURNEY_ID,'rune-carving-preparation','blood-gods-harvest-route','farm-under-siege-preparation','qi-parasite-preparation']);
 for(const row of Object.values(JOURNEY_QUESTS))if(!NON_STARTER_QUESTS.has(row.id)&&!Object.hasOwn(PUBLIC_START_QUESTS,row.sourceQuest))throw Error('JOURNEY_QUEST_MAPPING_DRIFT');
 function firstWaveDefinition(){
  const event=CANONICAL_PROGRESSION_CATALOG.events.find(event=>event.questId==='Beast Tide - The First Wave');
@@ -160,7 +204,7 @@ function firstWaveHeld(run){
  return !!run&&run.rounds.length===WAVE_COUNT&&(run.rounds.at(-1)?.integrityAfter??INITIAL_INTEGRITY)>0&&
   run.rounds.reduce((total,round)=>total+round.evacuation.ids.length,0)+(run.cleanup?.evacuation.ids.length??0)===CIVILIANS;
 }
-/** @typedef {{objectiveId:string,kind:string,revision:number,tick:number,locationId?:string,fromLocationId?:string,visitCount?:number,depth?:number,result?:string,grain?:'barley'|'millet',finding?:'depleted'}} JourneyEvidence */
+/** @typedef {{objectiveId:string,kind:string,revision:number,tick:number,locationId?:string,fromLocationId?:string,fromArea?:string,toArea?:string,visitCount?:number,depth?:number,result?:string,grain?:'barley'|'millet',finding?:'depleted'}} JourneyEvidence */
 /** @typedef {{acceptedRevision:number,acceptedTick:number,evidence:JourneyEvidence[],completedRevision:number|null,completedTick:number|null,claimedRevision:number|null,claimedTick:number|null,alchemyTrialBaseline?:{gathered:number}}} JourneyQuestRecord */
 /** @typedef {{format:string,policy:string,sourceHash:string,mapHash:string,enabledRevision:number,enabledTick:number,records:Record<string,JourneyQuestRecord>}} JourneyQuestLedger */
 /** @typedef {{id:string,from:string,to:string,disposition:'panic-flight'|'breached',woundedBefore:boolean,woundedAfter:boolean,leader:boolean,tacticalAttack:false}} JourneyFirstWaveBeast */
@@ -173,7 +217,7 @@ function firstWaveHeld(run){
 /** @typedef {{start:{revision:number,tick:number,preparationRevision:number,contact:string},deadline:number,rounds:JourneyFirstWaveRound[],cleanup:JourneyFirstWaveCleanup|null,exit:JourneyFirstWaveExit|null,witness:JourneyFirstWaveWitness|null,terminal:JourneyFirstWaveTerminal|null}} JourneyFirstWaveRun */
 /** @typedef {{version:1,policy:string,catalogHash:string,enabled:{revision:number,tick:number},run:JourneyFirstWaveRun|null,denOffer:{revision:number,tick:number,eventId:string,triggerId:string,sourceRevision:number,sourceTick:number}|null}} JourneyFirstWaveLedger */
 /** @typedef {{eventId:string,phase:string,story:{revision:number,tick:number,outcome:string}|null,accepted:{revision:number,tick:number}|null,trial:{start:{revision:number,tick:number},attempts:Array<{revision:number,tick:number,result:string,npcId:string|null,response:{revision:number,tick:number,choice:string}|null}>}|null,terminal:{revision:number,tick:number,reason:string,npcId:string|null}|null}} JourneyCanonicalProgress */
-/** @typedef {{revision:number,logicalTick:number,rulesetId:string,worldMapHash?:string,actors:Record<string,{alive:boolean,hp:number,realmId:string,locationId:string,areaId?:string}>,sourceSystems?:{format:string,storyStart:string,training?:Record<string,{sessions:number,lastTick:number}>},canonicalQuest?:import('./world-contracts.js').QuestLedger,npcMemory?:{contacts:Record<string,{lastSeenTick:number}>},npcCombat?:import('./npc-combat-contracts.js').NpcCombatLedger,socialEvidence?:{contacts:Record<string,{lastTick:number}>},productionEconomy?:{gathered:number,crafted:number},firstLesson?:{completedRevision:number|null,completedTick:number|null},firstDeployment?:import('./first-deployment.js').FirstDeploymentLedger,exploration?:{surveys:Record<string,{count:number,lastRevision:number,lastTick:number}>},worldExploration?:import('./world-exploration.js').WorldExplorationLedger,rpgProgression?:{meditationDepth:number,seclusion:{locationId:string,areaId:string,deepestStep:number,enteredRevision:number,enteredTick:number}|null,lastSeclusion:{revision:number,tick:number,depth:number,result:string}|null},fadingSoil?:import('./fading-soil.js').FadingSoilLedger,firstHarvest?:import('./first-harvest.js').FirstHarvestLedger,firstFerment?:import('./first-ferment.js').FirstFermentLedger,spiritGardenSurvey?:import('./spirit-garden-survey.js').SpiritGardenSurveyLedger,questResolution?:import('./quest-resolution.js').ResolutionLedger,localQuestWork?:import('./quest-resolution.js').LocalWorkLedger,antidoteCase?:import('./quest-resolution.js').AntidoteCase,cleansing?:import('./cleansing.js').CleansingLedger,corruptedDen?:import('./corrupted-den.js').DenLedger,alphaPlea?:import('./alpha-plea.js').AlphaLedger,firstWave?:JourneyFirstWaveLedger,eventProgression?:{records:Array<JourneyCanonicalProgress>},journeyQuests?:JourneyQuestLedger}} JourneyQuestState */
+/** @typedef {{revision:number,logicalTick:number,rulesetId:string,worldMapHash?:string,actors:Record<string,{alive:boolean,hp:number,realmId:string,locationId:string,areaId?:string}>,sourceSystems?:{format:string,storyStart:string,training?:Record<string,{sessions:number,lastTick:number}>},sourceCultivation?:{step:number,lastAdvanceTick:number},canonicalQuest?:import('./world-contracts.js').QuestLedger,npcMemory?:{contacts:Record<string,{lastSeenTick:number}>},npcCombat?:import('./npc-combat-contracts.js').NpcCombatLedger,socialEvidence?:{contacts:Record<string,{lastTick:number}>},productionEconomy?:{gathered:number,crafted:number},firstLesson?:{completedRevision:number|null,completedTick:number|null},firstDeployment?:import('./first-deployment.js').FirstDeploymentLedger,exploration?:{surveys:Record<string,{count:number,lastRevision:number,lastTick:number}>},worldExploration?:import('./world-exploration.js').WorldExplorationLedger,rpgProgression?:{meditationDepth:number,seclusion:{locationId:string,areaId:string,deepestStep:number,enteredRevision:number,enteredTick:number}|null,lastSeclusion:{revision:number,tick:number,depth:number,result:string}|null},fadingSoil?:import('./fading-soil.js').FadingSoilLedger,firstHarvest?:import('./first-harvest.js').FirstHarvestLedger,firstFerment?:import('./first-ferment.js').FirstFermentLedger,spiritGardenSurvey?:import('./spirit-garden-survey.js').SpiritGardenSurveyLedger,questResolution?:import('./quest-resolution.js').ResolutionLedger,localQuestWork?:import('./quest-resolution.js').LocalWorkLedger,antidoteCase?:import('./quest-resolution.js').AntidoteCase,cleansing?:import('./cleansing.js').CleansingLedger,corruptedDen?:import('./corrupted-den.js').DenLedger,alphaPlea?:import('./alpha-plea.js').AlphaLedger,firstWave?:JourneyFirstWaveLedger,eventProgression?:{records:Array<JourneyCanonicalProgress>},journeyQuests?:JourneyQuestLedger}} JourneyQuestState */
 /** @typedef {{actorId:string,origin:string,kind:string,payload:Record<string,unknown>,gmSchema?:number}} JourneyQuestCommand */
 /** @typedef {{kind:string,questId:string|null,revision:number,tick:number}} JourneyQuestGate */
 /** @param {string} code @returns {never} */
@@ -181,11 +225,15 @@ function fail(code){throw Error(code);}
 /** @param {unknown} id @returns {id is string} */
 const known=id=>typeof id==='string'&&Object.hasOwn(JOURNEY_QUESTS,id);
 const trainingKinds=Object.freeze(['SOURCE_TRAIN_SKILL','SOURCE_TRAIN_EXTENDED','SOURCE_TRAIN_GENERALIZED']);
+/** @param {string} location @param {string} from @param {string} to */
+const areaRouteExists=(location,from,to)=>/** @type {Record<string,Record<string,string[]>>} */(AREA_PATHS)[location]?.[from]?.includes(to)===true;
 /** @param {JourneyObjective} objective */
 function kindsFor(objective){
- switch(objective.type){
+  switch(objective.type){
   case 'contact':return ['MEET_NPC','SOCIAL_APPROACH'];
   case 'survey':return ['EXPEDITION_SURVEY','WORLD_EXPEDITION_SURVEY'];
+  case 'area-route':return ['MOVE_AREA'];
+  case 'cultivation-breakthrough':return ['CULTIVATION_ADVANCE'];
   case 'world-arrival':return ['WORLD_EXPEDITION_TRAVEL'];
   case 'training':return trainingKinds;
   case 'foundation-attempt':return ['BREAKTHROUGH'];
@@ -259,8 +307,10 @@ export function assertJourneyQuests(state){
    const evidence=row.evidence[i],objective=objectives[i];
    const evidenceKeys=objective.type==='seclusion'?['objectiveId','kind','revision','tick','locationId','depth','result']:
     objective.type==='seclusion-entry'?['objectiveId','kind','revision','tick','locationId']:
-    objective.type==='first-ferment-preparation'?['objectiveId','kind','revision','tick','grain']:
-    objective.type==='world-arrival'?['objectiveId','kind','revision','tick','locationId','fromLocationId','visitCount']:
+     objective.type==='first-ferment-preparation'?['objectiveId','kind','revision','tick','grain']:
+     objective.type==='cultivation-breakthrough'?['objectiveId','kind','revision','tick','locationId']:
+     objective.type==='area-route'?['objectiveId','kind','revision','tick','locationId','fromArea','toArea']:
+     objective.type==='world-arrival'?['objectiveId','kind','revision','tick','locationId','fromLocationId','visitCount']:
     objective.type==='spirit-garden-soil-survey'?['objectiveId','kind','revision','tick','finding']:['objectiveId','kind','revision','tick'];
    if(!exact(evidence,evidenceKeys)||evidence.objectiveId!==objective.id||!kindsFor(objective).includes(evidence.kind)||!int(evidence.revision,revision+1,state.revision)||!int(evidence.tick,tick+minimumTicks(evidence.kind),state.logicalTick))fail('JOURNEY_QUEST_STATE_INVALID');
    revision=evidence.revision;tick=evidence.tick;
@@ -297,20 +347,28 @@ export function assertJourneyQuests(state){
      if(!survey||survey.count<matching.length||survey.lastTick<lastSurvey.tick||survey.lastRevision<lastSurvey.revision)fail('JOURNEY_QUEST_STATE_INVALID');
     }
    }
-   if(objective.type==='world-arrival'&&evidence.some(e=>{
+    if(objective.type==='world-arrival'&&evidence.some(e=>{
     const visited=state.worldExploration?.visited[objective.location??''];
     const from=e.fromLocationId;
     const linked=typeof from==='string'&&WORLD_EXPEDITION_LINKS.some(link=>
      link.from===from&&link.to===objective.location||link.to===from&&link.from===objective.location);
     return e.kind!=='WORLD_EXPEDITION_TRAVEL'||e.revision<=row.acceptedRevision||
      e.locationId!==objective.location||typeof from!=='string'||!Object.hasOwn(WORLD_EXPEDITION_LOCATIONS,from)||!linked||
-     !visited||!int(e.visitCount,1,visited.visits)||visited.firstTick>e.tick||visited.lastTick<e.tick;
-   }))fail('JOURNEY_QUEST_STATE_INVALID');
+      !visited||!int(e.visitCount,1,visited.visits)||visited.firstTick>e.tick||visited.lastTick<e.tick;
+    }))fail('JOURNEY_QUEST_STATE_INVALID');
+    if(objective.type==='area-route'&&evidence.some(e=>
+     e.kind!=='MOVE_AREA'||e.locationId!==objective.location||e.fromArea!==objective.fromArea||e.toArea!==objective.toArea||
+     !areaRouteExists(objective.location??'',objective.fromArea??'',objective.toArea??'')
+    ))fail('JOURNEY_QUEST_STATE_INVALID');
+   if(objective.type==='cultivation-breakthrough'&&evidence.some(e=>
+    e.kind!=='CULTIVATION_ADVANCE'||e.locationId!==objective.location||
+    (state.sourceCultivation?.step??-1)<4||(state.sourceCultivation?.lastAdvanceTick??-1)<e.tick
+   ))fail('JOURNEY_QUEST_STATE_INVALID');
    if(objective.type==='lesson'&&(state.firstLesson?.completedRevision!==last.revision||state.firstLesson.completedTick!==last.tick))fail('JOURNEY_QUEST_STATE_INVALID');
    if(objective.type==='foundation'&&['Uncultivated','Qi Condensation'].includes(state.actors.pc_001.realmId))fail('JOURNEY_QUEST_STATE_INVALID');
    if(objective.type==='seclusion-entry'&&evidence.some(e=>e.kind!=='SECLUSION_ENTER'||!Object.hasOwn(RPG_SECLUSION_AREAS,e.locationId??'')))fail('JOURNEY_QUEST_STATE_INVALID');
    if(objective.type==='seclusion'&&evidence.some(e=>e.kind!=='SECLUSION_EMERGE'||!Object.hasOwn(RPG_SECLUSION_AREAS,e.locationId??'')||!int(e.depth,objective.minimumDepth??1,5)||e.result!=='emerged'))fail('JOURNEY_QUEST_STATE_INVALID');
-   if(objective.type==='seclusion'&&evidence.some(e=>e.locationId!==row.evidence.find(x=>x.objectiveId==='find_a_cave')?.locationId))fail('JOURNEY_QUEST_STATE_INVALID');
+   if(objective.type==='seclusion'&&evidence.some(e=>e.locationId!==row.evidence.find(x=>x.kind==='SECLUSION_ENTER')?.locationId))fail('JOURNEY_QUEST_STATE_INVALID');
    if(objective.type==='deployment-drill'&&evidence.some(e=>e.kind!=='FIRST_DEPLOYMENT_DRILL'||state.firstDeployment?.drillCompleted?.revision!==e.revision||state.firstDeployment.drills.length!==2))fail('JOURNEY_QUEST_STATE_INVALID');
    if(objective.type==='deployment-event'&&evidence.some(e=>e.kind!=='FIRST_DEPLOYMENT_JUDGMENT'||state.firstDeployment?.run?.terminal?.revision!==e.revision||state.firstDeployment.run.terminal.eventId!=='nq_first_deployment'))fail('JOURNEY_QUEST_STATE_INVALID');
    if(objective.type==='fading-soil-study'&&evidence.some(e=>e.kind!=='FADING_SOIL_STUDY'||state.fadingSoil?.study?.revision!==e.revision))fail('JOURNEY_QUEST_STATE_INVALID');
@@ -483,6 +541,7 @@ export function previewJourneyQuest(state,command){
    if(questId==='beast-tide-rising'&&state.questResolution?.records.some(r=>r.questId===BEAST_TIDE_QUEST))fail('JOURNEY_QUEST_ALREADY_PASSED');
    if(questId==='academy-first-lesson'&&state.firstLesson?.completedRevision!=null)fail('JOURNEY_QUEST_ALREADY_PASSED');
    if(questId==='foundation-breakthrough'&&state.actors.pc_001.realmId!=='Qi Condensation')fail('JOURNEY_QUEST_REALM_REQUIRED');
+   if(questId===CORE_FORMATION_ID&&state.actors.pc_001.realmId!=='Foundation Establishment')fail('JOURNEY_QUEST_REALM_REQUIRED');
    if(questId==='foundation-breakthrough-preparation'){
     const sourceQuest=state.canonicalQuest;
     if(!sourceQuest)fail('JOURNEY_QUEST_CANON_QUEST_REQUIRED');
@@ -520,8 +579,8 @@ export function applyJourneyQuest(draft,command,gate){
  draft.logicalTick=verified.tick;
  return `Filed completion receipt: ${def.label}; ${def.scope==='preparation'?'preparation complete, authored story remains unresolved':'verified mechanical chapter complete'}; no duplicate item, currency or XP grant`;
 }
-/** @param {JourneyQuestState} before @param {JourneyQuestState} after @param {JourneyQuestCommand} command @param {JourneyObjective} objective @param {JourneyEvidence[]} [priorEvidence=[]] */
-function matches(before,after,command,objective,priorEvidence=[]){
+/** @param {JourneyQuestState} before @param {JourneyQuestState} after @param {JourneyQuestCommand} command @param {JourneyObjective} objective @param {JourneyEvidence[]} [priorEvidence=[]] @param {string} [journeyId] */
+function matches(before,after,command,objective,priorEvidence=[],journeyId=''){
  if(!kindsFor(objective).includes(command.kind)||command.actorId!=='pc_001'||after.logicalTick-before.logicalTick<minimumTicks(command.kind))return false;
  const name=objective.name??'';
  if(objective.type==='contact')return command.payload.name===name&&(command.kind==='MEET_NPC'
@@ -530,16 +589,30 @@ function matches(before,after,command,objective,priorEvidence=[]){
  if(objective.type==='survey'){
   const pc=after.actors.pc_001,key=JSON.stringify([objective.location,objective.area]),field=command.kind==='WORLD_EXPEDITION_SURVEY'?'worldExploration':'exploration',a=before[field]?.surveys?.[key],b=after[field]?.surveys?.[key];
   return pc.locationId===objective.location&&pc.areaId===objective.area&&!!b&&b.count===(a?.count??0)+1&&b.lastRevision===before.revision+1&&b.lastTick===after.logicalTick;
- }
- if(objective.type==='world-arrival'){
-  const accepted=before.journeyQuests?.records[DEMON_LORD_BOUNDARY_ID]?.acceptedRevision;
+  }
+  if(objective.type==='world-arrival'){
+   const accepted=before.journeyQuests?.records[journeyId]?.acceptedRevision;
   const destination=objective.location??'',prior=before.worldExploration?.visited[destination],visited=after.worldExploration?.visited[destination],trip=after.worldExploration?.lastTrip;
   return command.kind==='WORLD_EXPEDITION_TRAVEL'&&!!before.worldExploration&&accepted!==undefined&&
    accepted<before.revision+1&&command.payload.toLocation===destination&&
    after.worldExploration?.trips===before.worldExploration.trips+1&&visited?.visits===(prior?.visits??0)+1&&
    visited.lastTick===after.logicalTick&&
    trip?.revision===before.revision+1&&trip.from===before.actors.pc_001.locationId&&trip.to===destination&&
-   trip.departureTick===before.logicalTick&&trip.arrivalTick===after.logicalTick&&after.actors.pc_001.locationId===destination;
+    trip.departureTick===before.logicalTick&&trip.arrivalTick===after.logicalTick&&after.actors.pc_001.locationId===destination;
+  }
+  if(objective.type==='area-route'){
+   const from=before.actors.pc_001,to=after.actors.pc_001;
+   return command.kind==='MOVE_AREA'&&command.payload.toArea===objective.toArea&&
+    from.locationId===objective.location&&from.areaId===objective.fromArea&&
+    to.locationId===objective.location&&to.areaId===objective.toArea&&
+    areaRouteExists(objective.location??'',objective.fromArea??'',objective.toArea??'');
+  }
+  if(objective.type==='cultivation-breakthrough'){
+  return command.kind==='CULTIVATION_ADVANCE'&&
+   before.actors.pc_001.locationId===objective.location&&after.actors.pc_001.locationId===objective.location&&
+   before.actors.pc_001.realmId==='Foundation Establishment'&&after.actors.pc_001.realmId==='Core Formation'&&
+   before.sourceCultivation?.step===3&&after.sourceCultivation?.step===4&&
+   after.sourceCultivation.lastAdvanceTick===after.logicalTick;
  }
   if(objective.type==='training'){
    const a=before.sourceSystems?.training?.[name],b=after.sourceSystems?.training?.[name];
@@ -588,7 +661,7 @@ function matches(before,after,command,objective,priorEvidence=[]){
   }
   if(objective.type==='seclusion'){
    const session=before.rpgProgression?.seclusion,exit=after.rpgProgression?.lastSeclusion,location=session?.locationId;
-   const cave=priorEvidence.find(e=>e.objectiveId==='find_a_cave')?.locationId;
+    const cave=priorEvidence.find(e=>e.kind==='SECLUSION_ENTER')?.locationId;
    return command.kind==='SECLUSION_EMERGE'&&!!session&&!!location&&location===cave&&Object.hasOwn(RPG_SECLUSION_AREAS,location)&&session.areaId===RPG_SECLUSION_AREAS[location]&&after.actors.pc_001.alive&&
     (before.rpgProgression?.meditationDepth??0)>=(objective.minimumDepth??1)&&session.deepestStep>=(objective.minimumDepth??1)&&
     exit?.revision===before.revision+1&&exit.tick===after.logicalTick&&exit.depth>=(objective.minimumDepth??1)&&exit.result==='emerged';
@@ -783,7 +856,7 @@ export function advanceJourneyQuests(before,draft,command){
  for(const id of Object.keys(old.records).sort()){
   const row=old.records[id],def=JOURNEY_QUESTS[id];if(row.completedRevision!==null)continue;
   const objective=expandedObjectives(def)[row.evidence.length];
-  if(!objective||!matches(before,draft,command,objective,row.evidence))continue;
+   if(!objective||!matches(before,draft,command,objective,row.evidence,id))continue;
    const latestEvidence=/** @type {JourneyEvidence} */({objectiveId:objective.id,kind:command.kind,revision,tick:draft.logicalTick});
    const evidence=[...row.evidence.map(e=>({...e})),latestEvidence],done=evidence.length===expandedObjectives(def).length;
   if(objective.type==='seclusion-entry'){
@@ -809,6 +882,13 @@ export function advanceJourneyQuests(before,draft,command){
    const world=draft.worldExploration,trip=world?.lastTrip,visitCount=world?.visited[objective.location??'']?.visits;
    if(!trip||trip.to!==objective.location||visitCount===undefined)fail('JOURNEY_QUEST_STATE_INVALID');
    evidence[evidence.length-1]={...latestEvidence,locationId:trip.to,fromLocationId:trip.from,visitCount};
+  }
+   if(objective.type==='area-route'){
+    evidence[evidence.length-1]={...latestEvidence,locationId:objective.location,fromArea:objective.fromArea,toArea:objective.toArea};
+   }
+  if(objective.type==='cultivation-breakthrough'){
+   if(draft.actors.pc_001.locationId!==objective.location)fail('JOURNEY_QUEST_STATE_INVALID');
+   evidence[evidence.length-1]={...latestEvidence,locationId:draft.actors.pc_001.locationId};
   }
   records[id]={...row,evidence,completedRevision:done?revision:null,completedTick:done?draft.logicalTick:null};
   updates.push(`${def.label}: ${done?'objectives complete; file the receipt':objective.label}`);
