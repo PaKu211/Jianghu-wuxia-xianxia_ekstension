@@ -43,15 +43,17 @@ async function deny(f,kind,payload={},code,over={}){
 }
 const row=f=>journeyQuestView(f.state).find(item=>item.id===JOURNEY_ID);
 
-test('Spirit Garden preserves the real soil-survey objective only; garden growth remains unresolved',async()=>{
- const source=JSON.parse(await readFile(new URL('../worldpack/New World.json',import.meta.url),'utf8'));
- const definition=JOURNEY_QUESTS[JOURNEY_ID];
- assert.ok(definition);
- assert.equal(definition.sourceQuest,QUEST);
- assert.equal(definition.scope,'preparation');
- assert.equal(definition.location,'Everspring Gardens');
- assert.deepEqual(Object.keys(source.quests[QUEST].objectives),['survey_the_plot','grow_the_garden']);
- assert.deepEqual(definition.objectives.map(objective=>objective.id),['survey_the_plot']);
+test('Spirit Garden records a bounded soil-qi finding for survey_the_plot; garden growth remains unresolved',async()=>{
+  const source=JSON.parse(await readFile(new URL('../worldpack/New World.json',import.meta.url),'utf8'));
+  const definition=JOURNEY_QUESTS[JOURNEY_ID];
+  assert.ok(definition);
+  assert.equal(definition.sourceQuest,QUEST);
+  assert.equal(definition.scope,'preparation');
+  assert.deepEqual(definition.sourceObjectiveIds,['survey_the_plot']);
+  assert.equal(definition.location,'Everspring Gardens');
+  assert.deepEqual(Object.keys(source.quests[QUEST].objectives),['survey_the_plot','grow_the_garden']);
+  assert.deepEqual(definition.objectives.map(objective=>objective.id),['survey_the_plot']);
+  assert.match(source.itemTypes[KIT].description,/measuring soil qi density and contamination/i);
 
  const repository=new CampaignRepository(new MemoryStorage()),f=await fixture({repo:repository});
  assert.equal(f.state.sourceSystems.inventory[KIT],1);
@@ -59,17 +61,17 @@ test('Spirit Garden preserves the real soil-survey objective only; garden growth
   sourceInventory:f.state.sourceSystems.inventory,regionalAgriculture:f.state.regionalAgriculture??null});
  await f.run('JOURNEY_QUESTS_ENABLE');
  await f.run('JOURNEY_QUEST_ACCEPT',{questId:JOURNEY_ID});
- await f.run('SOURCE_EQUIP',{itemId:KIT});
- await f.run('SPIRIT_GARDEN_SOIL_TEST');
- assert.equal(row(f).phase,'READY_TO_FILE');
- assert.equal(row(f).authoredStoryComplete,false);
- assert.deepEqual(row(f).objectives.map(objective=>[objective.id,objective.completed]),
-  [['survey_the_plot',1]]);
- assert.equal(f.state.spiritGardenSurvey.survey.diagnosis,'depleted');
+  await f.run('SOURCE_EQUIP',{itemId:KIT});
+  await f.run('SPIRIT_GARDEN_SOIL_TEST');
+  assert.equal(row(f).phase,'READY_TO_FILE');
+  assert.equal(row(f).authoredStoryComplete,false);
+  assert.deepEqual(row(f).objectives.map(objective=>[objective.id,objective.completed]),
+   [['survey_the_plot',1]]);
+  assert.equal(f.state.spiritGardenSurvey.survey.diagnosis,'depleted');
  assert.equal(canonical({wallets:f.state.wallets,inventory:f.state.inventories,
   sourceInventory:f.state.sourceSystems.inventory,regionalAgriculture:f.state.regionalAgriculture??null}),assets);
- await f.run('JOURNEY_QUEST_CLAIM',{questId:JOURNEY_ID});
- assert.equal(row(f).authoredStoryComplete,false);
+  await f.run('JOURNEY_QUEST_CLAIM',{questId:JOURNEY_ID});
+  assert.equal(row(f).authoredStoryComplete,false);
  assert.equal(row(f).phase,'FILED');
  assert.deepEqual(await replay(f.genesis,f.events),f.state);
  assertState(f.state);

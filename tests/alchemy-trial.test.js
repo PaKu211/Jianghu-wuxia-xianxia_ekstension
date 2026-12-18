@@ -86,9 +86,10 @@ async function ensureObservers(f){
 
 test('Alchemy trial maps the source objectives to Tower preparation and a successful local refinement receipt',async()=>{
   const source=JSON.parse(await readFile(new URL('../worldpack/New World.json',import.meta.url),'utf8')).quests["The Master Alchemist's Trial"];
- const def=JOURNEY_QUESTS[QUEST_ID];
- assert.equal(def.sourceQuest,source.name);assert.equal(def.scope,'verified-chapter');assert.equal(def.location,'Celestial Pill Tower');
- assert.deepEqual(def.objectives.map(x=>x.id),Object.keys(source.objectives));
+  const def=JOURNEY_QUESTS[QUEST_ID];
+  assert.equal(def.sourceQuest,source.name);assert.equal(def.scope,'verified-chapter');assert.equal(def.location,'Celestial Pill Tower');
+  assert.deepEqual(def.sourceObjectiveIds,Object.keys(source.objectives));
+  assert.deepEqual(def.objectives.map(x=>x.id),Object.keys(source.objectives));
  assert.deepEqual(def.objectives.map(x=>x.type),['alchemy-trial-preparation','alchemy-trial-refinement']);
  assert.equal(source.objectives.refine_the_pill.text.includes('three observed attempts'),true);
  const sample=await readyTrial(),level=1,revision=sample.state.revision+2,seed=await seedFor(revision,level,'success-first');

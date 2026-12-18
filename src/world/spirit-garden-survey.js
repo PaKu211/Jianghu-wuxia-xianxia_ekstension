@@ -1,6 +1,6 @@
 /** A bounded local soil-survey receipt for Cultivation - The Spirit Garden.
- * The source objective names a depleted plot and a tool that measures soil qi;
- * this pilot confirms depletion only. It does not grow a garden or grant yield. */
+ * The equipped source tool measures soil qi density and contamination; this
+ * pilot records only depleted qi density. It does not grow a garden or grant yield. */
 import {safeAdd} from '../core/crypto.js';
 import {exactKeys as exact,integer as int} from './world-contracts.js';
 import {SOURCE_SHA256} from '../source-systems/data/public-registry.js';
@@ -83,5 +83,5 @@ export function applySpiritGardenSurvey(draft,c){
   survey:{revision:gate.revision,tick:gate.tick,locationId:gate.locationId,
    areaId:gate.areaId,diagnosis:gate.diagnosis}};
  draft.logicalTick=gate.tick;
- return 'Measured and confirmed the local plot is depleted with the equipped Qi Soil Testing Kit; garden growth remains unresolved';
+  return 'Measured and confirmed the local plot is depleted with the equipped Qi Soil Testing Kit; garden growth remains unresolved';
 }

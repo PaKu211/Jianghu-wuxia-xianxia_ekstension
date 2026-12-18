@@ -79,8 +79,9 @@ test('first ferment preserves both authored objectives through real preparation,
  const source=JSON.parse(await readFile(new URL('../worldpack/New World.json',import.meta.url),'utf8'));
  const definition=JOURNEY_QUESTS[JOURNEY_ID];
  assert.ok(definition);
- assert.equal(definition.sourceQuest,QUEST);
- assert.equal(definition.scope,'verified-chapter');
+  assert.equal(definition.sourceQuest,QUEST);
+  assert.deepEqual(definition.sourceObjectiveIds,['prepare_the_jar','finish_the_ferment']);
+  assert.equal(definition.scope,'verified-chapter');
  assert.equal(definition.location,'Amber Brew Village');
  assert.deepEqual(definition.objectives.map(objective=>objective.id),Object.keys(source.quests[QUEST].objectives));
  assert.deepEqual(Object.keys(source.quests[QUEST].objectives),['prepare_the_jar','finish_the_ferment']);

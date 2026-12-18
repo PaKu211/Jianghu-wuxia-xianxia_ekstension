@@ -59,6 +59,7 @@ test('first harvest maps both authored objectives to a real local crop-cycle rec
  const definition=JOURNEY_QUESTS[JOURNEY_ID];
  assert.ok(definition);
  assert.equal(definition.sourceQuest,QUEST);
+ assert.deepEqual(definition.sourceObjectiveIds,['test_the_soil','plant_and_harvest']);
  assert.equal(definition.scope,'verified-chapter');
  assert.equal(definition.location,'Spirit Grain Farm');
  assert.deepEqual(definition.objectives.map(objective=>objective.id),Object.keys(source.quests[QUEST].objectives));
