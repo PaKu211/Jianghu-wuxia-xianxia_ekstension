@@ -54,6 +54,7 @@ test('FD-01 First Deployment preserves source objectives and completes only afte
  assert.ok(def);
  assert.equal(def.sourceQuest,source.name);
  assert.equal(def.scope,'verified-chapter');
+ assert.deepEqual(def.sourceObjectiveIds,Object.keys(source.objectives));
  assert.deepEqual(def.objectives.map(row=>row.id),Object.keys(source.objectives));
  assert.match(source.questStatement,/Spear Wall and Shield-Spear Combination/);
  assert.equal(source.completionCondition.eventId,'nq_first_deployment');

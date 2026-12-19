@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
 import {initialState} from '../src/core/rulesets.js';
 import {apply,preview,replay,assertState} from '../src/core/kernel.js';
 import {canonical,clone} from '../src/core/crypto.js';
@@ -17,7 +18,7 @@ import {localScheduledNPCs} from '../src/world/npc-autonomy.js';
 import {worldDirectorView,worldDirectorHints} from '../src/world/world-director.js';
 import {composeNarratorContext} from '../src/world/context.js';
 import {parseGMJSON} from '../src/ai/gm-orchestrator.js';
-import {journeyQuestView} from '../src/world/journey-quests.js';
+import {JOURNEY_QUESTS,journeyQuestView} from '../src/world/journey-quests.js';
 const FARM='Spirit Grain Blight',TOURN='Tournament Champion Road',EXAM='Jade Throne Imperial Exam',RUMOR='Alliance Conspiracy - The Whisper in the Tavern',TEA='The Tea That Remembers',PETAL='The Thirteenth Petal';
 const seed='0123456789abcdef0123456789abcdef';
 const cmd=(s,kind,payload={},extra={})=>({commandId:`trigger_${s.revision}_${kind}`,actorId:'pc_001',origin:'manual-ui',campaignId:s.campaignId,branchId:s.branchId,expectedRevision:s.revision,kind,payload,...extra});
@@ -52,6 +53,15 @@ test('ANT-06 two deterministic long-lived completed cases, no duplicate collecti
 
 import {npcCombatCandidates} from '../src/world/npc-combat.js';
 test('ANT-07 unavailable or hostile sage blocks local brewing and treatment; collected lots preserved',async()=>{const f=await fixture();await prepare(f);await consult(f);await allLots(f);await move(f,'Inner Garden');await deny(f.s,'QUEST_ANTIDOTE_BREW',{},'QUEST_MINERAL_LOCATION_REQUIRED');await present(f);await brew(f);await f.go('COMBAT_POWER_ENABLE');await f.go('NPC_COMBAT_ENABLE');await f.go('NPC_TACTICS_ENABLE');const n=npcCombatCandidates(f.s).find(r=>r.name===MU);assert.ok(n);await f.go('NPC_COMBAT_BEGIN',{npcId:n.id,stakes:'hostile'});await deny(f.s,'QUEST_ANTIDOTE_TREAT',{},'NPC_COMBAT_FINISH_OR_RETREAT');await f.go('NPC_COMBAT_RETREAT');await present(f);await deny(f.s,'QUEST_ANTIDOTE_TREAT',{},'QUEST_MINERAL_HOSTILITY');await f.go('CREATOR_NPC_VITALS',{npcId:n.id,hp:0,qi:0});await deny(f.s,'QUEST_ANTIDOTE_TREAT',{},'QUEST_MINERAL_CONTACT_REQUIRED');assert.equal(v(f).dose,1);assert.equal(v(f).held,0);assert.deepEqual(await replay(f.genesis,f.events),f.s);});
+
+test('JQ-34 Poison Antidote Emergency Journey explicitly maps its source objectives',()=>{
+ const source=JSON.parse(readFileSync(new URL('../worldpack/New World.json',import.meta.url),'utf8')).quests[Q];
+ const def=JOURNEY_QUESTS['poison-antidote-emergency'];
+ assert.ok(def);
+ assert.deepEqual(def.sourceObjectiveIds,Object.keys(source.objectives));
+ assert.ok(Object.isFrozen(def.sourceObjectiveIds));
+ assert.deepEqual(def.objectives.map(objective=>objective.id),Object.keys(source.objectives));
+});
 
 test('ANT-08 authored chapter follows both objective receipts, never attestations or retroactive case work',async()=>{
  const id='poison-antidote-emergency',repo=new CampaignRepository(new MemoryStorage()),f=await fixture({repo});

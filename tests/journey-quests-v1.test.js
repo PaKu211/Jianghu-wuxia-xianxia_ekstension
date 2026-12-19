@@ -286,6 +286,15 @@ test('Earth Realm Trial Journey records only the earned Dao Seeking to Earth Imm
  assert.deepEqual(await replay(f.genesis,f.events),f.state);
 });
 
+test('JQ-37 Dao Resonance Journey explicitly maps its source objectives',async()=>{
+ const source=JSON.parse(await readFile(new URL('../worldpack/New World.json',import.meta.url),'utf8')).quests['Dao Resonance'];
+ const def=JOURNEY_QUESTS['dao-resonance'];
+ assert.ok(def);
+ assert.deepEqual(def.sourceObjectiveIds,Object.keys(source.objectives));
+ assert.ok(Object.isFrozen(def.sourceObjectiveIds));
+ assert.deepEqual(def.objectives.map(objective=>objective.id),Object.keys(source.objectives));
+});
+
 test('Dao Resonance Journey requires depth five and successful emergence from the same mapped cave',async()=>{
  const source=JSON.parse(await readFile(new URL('../worldpack/New World.json',import.meta.url),'utf8')).quests['Dao Resonance'];
  const id='dao-resonance',def=JOURNEY_QUESTS[id];
@@ -329,7 +338,17 @@ test('Dao Resonance Journey requires depth five and successful emergence from th
   }
  });
 
-test('First Sect ruins Journey records only the post-acceptance Entrance Pillar to Main Hall route',async()=>{
+ test('JQ-38 First Sect ruins Journey explicitly maps only its supported source objective',async()=>{
+  const source=JSON.parse(await readFile(new URL('../worldpack/New World.json',import.meta.url),'utf8')).quests['Delve - Ruins of the First Sect'];
+  const def=JOURNEY_QUESTS['first-sect-ruins-route'];
+  assert.ok(def);
+  assert.deepEqual(def.sourceObjectiveIds,['enter_the_ruins']);
+  assert.ok(Object.isFrozen(def.sourceObjectiveIds));
+  assert.ok(source.objectives.enter_the_ruins);
+  assert.ok(source.objectives.reach_scripture_room);
+ });
+
+ test('First Sect ruins Journey records only the post-acceptance Entrance Pillar to Main Hall route',async()=>{
  const source=JSON.parse(await readFile(new URL('../worldpack/New World.json',import.meta.url),'utf8')).quests['Delve - Ruins of the First Sect'];
  const id='first-sect-ruins-route',def=JOURNEY_QUESTS[id];
  assert.ok(def);assert.equal(def.sourceQuest,source.name);
@@ -1018,6 +1037,15 @@ test('JQ-10 repository receipts survive both save formats and a pre-acceptance f
  assert.equal(JOURNEY_QUEST_KINDS.length,3);
 });
 
+test('JQ-36 The Secluded Path Journey explicitly maps its source objectives',async()=>{
+ const source=JSON.parse(await readFile(new URL('../worldpack/New World.json',import.meta.url),'utf8')).quests['The Secluded Path'];
+ const def=JOURNEY_QUESTS['secluded-path'];
+ assert.ok(def);
+ assert.deepEqual(def.sourceObjectiveIds,Object.keys(source.objectives));
+ assert.ok(Object.isFrozen(def.sourceObjectiveIds));
+ assert.deepEqual(def.objectives.map(objective=>objective.id),Object.keys(source.objectives));
+});
+
 test('JQ-11 The Secluded Path completes only after depth-three survival and emergence in a mapped cave',async()=>{
  const source=JSON.parse(await readFile(new URL('../worldpack/New World.json',import.meta.url),'utf8')).quests['The Secluded Path'];
  const def=JOURNEY_QUESTS['secluded-path'];
@@ -1048,7 +1076,8 @@ test('JQ-11 The Secluded Path completes only after depth-three survival and emer
 
 test('JQ-12 Spirit Grain Blight records inspection and a verified local plot trial without claiming basin-wide relief',async()=>{
  const source=JSON.parse(await readFile(new URL('../worldpack/New World.json',import.meta.url),'utf8')).quests['Spirit Grain Blight'],def=JOURNEY_QUESTS['spirit-grain-blight'];
- assert.ok(def);assert.equal(def.sourceQuest,source.name);assert.deepEqual(def.objectives.map(o=>o.id),Object.keys(source.objectives));
+ assert.ok(def);assert.equal(def.sourceQuest,source.name);assert.deepEqual(def.sourceObjectiveIds,['examine_the_blight']);
+ assert.ok(Object.isFrozen(def.sourceObjectiveIds));assert.deepEqual(def.objectives.map(o=>o.id),Object.keys(source.objectives));
  assert.equal(source.completionCondition.type,'story');assert.equal(def.scope,'verified-chapter');assert.equal(def.location,'Everspring Gardens');
  assert.equal(def.objectives[0].type,'blight-inspection');assert.equal(def.objectives[1].type,'blight-trial-verification');
  assert.match(def.objectives[1].label,/local.*does not resolve.*basin-wide/i);
@@ -1082,7 +1111,8 @@ test('JQ-13 blight inspection completed before acceptance cannot earn retroactiv
 
 test('JQ-14 Beast Tide - The First Wave binds both source objectives to held and reported receipts',async()=>{
  const source=JSON.parse(await readFile(new URL('../worldpack/New World.json',import.meta.url),'utf8')).quests['Beast Tide - The First Wave'],def=JOURNEY_QUESTS['beast-tide-first-wave'];
- assert.ok(def);assert.equal(def.sourceQuest,'Beast Tide - The First Wave');assert.deepEqual(def.objectives.map(o=>o.id),Object.keys(source.objectives));
+ assert.ok(def);assert.equal(def.sourceQuest,'Beast Tide - The First Wave');assert.deepEqual(def.sourceObjectiveIds,Object.keys(source.objectives));
+ assert.ok(Object.isFrozen(def.sourceObjectiveIds));assert.deepEqual(def.objectives.map(o=>o.id),Object.keys(source.objectives));
  assert.equal(source.completionCondition.type,'narrative-event-completed');assert.equal(source.completionCondition.eventId,WAVE_EVENT);
  assert.equal(def.scope,'verified-chapter');assert.equal(def.location,WAVE_SITE);
  const repo=new CampaignRepository(new MemoryStorage()),f=await setup({repo,story:'Iron Body Acolyte'});await prepareFirstWave(f);
@@ -1132,7 +1162,8 @@ test('JQ-17 First Wave player-story attestation before acceptance is not Journey
 
 test('JQ-18 Permafrost preserves its three source objectives through committed exploration, deeper entry, and safe escape',async()=>{
  const source=JSON.parse(await readFile(new URL('../worldpack/New World.json',import.meta.url),'utf8')).quests[PERMAFROST_QUEST],def=JOURNEY_QUESTS['permafrost-ruins'];
- assert.ok(def);assert.equal(def.sourceQuest,source.name);assert.deepEqual(def.objectives.map(o=>o.id),Object.keys(source.objectives));
+ assert.ok(def);assert.equal(def.sourceQuest,source.name);assert.deepEqual(def.sourceObjectiveIds,Object.keys(source.objectives));
+ assert.ok(Object.isFrozen(def.sourceObjectiveIds));assert.deepEqual(def.objectives.map(o=>o.id),Object.keys(source.objectives));
  assert.equal(source.completionCondition.type,'narrative-event-completed');assert.equal(def.scope,'verified-chapter');assert.equal(def.location,'Permafrost Ruins');
  const repo=new CampaignRepository(new MemoryStorage()),f=await setup({repo,story:'Iron Body Acolyte'});await preparePermafrost(f);
  await f.run('JOURNEY_QUESTS_ENABLE');await f.run('JOURNEY_QUEST_ACCEPT',{questId:'permafrost-ruins'});
@@ -1192,7 +1223,8 @@ test('JQ-20 prior Permafrost expedition and story-only outcome cannot be accepte
 
 test('JQ-21 The Demon Pagoda Journey files only the committed exterior ward inspection',async()=>{
  const source=JSON.parse(await readFile(new URL('../worldpack/New World.json',import.meta.url),'utf8')).quests[WARD_QUEST],def=JOURNEY_QUESTS['pagoda-ward-inspection'];
- assert.ok(def);assert.equal(def.sourceQuest,source.name);assert.deepEqual(Object.keys(source.objectives),['investigate_the_wards','settle_the_master']);
+ assert.ok(def);assert.equal(def.sourceQuest,source.name);assert.deepEqual(def.sourceObjectiveIds,['investigate_the_wards']);
+ assert.ok(Object.isFrozen(def.sourceObjectiveIds));assert.deepEqual(Object.keys(source.objectives),['investigate_the_wards','settle_the_master']);
  assert.deepEqual(def.objectives.map(o=>o.id),['investigate_the_wards']);assert.equal(def.location,'Shaolin Temple');
  const repo=new CampaignRepository(new MemoryStorage()),f=await setup({repo,story:'Iron Body Acolyte'});await preparePagoda(f);
  await f.run('JOURNEY_QUESTS_ENABLE');await f.run('JOURNEY_QUEST_ACCEPT',{questId:'pagoda-ward-inspection'});

@@ -132,6 +132,8 @@ test('JQ-18 the bounded Cleansing Journey preserves both source objective IDs',a
  const source=JSON.parse(readFileSync(new URL('../worldpack/New World.json',import.meta.url),'utf8')).quests['Beast Tide - The Cleansing'];
  const def=JOURNEY_QUESTS['beast-tide-cleansing'];
  assert.ok(def);
+ assert.deepEqual(def.sourceObjectiveIds,Object.keys(source.objectives));
+ assert.ok(Object.isFrozen(def.sourceObjectiveIds));
  assert.deepEqual(def.objectives.map(objective=>objective.id),Object.keys(source.objectives));
  assert.equal(source.completionCondition.eventId,CLEANSING_EVENT);
  const f=await herbTrip(await planned());

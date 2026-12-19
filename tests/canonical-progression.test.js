@@ -81,10 +81,12 @@ test('CANON-20 normal no-cheat path requests one real scroll, cannot repeat, bin
 test('CANON-21 scroll issue requires local contact, survives withdrawal, is not repeatable after edits',async()=>{const f=await open({grantScroll:false});await act(f,'ACCEPT');await meet(f,'Yeou-Bi',OUTPOST);await move(f,C.rookery);await deny(f.s,'CANON_PROGRESSION_REQUEST_SCROLL',{eventId:INIT_EVENT});await meet(f,'Yeou-Bi',OUTPOST);await act(f,'ATTEST',INIT_EVENT,{outcome:'beast-accepted'});await deny(f.s,'CANON_PROGRESSION_REQUEST_SCROLL',{eventId:INIT_EVENT});await act(f,'RETRACT');await act(f,'REQUEST_SCROLL');await f.go('CREATOR_ITEM',{itemId:C.scroll,operation:'remove',quantity:1});await deny(f.s,'CANON_PROGRESSION_REQUEST_SCROLL',{eventId:INIT_EVENT});await f.go('CREATOR_ITEM',{itemId:C.scroll,operation:'add',quantity:1});await act(f,'WITHDRAW');assert.equal(f.s.sourceSystems.inventory[C.scroll],1);const forged=clone(f.s);forged.eventProgression.records[0].scrollIssued.quantity=2;assert.throws(()=>assertState(forged));assert.deepEqual(await replay(f.genesis,f.events),f.s);});
 
 test('JQ-28 the Beast Hall Initiation Journey preserves the source objective IDs',()=>{
- const source=JSON.parse(readFileSync(new URL('../worldpack/New World.json',import.meta.url),'utf8')).quests['Sect Initiation - Myeongryang Beast Hall'];
- const def=JOURNEY_QUESTS['beast-hall-initiation'];
- assert.ok(def);
- assert.deepEqual(def.objectives.map(objective=>objective.id),Object.keys(source.objectives));
+  const source=JSON.parse(readFileSync(new URL('../worldpack/New World.json',import.meta.url),'utf8')).quests['Sect Initiation - Myeongryang Beast Hall'];
+  const def=JOURNEY_QUESTS['beast-hall-initiation'];
+  assert.ok(def);
+  assert.deepEqual(def.sourceObjectiveIds,Object.keys(source.objectives));
+  assert.ok(Object.isFrozen(def.sourceObjectiveIds));
+  assert.deepEqual(def.objectives.map(objective=>objective.id),Object.keys(source.objectives));
 });
 test('JQ-29 the Beast Hall Initiation Journey consumes the voluntary approach and bond receipts',async()=>{
  const f=await open();await f.go('JOURNEY_QUESTS_ENABLE');await f.go('JOURNEY_QUEST_ACCEPT',{questId:'beast-hall-initiation'});

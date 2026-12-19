@@ -92,10 +92,12 @@ test('DEN-13 paused/peaceful mode guard, later Alpha offer only after legitimate
 test('DEN-14 stale narrator history cannot inject undiscovered clue text; actual current evidence controls projection',async()=>{const f=await active(await unlocked());const old=clone(f.s);await investigate(f);await investigate(f);await investigate(f);const event=f.events.at(-1),fake={...event,sequence:old.revision,branchId:old.branchId,payload:{...event.payload,summary:dv(f).evidence[2].text}};for(const profile of ['balanced','lean','ultra']){const t=composeNarratorContext(old,{query:'remember earlier events',profile,budgetTokens:1400,includeAmbient:true,lastEvent:fake,memories:[{kind:'DEN_INVESTIGATE',revision:old.revision-1,branchId:old.branchId,summary:dv(f).evidence[2].text}],index}).text;assert.ok(!t.includes('At the corrupted spirit vein'));assert.ok(!t.includes('bleeding into the root system'));const actual=composeNarratorContext(f.s,{query:'what happened?',profile,budgetTokens:1400,lastEvent:event,index}).text;assert.match(actual,/At the corrupted spirit vein/);}});
 
 test('JQ-22 the Corrupted Den Journey preserves the source report objective',async()=>{
- const source=JSON.parse(readFileSync(new URL('../worldpack/New World.json',import.meta.url),'utf8')).quests['Beast Tide - The Corrupted Den'];
- const def=JOURNEY_QUESTS['beast-tide-corrupted-den'];
- assert.ok(def);
- assert.deepEqual(def.objectives.map(objective=>objective.id),Object.keys(source.objectives));
+  const source=JSON.parse(readFileSync(new URL('../worldpack/New World.json',import.meta.url),'utf8')).quests['Beast Tide - The Corrupted Den'];
+  const def=JOURNEY_QUESTS['beast-tide-corrupted-den'];
+  assert.ok(def);
+  assert.deepEqual(def.sourceObjectiveIds,Object.keys(source.objectives));
+  assert.ok(Object.isFrozen(def.sourceObjectiveIds));
+  assert.deepEqual(def.objectives.map(objective=>objective.id),Object.keys(source.objectives));
  assert.equal(source.completionCondition.eventId,DEN_EVENT);
  const f=await unlocked();await f.go('JOURNEY_QUESTS_ENABLE');await f.go('JOURNEY_QUEST_ACCEPT',{questId:'beast-tide-corrupted-den'});
  await active(f);for(const approach of ['careful','press','careful'])await investigate(f,approach);

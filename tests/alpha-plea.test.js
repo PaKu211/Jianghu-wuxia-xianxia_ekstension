@@ -112,10 +112,12 @@ test('ALPHA-18 actual committed combat breaks truce without a negotiation reward
 import {JOURNEY_QUESTS,journeyQuestView} from '../src/world/journey-quests.js';
 const alphaJourney=f=>journeyQuestView(f.s).find(row=>row.id==='beast-tide-alpha-plea');
 test('JQ-25 the Alpha’s Plea Journey preserves the source communication and plan objectives',async()=>{
- const source=JSON.parse(readFileSync(new URL('../worldpack/New World.json',import.meta.url),'utf8')).quests["Beast Tide - The Alpha's Plea"];
- const def=JOURNEY_QUESTS['beast-tide-alpha-plea'];
- assert.ok(def);
- assert.deepEqual(def.objectives.map(objective=>objective.id),Object.keys(source.objectives));
+  const source=JSON.parse(readFileSync(new URL('../worldpack/New World.json',import.meta.url),'utf8')).quests["Beast Tide - The Alpha's Plea"];
+  const def=JOURNEY_QUESTS['beast-tide-alpha-plea'];
+  assert.ok(def);
+  assert.deepEqual(def.sourceObjectiveIds,Object.keys(source.objectives));
+  assert.ok(Object.isFrozen(def.sourceObjectiveIds));
+  assert.deepEqual(def.objectives.map(objective=>objective.id),Object.keys(source.objectives));
  for(const plan of ['heal','destroy']){
   const f=await base();await f.go('JOURNEY_QUESTS_ENABLE');await f.go('JOURNEY_QUEST_ACCEPT',{questId:def.id});
   await truce(await startAlpha(f));await f.go('ALPHA_HEAR');

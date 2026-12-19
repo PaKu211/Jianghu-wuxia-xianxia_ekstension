@@ -123,13 +123,13 @@ export const JOURNEY_QUESTS=Object.freeze(Object.fromEntries([
   {id:'law',label:'Complete two Imperial Law practice sessions.',type:'training',target:2,name:'Imperial Law'},
   {id:'administration',label:'Complete two Bureaucracy practice sessions.',type:'training',target:2,name:'Bureaucracy'},
   {id:'city',label:'Survey Vermilion Square.',type:'survey',target:1,location:'Jade Throne City',area:'Vermilion Square'}]}),
- definition({id:'secluded-path',label:'The Secluded Path: emerge from Dao Step Three',sourceQuest:'The Secluded Path',scope:'verified-chapter',location:'Cloud Recess Tavern',objectives:[
+  definition({id:'secluded-path',label:'The Secluded Path: emerge from Dao Step Three',sourceQuest:'The Secluded Path',sourceObjectiveIds:['find_a_cave','walk_the_dao_steps'],scope:'verified-chapter',location:'Cloud Recess Tavern',objectives:[
   {id:'find_a_cave',label:'Enter one of the mapped secluded meditation caves.',type:'seclusion-entry',target:1},
   {id:'walk_the_dao_steps',label:'Reach Meditation Depth 3 in that cave, then emerge alive.',type:'seclusion',target:1,minimumDepth:3}]}),
-   definition({id:'dao-resonance',label:'Dao Resonance: reach Meditation Depth Five and emerge without deviation',sourceQuest:'Dao Resonance',scope:'verified-chapter',location:'',objectives:[
+    definition({id:'dao-resonance',label:'Dao Resonance: reach Meditation Depth Five and emerge without deviation',sourceQuest:'Dao Resonance',sourceObjectiveIds:['enter_the_cave','reach_step_five'],scope:'verified-chapter',location:'',objectives:[
     {id:'enter_the_cave',label:'Settle into meditation in a mapped secluded cave after accepting this chapter.',type:'seclusion-entry',target:1},
     {id:'reach_step_five',label:'Reach Meditation Depth 5 and emerge without qi deviation from the same cave.',type:'seclusion',target:1,minimumDepth:5}]}),
-   definition({id:'first-sect-ruins-route',label:'Delve - First Sect ruins: traverse the mapped entry route; scripture acceptance remains unresolved',sourceQuest:'Delve - Ruins of the First Sect',scope:'preparation',location:'Ruins of the First Sect',objectives:[
+   definition({id:'first-sect-ruins-route',label:'Delve - First Sect ruins: traverse the mapped entry route; scripture acceptance remains unresolved',sourceQuest:'Delve - Ruins of the First Sect',sourceObjectiveIds:['enter_the_ruins'],scope:'preparation',location:'Ruins of the First Sect',objectives:[
      {id:'enter_the_ruins',label:'After acceptance, move from Entrance Pillar to Main Hall on the authored map; no shifting-sand hazard is simulated.',type:'area-route',target:1,location:'Ruins of the First Sect',fromArea:'Entrance Pillar',toArea:'Main Hall'}]}),
     definition({id:'blood-ice-caverns-route',label:'Delve - Blood Ice Caverns: pass the Ritual Chamber and reach the Blood Pool; pool choice remains unresolved',sourceQuest:'Delve - Blood Ice Caverns',sourceObjectiveIds:['reach_the_blood_pool'],scope:'preparation',location:'Blood Ice Caverns',objectives:[
       {id:'pass_ritual_chamber',label:'After acceptance, traverse from the authored Blood Pool into the Ritual Chamber.',type:'area-route',target:1,location:'Blood Ice Caverns',fromArea:'Blood Pool',toArea:'Ritual Chamber'},
@@ -150,46 +150,46 @@ export const JOURNEY_QUESTS=Object.freeze(Object.fromEntries([
      definition({id:GODSHOLLOW_ROUTE_ID,label:'Godshollow Gambit: travel from the Keeper’s garden to Convergence Hall; pantheon hearing remains unresolved',sourceQuest:'The Sealed Heavens - Godshollow Gambit',sourceObjectiveIds:['reach_the_hall'],scope:'preparation',location:GODSHOLLOW_ROUTE_ORIGIN,objectives:[
       {id:'reach_godshollow',label:'After acceptance, record a fresh same-realm public-map arrival at Godshollow Core; no realm crossing is simulated.',type:'world-arrival',target:1,location:GODSHOLLOW_LOCATION},
       {id:'enter_convergence_hall',label:'From the authored arrival area Silence Antechamber, move into Convergence Hall; the convention remains unheard.',type:'area-route',target:1,location:GODSHOLLOW_LOCATION,fromArea:'Silence Antechamber',toArea:'Convergence Hall'}]}),
-  definition({id:'permafrost-ruins',label:'Delve - Permafrost Ruins: explore, press deeper, and escape the thaw',sourceQuest:PERMAFROST_QUEST,scope:'verified-chapter',location:'Permafrost Ruins',objectives:[
+  definition({id:'permafrost-ruins',label:'Delve - Permafrost Ruins: explore, press deeper, and escape the thaw',sourceQuest:PERMAFROST_QUEST,sourceObjectiveIds:['explore_the_ruins','press_the_deep','flee_the_thaw'],scope:'verified-chapter',location:'Permafrost Ruins',objectives:[
   {id:'explore_the_ruins',label:'Open the bounded expedition and explore the outer ruins.',type:'permafrost-exploration',target:1},
   {id:'press_the_deep',label:'Survive a careful or bold push into the deeper ruins.',type:'permafrost-deep',target:1},
   {id:'flee_the_thaw',label:'Escape alive by actual travel to a mapped safe settlement before the thaw deadline.',type:'permafrost-escape',target:1}]}),
  definition({id:DEMON_LORD_BOUNDARY_ID,label:"Demon Lord's Wrath: prepare the mapped route to the Boundary Waystation",sourceQuest:"Demon Lord's Wrath - Reach the Boundary",scope:'preparation',location:DEMON_LORD_BOUNDARY_ORIGIN,objectives:[
   {id:'reach_boundary_waystation',label:`After accepting at Ah-Ra's catalogued location, record a post-acceptance public-map arrival at ${DEMON_LORD_BOUNDARY_DESTINATION}; pursuit, sealed exits, the Burning Pantheon, and realm crossing are not simulated.`,type:'world-arrival',target:1,location:DEMON_LORD_BOUNDARY_DESTINATION}]}),
- definition({id:'pagoda-ward-inspection',label:"The Demon Pagoda's Whisper: inspect the exterior ward only",sourceQuest:WARD_QUEST,scope:'verified-chapter',location:'Shaolin Temple',objectives:[
+ definition({id:'pagoda-ward-inspection',label:"The Demon Pagoda's Whisper: inspect the exterior ward only",sourceQuest:WARD_QUEST,sourceObjectiveIds:['investigate_the_wards'],scope:'verified-chapter',location:'Shaolin Temple',objectives:[
   {id:'investigate_the_wards',label:'Consult Monk Jin-Tae, then record an actual exterior inspection of the sealed pagoda ward.',type:'pagoda-ward-inspection',target:1}]}),
- definition({id:'first-deployment',label:'First Deployment: drill and field decision',sourceQuest:'First Deployment',scope:'verified-chapter',location:'Iron Gate Fortress',objectives:[
+ definition({id:'first-deployment',label:'First Deployment: drill and field decision',sourceQuest:'First Deployment',sourceObjectiveIds:['finish_the_drill','hold_or_break'],scope:'verified-chapter',location:'Iron Gate Fortress',objectives:[
   {id:'finish_the_drill',label:"Complete Sergeant Jin's Spear Wall and Shield-Spear Combination drills.",type:'deployment-drill',target:1},
   {id:'hold_or_break',label:"Survive the coordinated-beast deployment, choose a response, and resolve Jin's judgment.",type:'deployment-event',target:1}]}),
- definition({id:'fading-soil',label:'Spirit Farming: trace the fading soil',sourceQuest:'Spirit Farming - The Fading Soil',scope:'verified-chapter',location:'Spirit Grain Farmlands',objectives:[
+ definition({id:'fading-soil',label:'Spirit Farming: trace the fading soil',sourceQuest:'Spirit Farming - The Fading Soil',sourceObjectiveIds:['trace_the_soil','secure_a_response'],scope:'verified-chapter',location:'Spirit Grain Farmlands',objectives:[
   {id:'trace_the_soil',label:'Trace the declining soil qi to the Irrigation Hub and study its channels and formation lines.',type:'fading-soil-study',target:1},
   {id:'secure_a_response',label:'Secure a sustainable-farming or direct spirit-vein response with Grain Master Bo-Ri.',type:'fading-soil-response',target:1}]}),
- definition({id:'spirit-grain-blight',label:'Spirit Grain Blight: inspect and verify a local crop trial',sourceQuest:'Spirit Grain Blight',scope:'verified-chapter',location:'Everspring Gardens',objectives:[
+  definition({id:'spirit-grain-blight',label:'Spirit Grain Blight: inspect and verify a local crop trial',sourceQuest:'Spirit Grain Blight',sourceObjectiveIds:['examine_the_blight'],scope:'verified-chapter',location:'Everspring Gardens',objectives:[
   {id:'examine_the_blight',label:'Inspect the blighted grain with Farmer Soo-Jin and record the local finding.',type:'blight-inspection',target:1},
   {id:'save_the_basin',label:'Verify one local field trial only; this does not resolve the basin-wide crisis.',type:'blight-trial-verification',target:1}]}),
-  definition({id:'spirit-vein-divine-stone',label:'Spirit Vein Divine Stone: decide the stones',sourceQuest:'Spirit Vein Divine Stone',scope:'verified-chapter',location:'Spirit Vein Mine',objectives:[
+   definition({id:'spirit-vein-divine-stone',label:'Spirit Vein Divine Stone: decide the stones',sourceQuest:'Spirit Vein Divine Stone',sourceObjectiveIds:['hear_gwang_dol','decide_the_stones'],scope:'verified-chapter',location:'Spirit Vein Mine',objectives:[
    {id:'hear_gwang_dol',label:'Hear Miner Gwang-Dol out about the hidden divine-qi stone vein.',type:'mineral-hearing',target:1},
    {id:'decide_the_stones',label:'Choose Alliance report, Remnant Hand research, or a black-market plan only.',type:'mineral-decision',target:1}]}),
-  definition({id:'poison-antidote-emergency',label:'Poison Antidote Emergency: gather, brew and assist treatment',sourceQuest:'Poison Antidote Emergency',scope:'verified-chapter',location:'Phantom Orchid Valley Headquarters',objectives:[
+   definition({id:'poison-antidote-emergency',label:'Poison Antidote Emergency: gather, brew and assist treatment',sourceQuest:'Poison Antidote Emergency',sourceObjectiveIds:['gather_ingredients','brew_and_treat'],scope:'verified-chapter',location:'Phantom Orchid Valley Headquarters',objectives:[
    {id:'gather_ingredients',label:'Gather all three sealed antidote lots from the mapped garden and marsh sites.',type:'antidote-gathering',target:1},
    {id:'brew_and_treat',label:'Assist Poison Sage Mu to brew and administer the case-specific dose.',type:'antidote-treatment',target:1}]}),
-  definition({id:'frontier-siege',label:'Frontier Siege: hold the gate and resolve the local ward observation',sourceQuest:'Frontier Siege',scope:'verified-chapter',location:'Ashen Frontier Fort',objectives:[
+   definition({id:'frontier-siege',label:'Frontier Siege: hold the gate and resolve the local ward observation',sourceQuest:'Frontier Siege',sourceObjectiveIds:['hold_the_wall','resolve_the_seal_flaw'],scope:'verified-chapter',location:'Ashen Frontier Fort',objectives:[
    {id:'hold_the_wall',label:'Repel the local vanguard and hold the gate through dawn.',type:'frontier-defense',target:1},
    {id:'resolve_the_seal_flaw',label:'Inspect the exterior ward support and choose a local response.',type:'frontier-seal-decision',target:1}]}),
-  definition({id:'beast-hall-initiation',label:'Sect Initiation - Myeongryang Beast Hall: wander and earn a voluntary bond',sourceQuest:'Sect Initiation - Myeongryang Beast Hall',scope:'verified-chapter',location:'Spirit Beast Forest',objectives:[
+  definition({id:'beast-hall-initiation',label:'Sect Initiation - Myeongryang Beast Hall: wander and earn a voluntary bond',sourceQuest:'Sect Initiation - Myeongryang Beast Hall',sourceObjectiveIds:['wander_the_forest','meet_the_beast'],scope:'verified-chapter',location:'Spirit Beast Forest',objectives:[
     {id:'wander_the_forest',label:'Wander the unarmed trial until a spirit beast approaches voluntarily.',type:'beast-hall-approach',target:1},
     {id:'meet_the_beast',label:'Accept a voluntary beast bond without striking the beast.',type:'beast-hall-bond',target:1}]}),
-  definition({id:'beast-tide-rising',label:'Beast Tide Rising: witness the migration and assist locally',sourceQuest:'Beast Tide Rising',scope:'verified-chapter',location:'Spirit Beast Forest',objectives:[
+  definition({id:'beast-tide-rising',label:'Beast Tide Rising: witness the migration and assist locally',sourceQuest:'Beast Tide Rising',sourceObjectiveIds:['witness_the_wrongness'],scope:'verified-chapter',location:'Spirit Beast Forest',objectives:[
     {id:'witness_the_wrongness',label:'Complete the existing local outpost-relief event.',type:'beast-tide-opening',target:1}]}),
-  definition({id:'beast-tide-first-wave',label:'Beast Tide - The First Wave: hold and carry out proof',sourceQuest:'Beast Tide - The First Wave',scope:'verified-chapter',location:'Spirit Beast Forest',objectives:[
+  definition({id:'beast-tide-first-wave',label:'Beast Tide - The First Wave: hold and carry out proof',sourceQuest:'Beast Tide - The First Wave',sourceObjectiveIds:['hold_the_palisades','carry_out_proof'],scope:'verified-chapter',location:'Spirit Beast Forest',objectives:[
    {id:'hold_the_palisades',label:'Hold the local palisades through all three waves and evacuate the six civilians.',type:'first-wave-hold',target:1},
    {id:'carry_out_proof',label:'Report the committed witness that the beasts fled in panic and the wounded fled past defenders.',type:'first-wave-proof',target:1}]}),
-  definition({id:'beast-tide-cleansing',label:'Beast Tide - The Cleansing: reach and resolve the local vein',sourceQuest:'Beast Tide - The Cleansing',scope:'verified-chapter',location:'Spirit Beast Forest',objectives:[
+  definition({id:'beast-tide-cleansing',label:'Beast Tide - The Cleansing: reach and resolve the local vein',sourceQuest:'Beast Tide - The Cleansing',sourceObjectiveIds:['reach_the_vein','cleanse_or_collapse'],scope:'verified-chapter',location:'Spirit Beast Forest',objectives:[
    {id:'reach_the_vein',label:'Reach the mapped corrupted spirit vein and commit the local examination.',type:'vein-reach',target:1},
    {id:'cleanse_or_collapse',label:'Resolve the local vein through the accepted healing or collapse plan.',type:'vein-resolution',target:1}]}),
-  definition({id:'beast-tide-corrupted-den',label:'Beast Tide - The Corrupted Den: investigate and report',sourceQuest:'Beast Tide - The Corrupted Den',scope:'verified-chapter',location:'Spirit Beast Forest',objectives:[
+  definition({id:'beast-tide-corrupted-den',label:'Beast Tide - The Corrupted Den: investigate and report',sourceQuest:'Beast Tide - The Corrupted Den',sourceObjectiveIds:['follow_the_refugees'],scope:'verified-chapter',location:'Spirit Beast Forest',objectives:[
    {id:'follow_the_refugees',label:'Observe all three local clues and report from the mapped exit route.',type:'corrupted-den-report',target:1}]}),
-  definition({id:'beast-tide-alpha-plea',label:"Beast Tide - The Alpha's Plea: hear both sides and choose a plan",sourceQuest:"Beast Tide - The Alpha's Plea",scope:'verified-chapter',location:'Spirit Beast Forest',objectives:[
+  definition({id:'beast-tide-alpha-plea',label:"Beast Tide - The Alpha's Plea: hear both sides and choose a plan",sourceQuest:"Beast Tide - The Alpha's Plea",sourceObjectiveIds:['hear_the_alpha','choose_a_plan'],scope:'verified-chapter',location:'Spirit Beast Forest',objectives:[
    {id:'hear_the_alpha',label:'Hear the alpha through the committed local communication.',type:'alpha-hearing',target:1},
    {id:'choose_a_plan',label:'Commit a heal-or-destroy plan after both perspectives are heard.',type:'alpha-plan',target:1}]})
  ].map(row=>[row.id,row])));

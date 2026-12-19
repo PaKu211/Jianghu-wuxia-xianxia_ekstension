@@ -29,7 +29,270 @@ Fresh-session navigation: start at the repository-root [`AGENTS.md`](../AGENTS.m
 - SillyTavern was not found in inspected local locations. SillyTavern acceptance and live-provider/model acceptance remain **NOT RUN**; no provider/model assets were supplied. The real-model/`llama-server` fault-lifecycle supplement and host/provider switch remain outstanding.
 - The 2026-12-08 [Gate 1 report](../docs/GATE1_VERIFIED_FOUNDATION_2026-12-08.md) and [verification matrix](../docs/GATE1_VERIFICATION_MATRIX_2026-12-08.md) retain the original local/mock evidence. Updated native TauriTavern evidence and the current scoped matrix are in the [2026-12-09 native acceptance addendum](../docs/GATE1_NATIVE_ACCEPTANCE_2026-12-09.md). The [next-stage handoff](../docs/NEXT_STAGE_HANDOFF_2026-12-08.md) remains on hold pending ST/provider acceptance.
 
-## Latest development slice — 2026-12-18 — The Master Alchemist's Trial: make the supported source crosswalk explicit
+## Latest development slice — 2026-12-19 — First Sect ruins source crosswalk
+
+- Inventory found all 24/24 `verified-chapter` Journey definitions already declared `sourceObjectiveIds`; before this slice, 11/29 `preparation` chapters declared them. This slice brings the preparation count to 12/29 explicit and leaves 17 implicit.
+- Made the existing `first-sect-ruins-route` crosswalk explicit for only `enter_the_ruins`. Its accepted-afterward `MOVE_AREA` receipt proves Entrance Pillar → Main Hall on the authored map. It does not prove shifting-sand hazards, reaching Hidden Scripture Room, scripture acceptance, `nq_delve_first_sect` completion, or authored rewards; `reach_scripture_room` remains unsupported. No route mechanics changed.
+- The crosswalk assertion was RED while `sourceObjectiveIds` was absent; afterward focused JQ-38 and the existing route-receipt test passed **2/2**:
+  ```text
+  node --test --test-reporter=tap --test-name-pattern="JQ-38 First Sect ruins Journey|First Sect ruins Journey records only" tests/journey-quests-v1.test.js
+  ```
+- Journey/world-exploration/kernel/repository integration completed without reported failures:
+  ```text
+  node --test --test-reporter=dot tests/journey-quests-v1.test.js tests/world-exploration-v2.test.js tests/kernel.test.js tests/repository.test.js
+  ```
+- `npm.cmd run typecheck:full`, changed-file syntax checks, quest-audit regeneration, and `git diff --check` passed. The full Node test suite passed **2,054/2,054**, with 0 failures (`npm.cmd test`, 470,510 ms). `npm.cmd run typecheck:boundaries` also passed all invalid boundary-contract fixtures; it emitted a nonblocking Node `[DEP0190]` warning. Audit remains 188 quests / 391 objectives; J=46 across 53 Journey chapters (29 preparation-scope, 24 bounded receipt-backed), 94 exact-title references, 94 titles without exact-title references. The crosswalk batch is committed locally alongside `ff0864c`, but neither commit is pushed. A noninteractive push attempt failed with `Cannot prompt because user interactivity has been disabled` / `unable to get password from user`; authenticated GitHub credentials are required. Gate 1 remains **NOT PASS** and Gate 2 remains held.
+- Next: continue screening implicit preparation chapters against their source text and exact receipts; do not infer farmer organization, hazard traversal, or story completion from generic contact/route evidence.
+
+## Previous development slice — 2026-12-19 — Dao Resonance source crosswalk
+
+- Made `sourceObjectiveIds` explicit for `enter_the_cave` and `reach_step_five`. `SECLUSION_ENTER` after acceptance supports the first; the second maps only to `SECLUSION_EMERGE` from that same mapped cave at actual Meditation Depth 5. The seclusion reducer’s `emerged` terminal excludes qi deviation, matching the source completion condition.
+- This does not model star-specific insight narration, an authored reward, or full source-story parity; no seclusion mechanics or balance changed.
+- The crosswalk assertion was RED while `sourceObjectiveIds` was absent; afterward focused JQ-37 passed **1/1**:
+  ```text
+  node --test --test-reporter=tap --test-name-pattern="JQ-37 Dao Resonance" tests/journey-quests-v1.test.js
+  ```
+- The existing receipt-backed same-cave/depth-five test also passed **1/1**:
+  ```text
+  node --test --test-reporter=tap --test-name-pattern="Dao Resonance Journey requires depth five" tests/journey-quests-v1.test.js
+  ```
+- Journey/RPG progression/kernel/repository integration completed without reported failures:
+  ```text
+  node --test --test-reporter=dot tests/journey-quests-v1.test.js tests/rpg-progression-v1.test.js tests/rpg-progression-integration.test.js tests/kernel.test.js tests/repository.test.js
+  ```
+- `npm.cmd run typecheck:full`, changed-file syntax checks, quest-audit regeneration, and `git diff --check` passed. Audit remains 188 quests / 391 objectives; J=46 across 53 Journey chapters (29 preparation-scope, 24 bounded receipt-backed), 94 exact-title references, 94 titles without exact-title references. Full suite and boundary-contract checks were not run. Commit `ff0864c` remains local/unpushed; First Deployment, Spirit Grain Blight, Permafrost, First Wave, Fading Soil, Pagoda, Cleansing, Corrupted Den, Alpha Plea, Beast Hall, Beast Tide Rising, Spirit Vein Divine Stone, Poison Antidote Emergency, Frontier Siege, The Secluded Path, and Dao Resonance crosswalk updates remain uncommitted. Push authentication remains unresolved. Gate 1 remains **NOT PASS** and Gate 2 remains held.
+- The next preparation-scope inventory and receipt screen selected the First Sect ruins route, recorded above.
+
+## Previous development slice — 2026-12-19 — The Secluded Path source crosswalk
+
+- Made `sourceObjectiveIds` explicit for `find_a_cave` and `walk_the_dao_steps`. The first maps to entering a registered meditation cave after accepting at Cloud Recess Tavern; the second maps only to emerging alive from that same cave at Meditation Depth 3 or higher.
+- The receipt path does not implement the tavern-whispers story script or establish full source-story parity; no authored reward is granted.
+- The crosswalk assertion was RED while `sourceObjectiveIds` was absent; afterward focused JQ-36 passed **1/1**:
+  ```text
+  node --test --test-reporter=tap --test-name-pattern="JQ-36 The Secluded Path" tests/journey-quests-v1.test.js
+  ```
+- The existing receipt-backed depth-three completion test also passed **1/1**:
+  ```text
+  node --test --test-reporter=tap --test-name-pattern="JQ-11 The Secluded Path" tests/journey-quests-v1.test.js
+  ```
+- Journey/RPG progression/kernel/repository integration completed without reported failures:
+  ```text
+  node --test --test-reporter=dot tests/journey-quests-v1.test.js tests/rpg-progression-v1.test.js tests/rpg-progression-integration.test.js tests/kernel.test.js tests/repository.test.js
+  ```
+- `npm.cmd run typecheck:full`, changed-file syntax checks, quest-audit regeneration, and `git diff --check` passed. Audit remains 188 quests / 391 objectives; J=46 across 53 Journey chapters (29 preparation-scope, 24 bounded receipt-backed), 94 exact-title references, 94 titles without exact-title references. Full suite and boundary-contract checks were not run. Commit `ff0864c` remains local/unpushed; First Deployment, Spirit Grain Blight, Permafrost, First Wave, Fading Soil, Pagoda, Cleansing, Corrupted Den, Alpha Plea, Beast Hall, Beast Tide Rising, Spirit Vein Divine Stone, Poison Antidote Emergency, Frontier Siege, and The Secluded Path crosswalk updates remain uncommitted. Push authentication remains unresolved. Gate 1 remains **NOT PASS** and Gate 2 remains held.
+- The subsequent receipt review selected Dao Resonance, recorded above.
+
+## Previous development slice — 2026-12-19 — Frontier Siege source crosswalk
+
+- Made `sourceObjectiveIds` explicit for `hold_the_wall` and `resolve_the_seal_flaw`. The first maps only after the local scenario vanguard is repelled and the gate watch is held through dawn; the second maps only after exterior ward inspection and a committed local repair/report/conceal choice.
+- These receipts do not prove a full siege, that Captain Yeo-Ra fought beside the player, the hidden cause of the disturbed exterior support, or diagnosis/repair of the entire Mandate Seal. No faction-wide effect, authored reward, or full source-quest parity is claimed.
+- The crosswalk assertion was RED while `sourceObjectiveIds` was absent; afterward focused JQ-35 passed **1/1**:
+  ```text
+  node --test --test-reporter=tap --test-name-pattern="JQ-35 Frontier Siege Journey" tests/frontier-seal.test.js
+  ```
+- Frontier defense/ward/Journey/authored-expansion/kernel/repository integration completed without reported failures:
+  ```text
+  node --test --test-reporter=dot tests/frontier-defense.test.js tests/frontier-seal.test.js tests/journey-quests-v1.test.js tests/authored-expansion.test.js tests/kernel.test.js tests/repository.test.js
+  ```
+- `npm.cmd run typecheck:full`, changed-file syntax checks, quest-audit regeneration, and `git diff --check` passed. Audit remains 188 quests / 391 objectives; J=46 across 53 Journey chapters (29 preparation-scope, 24 bounded receipt-backed), 94 exact-title references, 94 titles without exact-title references. Full suite and boundary-contract checks were not run. Commit `ff0864c` remains local/unpushed; First Deployment, Spirit Grain Blight, Permafrost, First Wave, Fading Soil, Pagoda, Cleansing, Corrupted Den, Alpha Plea, Beast Hall, Beast Tide Rising, Spirit Vein Divine Stone, Poison Antidote Emergency, and Frontier Siege crosswalk updates remain uncommitted. Push authentication remains unresolved. Gate 1 remains **NOT PASS** and Gate 2 remains held.
+- The subsequent receipt review selected The Secluded Path, recorded above.
+
+## Previous development slice — 2026-12-19 — Poison Antidote Emergency source crosswalk
+
+- Made `sourceObjectiveIds` explicit for `gather_ingredients` and `brew_and_treat`. The first maps only once all three sealed collection lots are committed; the second maps only after Poison Sage Mu supervises brewing and dose administration and the local treatment receipt is committed.
+- This records a case-specific fictional treatment attempt, not a verified antidote, cure, recovery, or patient survival. No generic antidote item, global poison condition, authored reward, or full source-quest parity is claimed.
+- The crosswalk assertion was RED while `sourceObjectiveIds` was absent; afterward focused JQ-34 passed **1/1**:
+  ```text
+  node --test --test-reporter=tap --test-name-pattern="JQ-34 Poison Antidote Emergency" tests/antidote-quest.test.js
+  ```
+- Antidote/Journey/authored-expansion/kernel/repository integration completed without reported failures:
+  ```text
+  node --test --test-reporter=dot tests/antidote-quest.test.js tests/journey-quests-v1.test.js tests/authored-expansion.test.js tests/kernel.test.js tests/repository.test.js
+  ```
+- `npm.cmd run typecheck:full`, changed-file syntax checks, quest-audit regeneration, and `git diff --check` passed. Audit remains 188 quests / 391 objectives; J=46 across 53 Journey chapters (29 preparation-scope, 24 bounded receipt-backed), 94 exact-title references, 94 titles without exact-title references. Full suite and boundary-contract checks were not run. Commit `ff0864c` remains local/unpushed; First Deployment, Spirit Grain Blight, Permafrost, First Wave, Fading Soil, Pagoda, Cleansing, Corrupted Den, Alpha Plea, Beast Hall, Beast Tide Rising, Spirit Vein Divine Stone, and Poison Antidote Emergency crosswalk updates remain uncommitted. Push authentication remains unresolved. Gate 1 remains **NOT PASS** and Gate 2 remains held.
+- The subsequent receipt review selected Frontier Siege, recorded above.
+
+## Previous development slice — 2026-12-19 — Spirit Vein Divine Stone source crosswalk
+
+- Made `sourceObjectiveIds` explicit for `hear_gwang_dol` and `decide_the_stones`. The first is supported by the post-acceptance consultation receipt with Gwang-Dol at the Mining Shaft; the second is supported by the ordered decision receipt for an Alliance-report plan, Remnant Hand research plan, or black-market plan. This matches the authored story completion condition, which requires a decision.
+- Journey credit records the decision only. It does not claim a completed report or handover, black-market sale, stone transformation, faction-wide acceptance, authored reward, or full source-quest parity; optional local sample handover/return is separate from the decision receipt.
+- The crosswalk assertion was RED while `sourceObjectiveIds` was absent; afterward focused JQ-33 passed **1/1**:
+  ```text
+  node --test --test-reporter=tap --test-name-pattern="JQ-33 Spirit Vein Divine Stone" tests/mineral-quest.test.js
+  ```
+- Mineral Quest/Journey/authored-expansion/kernel/repository integration completed without reported failures:
+  ```text
+  node --test --test-reporter=dot tests/mineral-quest.test.js tests/journey-quests-v1.test.js tests/authored-expansion.test.js tests/kernel.test.js tests/repository.test.js
+  ```
+- `npm.cmd run typecheck:full`, changed-file syntax checks, quest-audit regeneration, and `git diff --check` passed. Audit remains 188 quests / 391 objectives; J=46 across 53 Journey chapters (29 preparation-scope, 24 bounded receipt-backed), 94 exact-title references, 94 titles without exact-title references. Full suite and boundary-contract checks were not run. Commit `ff0864c` remains local/unpushed; First Deployment, Spirit Grain Blight, Permafrost, First Wave, Fading Soil, Pagoda, Cleansing, Corrupted Den, Alpha Plea, Beast Hall, Beast Tide Rising, and Spirit Vein Divine Stone crosswalk updates remain uncommitted. Push authentication remains unresolved. Gate 1 remains **NOT PASS** and Gate 2 remains held.
+- The subsequent receipt review selected Poison Antidote Emergency, recorded above.
+
+## Previous development slice — 2026-12-19 — Beast Tide Rising source crosswalk
+
+- Made `sourceObjectiveIds` explicit for the single source objective `witness_the_wrongness`. The existing `nq_bt_rising` local-relief receipt is committed only after distinct surveys at Eastern Approach and Outpost Clearing plus explicit aid at the outpost; it binds both survey revisions and the local aid choice.
+- This maps the bounded local witnessing-and-aid behavior only. The cause of the migration and the wider tide remain unresolved; generic attestation cannot substitute for the event receipt, and full source-quest parity is not claimed.
+- The crosswalk assertion was RED while `sourceObjectiveIds` was absent; afterward focused JQ-32 passed **1/1**:
+  ```text
+  node --test --test-reporter=tap --test-name-pattern="JQ-32 Beast Tide Rising" tests/beast-tide.test.js
+  ```
+- Beast Tide/Journey/canonical-progression/kernel/repository integration completed without reported failures:
+  ```text
+  node --test --test-reporter=dot tests/beast-tide.test.js tests/journey-quests-v1.test.js tests/canonical-progression.test.js tests/kernel.test.js tests/repository.test.js
+  ```
+- `npm.cmd run typecheck:full`, changed-file syntax checks, quest-audit regeneration, and `git diff --check` passed. Audit remains 188 quests / 391 objectives; J=46 across 53 Journey chapters (29 preparation-scope, 24 bounded receipt-backed), 94 exact-title references, 94 titles without exact-title references. Full suite and boundary-contract checks were not run. Commit `ff0864c` and First Deployment, Spirit Grain Blight, Permafrost, First Wave, Fading Soil, Pagoda, Cleansing, Corrupted Den, Alpha Plea, Beast Hall, and Beast Tide Rising crosswalk updates remain local/uncommitted; push authentication remains unresolved. Gate 1 remains **NOT PASS** and Gate 2 remains held.
+- The subsequent receipt review selected Spirit Vein Divine Stone, recorded above.
+
+## Previous development slice — 2026-12-19 — Myeongryang Beast Hall source crosswalk
+
+- Made `sourceObjectiveIds` explicit for `wander_the_forest` and `meet_the_beast`. The first maps only to the post-acceptance voluntary-approach receipt; the second maps only to the completed canonical trial’s voluntary bond receipt.
+- These receipts do not grant an authored reward or sect membership, nor do they resolve the wider Beast Tide. Full source-event parity is not claimed.
+- The crosswalk assertion was RED while `sourceObjectiveIds` was absent; afterward focused JQ-28/JQ-29 passed **2/2**:
+  ```text
+  node --test --test-reporter=tap --test-name-pattern="JQ-28 the Beast Hall Initiation|JQ-29 the Beast Hall Initiation" tests/canonical-progression.test.js
+  ```
+- Canonical progression/Beast Tide/Journey/kernel/repository integration completed without reported failures:
+  ```text
+  node --test --test-reporter=dot tests/canonical-progression.test.js tests/beast-tide.test.js tests/journey-quests-v1.test.js tests/kernel.test.js tests/repository.test.js
+  ```
+- `npm.cmd run typecheck:full`, changed-file syntax checks, quest-audit regeneration, and `git diff --check` passed. Audit remains 188 quests / 391 objectives; J=46 across 53 Journey chapters (29 preparation-scope, 24 bounded receipt-backed), 94 exact-title references, 94 titles without exact-title references. Full suite and boundary-contract checks were not run. Commit `ff0864c` and First Deployment, Spirit Grain Blight, Permafrost, First Wave, Fading Soil, Pagoda, Cleansing, Corrupted Den, Alpha Plea, and Beast Hall crosswalk updates remain local/uncommitted; push authentication remains unresolved. Gate 1 remains **NOT PASS** and Gate 2 remains held.
+- The subsequent receipt review selected Beast Tide Rising, recorded above.
+
+## Previous development slice — 2026-12-19 — Beast Tide: Alpha’s Plea source crosswalk
+
+- Made `sourceObjectiveIds` explicit for `hear_the_alpha` and `choose_a_plan`. The first maps to committed communications from the alpha and scheduled Beast Hall representative; the completed `nq_bt_alpha` receipt maps the second after both perspectives and an explicit heal-or-destroy choice.
+- This proves hearing and choosing only. It does not perform vein healing/destruction, form an alliance, grant an authored reward, or complete Cleansing; no full source-event parity is claimed.
+- The crosswalk assertion was RED while `sourceObjectiveIds` was absent; afterward focused JQ-25 passed **1/1**:
+  ```text
+  node --test --test-reporter=tap --test-name-pattern="JQ-25 the Alpha" tests/alpha-plea.test.js
+  ```
+- Alpha Plea/Corrupted Den/Journey/canonical-progression/kernel/repository integration completed without reported failures:
+  ```text
+  node --test --test-reporter=dot tests/alpha-plea.test.js tests/corrupted-den.test.js tests/journey-quests-v1.test.js tests/canonical-progression.test.js tests/kernel.test.js tests/repository.test.js
+  ```
+- `npm.cmd run typecheck:full`, changed-file syntax checks, quest-audit regeneration, and `git diff --check` passed. Audit remains 188 quests / 391 objectives; J=46 across 53 Journey chapters (29 preparation-scope, 24 bounded receipt-backed), 94 exact-title references, 94 titles without exact-title references. Full suite and boundary-contract checks were not run. Commit `ff0864c` and First Deployment, Spirit Grain Blight, Permafrost, First Wave, Fading Soil, Pagoda, Cleansing, Corrupted Den, and Alpha Plea crosswalk updates remain local/uncommitted; push authentication remains unresolved. Gate 1 remains **NOT PASS** and Gate 2 remains held.
+- The subsequent receipt review selected Sect Initiation - Myeongryang Beast Hall, recorded above.
+
+## Previous development slice — 2026-12-19 — Beast Tide: Corrupted Den source crosswalk
+
+- Made `sourceObjectiveIds` explicit for the single source objective `follow_the_refugees`. The committed `nq_bt_den` report requires all three ordered local clues, the mapped return route, and a living report before the deadline. The final clue records corrupted spirit-vein qi bleeding into roots and linking water/plants to beast flight and mutation, supporting the bounded source investigation.
+- That clue records evidence of a link to the failing Seal, not proof of how to repair it. The unmapped interior remains an investigation overlay rather than an Ancient Den map; no global resolution, authored reward, or full source-story parity is claimed.
+- The crosswalk assertion was RED while `sourceObjectiveIds` was absent; afterward focused JQ-22 passed **1/1**:
+  ```text
+  node --test --test-reporter=tap --test-name-pattern="JQ-22 the Corrupted Den Journey" tests/corrupted-den.test.js
+  ```
+- Corrupted Den/Journey/canonical-progression/kernel/repository integration completed without reported failures:
+  ```text
+  node --test --test-reporter=dot tests/corrupted-den.test.js tests/journey-quests-v1.test.js tests/canonical-progression.test.js tests/kernel.test.js tests/repository.test.js
+  ```
+- `npm.cmd run typecheck:full`, changed-file syntax checks, quest-audit regeneration, and `git diff --check` passed. Audit remains 188 quests / 391 objectives; J=46 across 53 Journey chapters (29 preparation-scope, 24 bounded receipt-backed), 94 exact-title references, 94 titles without exact-title references. Full suite and boundary-contract checks were not run. Commit `ff0864c` and First Deployment, Spirit Grain Blight, Permafrost, First Wave, Fading Soil, Pagoda, Cleansing, and Corrupted Den crosswalk updates remain local/uncommitted; push authentication remains unresolved. Gate 1 remains **NOT PASS** and Gate 2 remains held.
+- The subsequent receipt review selected Beast Tide: The Alpha’s Plea, recorded above.
+
+## Previous development slice — 2026-12-19 — Beast Tide: Cleansing source crosswalk
+
+- Made `sourceObjectiveIds` explicit for `reach_the_vein` and `cleanse_or_collapse`. The first maps to the committed `CLEANSING_REACH` stamp; the second maps to the completed `nq_bt_cleansing` receipt from a successful bounded local heal or consent-based collapse plan.
+- The local heal is not a full alchemy simulation, and consent-based collapse does not establish Beast Hall faction leadership. No authored reward, faction allegiance, basin-wide recovery, global Seal resolution, or full source-event parity is claimed; physical trace discovery remains separate and optional.
+- The crosswalk assertion was RED while `sourceObjectiveIds` was absent; afterward focused JQ-18/JQ-19 tests passed **2/2**:
+  ```text
+  node --test --test-reporter=tap --test-name-pattern="JQ-18 the bounded Cleansing Journey|JQ-19 the Cleansing Journey" tests/cleansing.test.js
+  ```
+- Cleansing/Journey/canonical-progression/Beast Tide/kernel/repository integration completed without reported failures:
+  ```text
+  node --test --test-reporter=dot tests/cleansing.test.js tests/journey-quests-v1.test.js tests/canonical-progression.test.js tests/beast-tide.test.js tests/kernel.test.js tests/repository.test.js
+  ```
+- `npm.cmd run typecheck:full`, changed-file syntax checks, quest-audit regeneration, and `git diff --check` passed. Audit remains 188 quests / 391 objectives; J=46 across 53 Journey chapters (29 preparation-scope, 24 bounded receipt-backed), 94 exact-title references, 94 titles without exact-title references. Full suite and boundary-contract checks were not run. Commit `ff0864c` and First Deployment, Spirit Grain Blight, Permafrost, First Wave, Fading Soil, Pagoda, and Cleansing crosswalk updates remain local/uncommitted; push authentication remains unresolved. Gate 1 remains **NOT PASS** and Gate 2 remains held.
+- The subsequent receipt review selected Beast Tide: The Corrupted Den, recorded above.
+
+## Previous development slice — 2026-12-18 — Demon Pagoda: map exterior investigation only
+
+- Made `sourceObjectiveIds` explicit for `investigate_the_wards` only. The accepted-afterward Monk Jin-Tae consultation plus committed `ward-inspected` receipt supports examining the sealed exterior; `settle_the_master` remains unsupported.
+- The receipt does not prove that whispered corruption was detected or diagnosed, nor entry, ward breach, or the imprisoned master's fate. This is a bounded investigation step, not source-quest completion or full parity.
+- The new crosswalk assertion was RED while `sourceObjectiveIds` was absent; afterward focused JQ-21 passed **1/1**:
+  ```text
+  node --test --test-reporter=tap --test-name-pattern="JQ-21 The Demon Pagoda" tests/journey-quests-v1.test.js
+  ```
+- Journey/local-quest-work/quest-resolution/kernel/repository integration completed without reported failures:
+  ```text
+  node --test --test-reporter=dot tests/journey-quests-v1.test.js tests/local-quest-work.test.js tests/quest-resolution.test.js tests/kernel.test.js tests/repository.test.js
+  ```
+- `npm.cmd run typecheck:full`, changed-file syntax checks, quest-audit regeneration, and `git diff --check` passed. Audit remains 188 quests / 391 objectives; J=46 across 53 Journey chapters (29 preparation-scope, 24 bounded receipt-backed), 94 exact-title references, 94 titles without exact-title references. Full suite and boundary-contract checks were not run. Commit `ff0864c` and First Deployment, Spirit Grain Blight, Permafrost, First Wave, Fading Soil, and Pagoda crosswalk updates remain local/uncommitted; push authentication remains unresolved. Gate 1 remains **NOT PASS** and Gate 2 remains held.
+- The subsequent receipt review selected Beast Tide: The Cleansing, recorded above.
+
+## Previous development slice — 2026-12-18 — Fading Soil: make the source response crosswalk explicit
+
+- Made `sourceObjectiveIds` explicit for `trace_the_soil` and `secure_a_response`. The first is backed by the accepted-afterward Grain Master Bo-Ri contact, Depleted Zone trace of the source-described 15% decade-long decline, and Irrigation Hub channel/formation study. The second is backed by the committed choice of sustainable farming or direct spirit-vein allocation.
+- The selected response is local policy only: basin-wide yields, soil recovery, vein/Seal changes, and authored downstream consequences are not simulated. No full source-quest parity is claimed.
+- The new crosswalk assertion was RED while `sourceObjectiveIds` was absent; afterward focused FS-01 passed **1/1**:
+  ```text
+  node --test --test-reporter=tap --test-name-pattern="FS-01 Fading Soil" tests/fading-soil.test.js
+  ```
+- Fading Soil/Journey/agriculture/kernel/repository integration completed without reported failures:
+  ```text
+  node --test --test-reporter=dot tests/fading-soil.test.js tests/journey-quests-v1.test.js tests/regional-agriculture.test.js tests/kernel.test.js tests/repository.test.js
+  ```
+- `npm.cmd run typecheck:full`, changed-file syntax checks, quest-audit regeneration, and `git diff --check` passed. Audit remains 188 quests / 391 objectives; J=46 across 53 Journey chapters (29 preparation-scope, 24 bounded receipt-backed), 94 exact-title references, 94 titles without exact-title references. Full suite and boundary-contract checks were not run. Commit `ff0864c` and First Deployment, Spirit Grain Blight, Permafrost, First Wave, and Fading Soil crosswalk updates remain local/uncommitted; push authentication remains unresolved. Gate 1 remains **NOT PASS** and Gate 2 remains held.
+- The subsequent receipt review selected the Demon Pagoda's exterior investigation, recorded above.
+
+## Previous development slice — 2026-12-18 — Beast Tide: First Wave source crosswalk
+
+- Made `sourceObjectiveIds` explicit for `hold_the_palisades` and `carry_out_proof`. The first source behavior is backed by the committed defense/evacuation receipts only after all three local waves are held with positive integrity and all six civilians evacuated; the second requires the committed `nq_bt_firstwave` report witness containing both source IDs.
+- This remains a bounded local defense abstraction: no authored reward, independently targetable beast actors, autonomous beast attacks, or basin-wide migration resolution is added, and no full source-event parity is claimed.
+- The new crosswalk assertion was RED while `sourceObjectiveIds` was absent; afterward focused JQ-14 passed **1/1**:
+  ```text
+  node --test --test-reporter=tap --test-name-pattern="JQ-14 Beast Tide - The First Wave" tests/journey-quests-v1.test.js
+  ```
+- Journey/First Wave/canonical-progression/Beast Tide/kernel/repository integration completed without reported failures:
+  ```text
+  node --test --test-reporter=dot tests/journey-quests-v1.test.js tests/first-wave.test.js tests/canonical-progression.test.js tests/beast-tide.test.js tests/kernel.test.js tests/repository.test.js
+  ```
+- `npm.cmd run typecheck:full`, syntax checks, quest-audit regeneration, and `git diff --check` passed. Audit remains 188 quests / 391 objectives; J=46 across 53 Journey chapters (29 preparation-scope, 24 bounded receipt-backed), 94 exact-title references, 94 titles without exact-title references. Full suite and boundary-contract checks were not run. Commit `ff0864c` and First Deployment, Spirit Grain Blight, Permafrost, and First Wave crosswalk updates remain local/uncommitted; push authentication remains unresolved. Gate 1 remains **NOT PASS** and Gate 2 remains held.
+- The subsequent receipt review selected Spirit Farming - The Fading Soil, recorded above.
+
+## Previous development slice — 2026-12-18 — Permafrost Ruins: make the three receipt crosswalks explicit
+
+- Audited the existing expedition receipts against all three supplied source objectives. Declared `explore_the_ruins`, `press_the_deep`, and `flee_the_thaw` in `sourceObjectiveIds`: the outer-opening receipt supports exploration/search only (not artifact discovery or acquisition), the successful deeper-entry receipt supports pressing into the deep, and actual alive travel to a mapped safe settlement before the bounded local thaw deadline supports escape.
+- The cold exposure, deadlines, safe destinations, and hazard costs remain local policy. A failed press, early/unsafe exit, expiry, or story-only attestation cannot satisfy the chapter; no authored reward or full source-story parity is claimed.
+- The new crosswalk assertion was RED while `sourceObjectiveIds` was absent; afterward the focused JQ-18 test passed **1/1**:
+  ```text
+  node --test --test-reporter=tap --test-name-pattern="JQ-18 Permafrost" tests/journey-quests-v1.test.js
+  ```
+- Journey/Permafrost expedition/quest-resolution/kernel/repository integration completed without reported failures:
+  ```text
+  node --test --test-reporter=dot tests/journey-quests-v1.test.js tests/permafrost-expedition.test.js tests/quest-resolution.test.js tests/kernel.test.js tests/repository.test.js
+  ```
+- `npm.cmd run typecheck:full`, syntax checks for the changed JavaScript files, quest-audit regeneration, and `git diff --check` passed. Audit remains 188 quests / 391 objectives; J=46 across 53 Journey chapters (29 preparation-scope, 24 bounded receipt-backed), 94 exact-title references, 94 titles without exact-title references. Full suite and boundary-contract checks were not run. Commit `ff0864c` and the First Deployment, Spirit Grain Blight, and Permafrost crosswalk updates remain local/uncommitted; push authentication is still unresolved. Gate 1 remains **NOT PASS** and Gate 2 remains held.
+- The subsequent receipt review selected Beast Tide: The First Wave, recorded above.
+
+## Previous development slice — 2026-12-18 — Spirit Grain Blight: map inspection, not basin-wide recovery
+
+- Audited the two source objectives against their committed resolution receipts. `examine_the_blight` is explicitly mapped from the accepted-afterward `QUEST_BLIGHT_INSPECT` receipt, which requires Farmer Soo-Jin and records the field finding.
+- The existing one-plot `QUEST_BLIGHT_VERIFY` receipt remains an internal local trial step only. It explicitly reports a local result and says basin resolution requires story confirmation; it does not satisfy `save_the_basin` (breed resistant grain, purify fields, or grow a basin-level replacement crop). `sourceObjectiveIds` therefore contains only `examine_the_blight`; basin-wide recovery remains unsupported.
+- The new crosswalk assertion was RED while `sourceObjectiveIds` was absent; afterward the focused JQ-12 test passed **1/1**:
+  ```text
+  node --test --test-reporter=tap --test-name-pattern="JQ-12 Spirit Grain Blight" tests/journey-quests-v1.test.js
+  ```
+- Journey/agriculture/procedural-story/kernel/repository integration completed without reported failures:
+  ```text
+  node --test --test-reporter=dot tests/journey-quests-v1.test.js tests/regional-agriculture.test.js tests/procedural-story.test.js tests/kernel.test.js tests/repository.test.js
+  ```
+- `npm.cmd run typecheck:full`, syntax checks, quest-audit regeneration, and `git diff --check` passed. Audit remains 188 quests / 391 objectives; J=46 across 53 Journey chapters (29 preparation-scope, 24 bounded receipt-backed), 94 exact-title references, 94 titles without exact-title references. Full suite and boundary-contract checks were not run. Commit `ff0864c` is still local because GitHub HTTPS authentication was canceled; First Deployment and this crosswalk remain uncommitted. Gate 1 remains **NOT PASS** and Gate 2 remains held.
+- The subsequent receipt review selected Permafrost Ruins, recorded above.
+
+## Previous development slice — 2026-12-18 — First Deployment: make the committed source crosswalk explicit
+
+- Reviewed `finish_the_drill` and `hold_or_break` against the existing event-specific receipts, then declared both in `sourceObjectiveIds`. The first is earned only by the committed two-drill sequence after fresh Sergeant contact; the second only by the terminal `nq_first_deployment` receipt after the bounded local event and judgment. No event or reducer behavior changed.
+- The local squad size, threat fronts, casualty policy, and outcomes remain bounded local policy; no physical insignia, faction membership, authored reward, or full source-event parity is claimed.
+- The new crosswalk assertion was RED before implementation (`sourceObjectiveIds` was undefined); afterward `tests/first-deployment.test.js` passed **2/2**:
+  ```text
+  node --test --test-reporter=tap tests/first-deployment.test.js
+  ```
+- First Deployment/Journey/RPG/kernel/repository integration completed without reported failures:
+  ```text
+  node --test --test-reporter=dot tests/first-deployment.test.js tests/journey-quests-v1.test.js tests/rpg-progression-v1.test.js tests/rpg-progression-integration.test.js tests/kernel.test.js tests/repository.test.js
+  ```
+- `npm.cmd run typecheck:full`, syntax checks for `src/world/journey-quests.js` and `tests/first-deployment.test.js`, quest-audit regeneration, and `git diff --check` passed. Audit counts remain 188 quests / 391 objectives; J=46 titles across 53 Journey chapters (29 preparation-scope, 24 bounded receipt-backed), 94 exact-title references, and 94 titles without exact-title references. Full-suite and boundary-contract verification were not run. The preceding batch is committed locally as `ff0864c` but could not be pushed because HTTPS authentication was canceled; this slice remains uncommitted. Gate 1 remains **NOT PASS** and Gate 2 remains held.
+- The subsequent crosswalk review selected Spirit Grain Blight, recorded above.
+
+## Previous development slice — 2026-12-18 — The Master Alchemist's Trial: make the supported source crosswalk explicit
 
 - Reviewed both source objectives against the existing `TOWER_ALCHEMY_PREPARE` and `TOWER_ALCHEMY_ATTEMPT` ledgers. Added explicit `sourceObjectiveIds` for `source_and_prepare` and `refine_the_pill`; no reducer behavior or local balance changed.
 - `source_and_prepare` is supported only by the post-acceptance preparation receipt: at least three newly gathered Spirit Herb Bundles, trained Alchemy, the equipped cauldron, the Refinement Tower, and both scheduled Tower observers. `refine_the_pill` is supported only by a successful, observed Vitality Condensation Pill trial receipt within the three-attempt cap.
@@ -47,7 +310,7 @@ Fresh-session navigation: start at the repository-root [`AGENTS.md`](../AGENTS.m
   node --test --test-reporter=dot tests/alchemy-trial.test.js tests/journey-quests-v1.test.js tests/first-ferment.test.js tests/first-harvest.test.js tests/spirit-garden-survey.test.js tests/spirit-garden-growth.test.js tests/spirit-farming-qi-parasite.test.js tests/drinking-challenge.test.js tests/nascent-soul-preparation.test.js tests/pill-tower-initiation.test.js tests/kernel.test.js tests/repository.test.js
   ```
 - `npm.cmd run typecheck:full`, `npm.cmd run audit:implementation`, `node --check src/world/journey-quests.js`, `node --check tests/alchemy-trial.test.js`, `node --check scripts/build_sealed_heaven_quest_audit.mjs`, audit regeneration, and `git diff --check` passed (`git diff --check` emitted only LF/CRLF working-copy warnings). The audit remains 188 quests / 391 objectives; J=46 titles across 53 Journey chapters (29 preparation-scope, 24 bounded receipt-backed), 94 exact-title references, and 94 titles without exact-title references. Full-suite and boundary-contract verification were not run for this metadata-only slice; Gate 1 remains **NOT PASS**, Gate 2 remains held, and workspace changes are uncommitted.
-- Next: screen another source objective only if its central behavior is validated by dedicated committed receipts; do not treat a title match, generic travel, contact, or narration as evidence.
+- The next crosswalk pass selected First Deployment, recorded above.
 
 ## Previous development slice — 2026-12-18 — Earth Realm Trial: record the earned realm outcome only
 

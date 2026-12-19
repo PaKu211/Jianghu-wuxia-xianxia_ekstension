@@ -59,6 +59,8 @@ test('FS-01 Fading Soil preserves both authored objectives and requires a dedica
  assert.ok(chapter,'Fading Soil has no command-backed chapter yet');
  assert.equal(chapter.sourceQuest,source.name);
  assert.equal(chapter.scope,'verified-chapter');
+ assert.deepEqual(chapter.sourceObjectiveIds,Object.keys(source.objectives));
+ assert.ok(Object.isFrozen(chapter.sourceObjectiveIds));
  assert.deepEqual(chapter.objectives.map(row=>row.id),Object.keys(source.objectives));
 });
 
