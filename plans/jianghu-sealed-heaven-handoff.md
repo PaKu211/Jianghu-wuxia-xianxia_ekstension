@@ -29,7 +29,23 @@ Fresh-session navigation: start at the repository-root [`AGENTS.md`](../AGENTS.m
 - SillyTavern was not found in inspected local locations. SillyTavern acceptance and live-provider/model acceptance remain **NOT RUN**; no provider/model assets were supplied. The real-model/`llama-server` fault-lifecycle supplement and host/provider switch remain outstanding.
 - The 2026-12-08 [Gate 1 report](../docs/GATE1_VERIFIED_FOUNDATION_2026-12-08.md) and [verification matrix](../docs/GATE1_VERIFICATION_MATRIX_2026-12-08.md) retain the original local/mock evidence. Updated native TauriTavern evidence and the current scoped matrix are in the [2026-12-09 native acceptance addendum](../docs/GATE1_NATIVE_ACCEPTANCE_2026-12-09.md). The [next-stage handoff](../docs/NEXT_STAGE_HANDOFF_2026-12-08.md) remains on hold pending ST/provider acceptance.
 
-## Latest development slice — 2026-12-19 — First Sect ruins source crosswalk
+## Latest candidate screen — 2026-12-19 — Demon Lord's Wrath: Reach the Boundary (no mapping)
+
+- The source objectives require reaching Boundary Waystation **before the Cult seals every exit** and crossing Ah-Ra's boundary **before it closes**. The preparation Journey receipt records only a post-acceptance public-map arrival; it has no deadline/exit-closure receipt, and no boundary-crossing receipt exists.
+- No source objective is mapped: arrival alone cannot establish the time-gated `run_for_the_waystation`, and it cannot establish `cross_the_boundary`. This does not change the existing preparation route or claim authored story completion.
+- Added JQ-39 to preserve the unsupported boundary: it checks the source time clauses and confirms `sourceObjectiveIds` remains absent. JQ-39 and the existing fresh-arrival receipt test passed **2/2**:
+  ```text
+  node --test --test-reporter=tap --test-name-pattern="JQ-39 Demon Lord boundary arrival|Demon Lord boundary preparation records only a fresh public-map arrival" tests/journey-quests-v1.test.js
+  ```
+- Journey/world-exploration/kernel/repository integration completed without reported failures:
+  ```text
+  node --test --test-reporter=dot tests/journey-quests-v1.test.js tests/world-exploration-v2.test.js tests/kernel.test.js tests/repository.test.js
+  ```
+- `npm.cmd run typecheck:full`, changed-file syntax checks, quest-audit regeneration, and `git diff --check` passed. After JQ-39, the full Node suite passed **2,055/2,055**, with 0 failures (`npm.cmd test`, 531,865 ms). Boundary contracts had passed all invalid fixtures; they were not rerun after this test-only screen. The broader `npm run verify` pipeline remains unrun. Audit remains 188 quests / 391 objectives; J=46 across 53 Journey chapters (29 preparation-scope, 24 bounded receipt-backed), 94 exact-title references, 94 titles without exact-title references.
+- The crosswalk batch and this screen are committed locally but remain unpushed. Push failed non-interactively because Git could not obtain a password; authenticated GitHub credentials are required. Gate 1 remains **NOT PASS**, Gate 2 remains held.
+- Next: continue the remaining implicit preparation screens only where a committed receipt can prove the source behavior; do not treat an ordinary arrival as proof of a timed escape.
+
+## Previous development slice — 2026-12-19 — First Sect ruins source crosswalk
 
 - Inventory found all 24/24 `verified-chapter` Journey definitions already declared `sourceObjectiveIds`; before this slice, 11/29 `preparation` chapters declared them. This slice brings the preparation count to 12/29 explicit and leaves 17 implicit.
 - Made the existing `first-sect-ruins-route` crosswalk explicit for only `enter_the_ruins`. Its accepted-afterward `MOVE_AREA` receipt proves Entrance Pillar → Main Hall on the authored map. It does not prove shifting-sand hazards, reaching Hidden Scripture Room, scripture acceptance, `nq_delve_first_sect` completion, or authored rewards; `reach_scripture_room` remains unsupported. No route mechanics changed.
@@ -42,7 +58,7 @@ Fresh-session navigation: start at the repository-root [`AGENTS.md`](../AGENTS.m
   node --test --test-reporter=dot tests/journey-quests-v1.test.js tests/world-exploration-v2.test.js tests/kernel.test.js tests/repository.test.js
   ```
 - `npm.cmd run typecheck:full`, changed-file syntax checks, quest-audit regeneration, and `git diff --check` passed. The full Node test suite passed **2,054/2,054**, with 0 failures (`npm.cmd test`, 470,510 ms). `npm.cmd run typecheck:boundaries` also passed all invalid boundary-contract fixtures; it emitted a nonblocking Node `[DEP0190]` warning. Audit remains 188 quests / 391 objectives; J=46 across 53 Journey chapters (29 preparation-scope, 24 bounded receipt-backed), 94 exact-title references, 94 titles without exact-title references. The crosswalk batch is committed locally alongside `ff0864c`, but neither commit is pushed. A noninteractive push attempt failed with `Cannot prompt because user interactivity has been disabled` / `unable to get password from user`; authenticated GitHub credentials are required. Gate 1 remains **NOT PASS** and Gate 2 remains held.
-- Next: continue screening implicit preparation chapters against their source text and exact receipts; do not infer farmer organization, hazard traversal, or story completion from generic contact/route evidence.
+- The subsequent candidate screen selected the Demon Lord boundary route, recorded above.
 
 ## Previous development slice — 2026-12-19 — Dao Resonance source crosswalk
 

@@ -164,7 +164,20 @@ test('JQ-01 chapter mappings exist in source and distinguish twenty-nine prepara
   assert.deepEqual(JOURNEY_QUESTS['earth-realm-trial-outcome'].objectives.map(o=>o.id),['achieve_earth_immortal']);
  });
 
-test('Demon Lord boundary preparation records only a fresh public-map arrival, not an escape or boundary crossing',async()=>{
+ test('JQ-39 Demon Lord boundary arrival does not map the time-gated source objectives',async()=>{
+  const source=JSON.parse(await readFile(new URL('../worldpack/New World.json',import.meta.url),'utf8'));
+  const definition=JOURNEY_QUESTS['demon-lord-boundary-preparation'];
+  assert.ok(definition);
+  const quest=source.quests[definition.sourceQuest];
+  assert.deepEqual(Object.keys(quest.objectives),['run_for_the_waystation','cross_the_boundary']);
+  assert.match(quest.objectives.run_for_the_waystation.text,/before the Cult seals every exit/);
+  assert.match(quest.objectives.cross_the_boundary.text,/before it closes/);
+  assert.equal(definition.sourceObjectiveIds,undefined);
+  assert.equal(definition.objectives[0].type,'world-arrival');
+  assert.match(definition.objectives[0].label,/sealed exits.*not simulated/);
+ });
+
+ test('Demon Lord boundary preparation records only a fresh public-map arrival, not an escape or boundary crossing',async()=>{
  const source=JSON.parse(await readFile(new URL('../worldpack/New World.json',import.meta.url),'utf8'));
  const quest=source.quests["Demon Lord's Wrath - Reach the Boundary"];
  const definition=JOURNEY_QUESTS['demon-lord-boundary-preparation'];
