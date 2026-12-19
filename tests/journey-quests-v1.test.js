@@ -661,6 +661,35 @@ test('JQ-03 brewing requires ordered future evidence and filing never completes 
  await deny(f.state,'JOURNEY_QUEST_CLAIM',{questId:'brewing-preparation'},'JOURNEY_QUEST_ALREADY_CLAIMED');assert.deepEqual(await replay(f.genesis,f.events),f.state);
 });
 
+test('JQ-41 Spirit Brewing preparation receipts do not stand in for the ferment objectives',async()=>{
+ const world=JSON.parse(await readFile(new URL('../worldpack/New World.json',import.meta.url),'utf8'));
+ const source=world.quests['Spirit Brewing - The First Ferment'];
+ const preparation=JOURNEY_QUESTS['brewing-preparation'];
+ const ferment=JOURNEY_QUESTS['brewing-first-ferment'];
+ assert.deepEqual(Object.keys(source.objectives),['prepare_the_jar','finish_the_ferment']);
+ assert.match(source.objectives.prepare_the_jar.text,/choose grain.*prepare the jar/i);
+ assert.match(source.objectives.finish_the_ferment.text,/three days.*bottle.*present/i);
+ assert.equal(preparation.sourceObjectiveIds,undefined);
+ assert.deepEqual(preparation.objectives.map(objective=>objective.type),['contact','survey','training']);
+ assert.deepEqual(ferment.sourceObjectiveIds,['prepare_the_jar','finish_the_ferment']);
+ assert.deepEqual(ferment.objectives.map(objective=>objective.type),['first-ferment-preparation','first-ferment-presentation']);
+});
+
+test('JQ-40 First Blade preparation receipts do not map ore-gathering or forging objectives',async()=>{
+ const world=JSON.parse(await readFile(new URL('../worldpack/New World.json',import.meta.url),'utf8'));
+ const definition=JOURNEY_QUESTS['forge-preparation'];
+ assert.ok(definition);
+ const source=world.quests[definition.sourceQuest];
+ assert.equal(source.name,'Crafting - The First Blade');
+ assert.deepEqual(Object.keys(source.objectives),['gather_star_iron','forge_your_blade']);
+ assert.match(source.objectives.gather_star_iron.text,/Star Iron Ore.*safe shaft/);
+ assert.match(source.objectives.forge_your_blade.text,/anvil.*forge.*qi-marked weapon/i);
+ assert.equal(source.completionCondition.type,'story');
+ assert.equal(definition.sourceObjectiveIds,undefined);
+ assert.deepEqual(definition.objectives.map(objective=>objective.id),['teacher','forge','practice']);
+ assert.deepEqual(definition.objectives.map(objective=>objective.type),['contact','survey','training']);
+});
+
 test('JQ-04 farming and forge preparation use actual NPC meetings, area surveys and skill practice',async()=>{
  for(const [story,skill,id,npc,area,kind] of [
   ['The Corrupted Harvest','Spirit Farming','farming-preparation','Grain Master Bo-Ri','Main Field','SOURCE_TRAIN_GENERALIZED'],

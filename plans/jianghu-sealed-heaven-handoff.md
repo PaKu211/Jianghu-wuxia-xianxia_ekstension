@@ -29,7 +29,45 @@ Fresh-session navigation: start at the repository-root [`AGENTS.md`](../AGENTS.m
 - SillyTavern was not found in inspected local locations. SillyTavern acceptance and live-provider/model acceptance remain **NOT RUN**; no provider/model assets were supplied. The real-model/`llama-server` fault-lifecycle supplement and host/provider switch remain outstanding.
 - The 2026-12-08 [Gate 1 report](../docs/GATE1_VERIFIED_FOUNDATION_2026-12-08.md) and [verification matrix](../docs/GATE1_VERIFICATION_MATRIX_2026-12-08.md) retain the original local/mock evidence. Updated native TauriTavern evidence and the current scoped matrix are in the [2026-12-09 native acceptance addendum](../docs/GATE1_NATIVE_ACCEPTANCE_2026-12-09.md). The [next-stage handoff](../docs/NEXT_STAGE_HANDOFF_2026-12-08.md) remains on hold pending ST/provider acceptance.
 
-## Latest candidate screen — 2026-12-19 — Demon Lord's Wrath: Reach the Boundary (no mapping)
+## Latest preparation queue review — 2026-12-19 — no untouched implicit chapter
+
+- Re-inventoried the 17 preparation chapters without explicit `sourceObjectiveIds` against `worldpack/New World.json`, the quest audit, and the documented candidate history. Every entry already has a screen or an explicit distinction from its separate receipt-backed chapter; no unreviewed preparation candidate remains. No source mapping or gameplay behavior changed in this inventory.
+- The remaining implicit IDs are `foundation-breakthrough-preparation`, `brewing-preparation`, `farming-preparation`, `farm-under-siege-preparation`, `qi-parasite-preparation`, `forge-preparation`, `alchemy-apprenticeship`, `tournament-champion-preparation`, `drinking-challenge-preparation`, `manor-inheritance-preparation`, `rivers-warning-preparation`, `rune-carving-preparation`, `third-shadow-preparation`, `blood-gods-harvest-route`, `merchant-fieldwork`, `imperial-study`, and `demon-lord-boundary-preparation`. “Implicit” here means the preparation lead itself has no declared source crosswalk; it does not mean its source behavior should be inferred or that every title is wholly unsupported.
+- The bounded Spirit Brewing preparation screen follows below. The full `npm.cmd run verify` has passed and the accumulated explicit paths are committed locally. No untouched implicit preparation entry remains; push is pending GitHub authentication.
+
+## Latest candidate screen — 2026-12-19 — Spirit Brewing preparation lead (no additional mapping)
+
+- The source objectives require choosing grain and preparing Brew Sister Yoon's jar, then tending the ferment for three days, bottling it, and presenting it to Yoon. The separate `brewing-preparation` lead records only fresh contact, a public Brew House survey, and two generic Spirit Brewing practice receipts.
+- These preparation receipts prove neither source objective, so the lead remains without `sourceObjectiveIds`. The distinct `brewing-first-ferment` verified chapter remains the bounded crosswalk: its dedicated grain/jar preparation and completed bottling/presentation receipts map `prepare_the_jar` and `finish_the_ferment`; local timing/recipe policy and absent wine item/effects remain as previously documented.
+- Added JQ-41 to pin the distinction between the preparation lead and the receipt-backed chapter. After final test-file formatting, JQ-03/JQ-41/JQ-40/JQ-04 passed **4/4**:
+  ```text
+  node --test --test-reporter=tap --test-name-pattern="JQ-03 brewing requires ordered future evidence|JQ-41 Spirit Brewing preparation receipts|JQ-40 First Blade preparation receipts|JQ-04 farming and forge preparation" tests/journey-quests-v1.test.js
+  ```
+- Journey/first-ferment/world-exploration/kernel/repository integration completed without reported failures:
+  ```text
+  node --test --test-reporter=dot tests/journey-quests-v1.test.js tests/first-ferment.test.js tests/world-exploration-v2.test.js tests/kernel.test.js tests/repository.test.js
+  ```
+- `npm.cmd run typecheck:full`, changed-file syntax checks, audit regeneration, and `git diff --check` passed. The subsequent full `npm.cmd run verify` also completed successfully: `typecheck:boundaries` rejected all invalid fixtures, `npm test` reported **2,057 passed, 0 failed, 0 cancelled, 0 skipped** (533,830 ms), the world-expedition check reported **PASS** (346 public locations / 188 mapped entries / 632 links), the implementation audit reported `audited-partial-semantic-coverage` with all listed checks true, and the final browser-resolver suite reported **10/10 OK**. The stress and generated-index checks in the pipeline completed through to that final suite. One nonblocking Node `[DEP0190]` deprecation warning appeared. Audit remains 188 quests / 391 objectives; J=46 across 53 Journey chapters (29 preparation-scope, 24 bounded receipt-backed), 94 exact-title references, 94 titles without exact-title references.
+- The reviewed screens and audit updates are committed locally in the five-path batch; older crosswalk commits and this batch remain unpushed. GitHub authentication is still required for push. Gate 1 remains **NOT PASS**, Gate 2 remains held.
+- No untouched implicit preparation lead remains in the current inventory; do not repeat prior screens or duplicate source credit where a separate receipt-backed chapter already maps an objective. Continue only when new source-specific receipts or a new candidate appear.
+
+## Previous candidate screen — 2026-12-19 — Crafting - The First Blade (no mapping)
+
+- The source requires `gather_star_iron` (Star Iron Ore from the safe shaft) and `forge_your_blade` (learn the ore at Yun's anvil and forge a stable qi-marked weapon). The existing `forge-preparation` Journey receipts cover only Forge Master Yun contact, Main Forge survey, and generic Blacksmithing practice.
+- Those preparation receipts prove neither ore acquisition nor the specified forging action, so `sourceObjectiveIds` remains absent and both source objectives stay unmapped. No gameplay mechanics changed.
+- Added JQ-40 to lock this boundary; it checks the exact source objectives against the preparation receipt types. JQ-40 and the existing contact/survey/practice flow test passed **2/2**:
+  ```text
+  node --test --test-reporter=tap --test-name-pattern="JQ-40 First Blade preparation receipts|JQ-04 farming and forge preparation" tests/journey-quests-v1.test.js
+  ```
+- Journey/world-exploration/kernel/repository integration completed without reported failures:
+  ```text
+  node --test --test-reporter=dot tests/journey-quests-v1.test.js tests/world-exploration-v2.test.js tests/kernel.test.js tests/repository.test.js
+  ```
+- `npm.cmd run typecheck:full`, changed-file syntax checks, quest-audit regeneration, and `git diff --check` passed. Audit remains 188 quests / 391 objectives; J=46 across 53 Journey chapters (29 preparation-scope, 24 bounded receipt-backed), 94 exact-title references, 94 titles without exact-title references. Full Node suite passed 2,055/2,055 before JQ-40 and was not rerun afterward; boundary contracts passed before this test-only screen and were not rerun. The broader `npm run verify` pipeline remains unrun.
+- The screen changes are uncommitted; crosswalk commits are local/unpushed. Push still requires authenticated GitHub credentials. Gate 1 remains **NOT PASS**, Gate 2 remains held.
+- Next: continue screening other implicit preparation entries only where a committed receipt proves the source behavior; do not count generic skill practice as a specific crafting receipt.
+
+## Earlier candidate screen — 2026-12-19 — Demon Lord's Wrath: Reach the Boundary (no mapping)
 
 - The source objectives require reaching Boundary Waystation **before the Cult seals every exit** and crossing Ah-Ra's boundary **before it closes**. The preparation Journey receipt records only a post-acceptance public-map arrival; it has no deadline/exit-closure receipt, and no boundary-crossing receipt exists.
 - No source objective is mapped: arrival alone cannot establish the time-gated `run_for_the_waystation`, and it cannot establish `cross_the_boundary`. This does not change the existing preparation route or claim authored story completion.
@@ -43,7 +81,7 @@ Fresh-session navigation: start at the repository-root [`AGENTS.md`](../AGENTS.m
   ```
 - `npm.cmd run typecheck:full`, changed-file syntax checks, quest-audit regeneration, and `git diff --check` passed. After JQ-39, the full Node suite passed **2,055/2,055**, with 0 failures (`npm.cmd test`, 531,865 ms). Boundary contracts had passed all invalid fixtures; they were not rerun after this test-only screen. The broader `npm run verify` pipeline remains unrun. Audit remains 188 quests / 391 objectives; J=46 across 53 Journey chapters (29 preparation-scope, 24 bounded receipt-backed), 94 exact-title references, 94 titles without exact-title references.
 - The crosswalk batch and this screen are committed locally but remain unpushed. Push failed non-interactively because Git could not obtain a password; authenticated GitHub credentials are required. Gate 1 remains **NOT PASS**, Gate 2 remains held.
-- Next: continue the remaining implicit preparation screens only where a committed receipt can prove the source behavior; do not treat an ordinary arrival as proof of a timed escape.
+- The subsequent preparation candidate selected the First Blade screen, recorded above.
 
 ## Previous development slice — 2026-12-19 — First Sect ruins source crosswalk
 
