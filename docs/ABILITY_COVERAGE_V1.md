@@ -1,6 +1,6 @@
 # Ability catalog and executable components v1
 
-> **Historical coverage snapshot:** The 32 new + 17 legacy (49 total) counts below describe this document's original v1 release, not the current catalog. Current audit totals are 160 bounded + 17 legacy components and 455 unsupported effects out of 632 source abilities; see the [Gate 1 report](GATE1_VERIFIED_FOUNDATION_2026-12-08.md) for the older Gate 1 baseline. All adaptations remain bounded and partial.
+> **Historical coverage snapshot:** The 32 new + 17 legacy (49 total) counts below describe this document's original v1 release, not the current catalog. Current audit totals are 161 bounded + 17 legacy components and 454 unsupported effects out of 632 source abilities; see the [Gate 1 report](GATE1_VERIFIED_FOUNDATION_2026-12-08.md) for the older Gate 1 baseline. All adaptations remain bounded and partial.
 
 ## What changed
 
@@ -62,8 +62,8 @@ Historical `ABILITY_EFFECTS_ENABLE` events without a policy field resolve to
 `jianghu-ability-components-v1`. That policy retains prior HP-only behavior for
 Qi Pulse Heal and the local HP-only, any-living-target adaptation of Qi Transfer
 to Companion. New manual UI opt-ins explicitly select
-`jianghu-ability-components-v42`. An existing v1-v41 ledger can explicitly
-upgrade directly to any later supported policy through v42. The manual-only
+`jianghu-ability-components-v43`. An existing v1-v42 ledger can explicitly
+upgrade directly to any later supported policy through v43. The manual-only
 `ABILITY_EFFECTS_UPGRADE` command is journaled, advances revision but not
 gameplay time, and never rewrites earlier events or cast outcomes.
 Reviewed/model actions cannot enable or upgrade the policy.
@@ -157,7 +157,8 @@ Geyser, and v38 adding one local lightning-classified strike for Thunder Dash,
 and v39 adding a one-tick rooted stance for Thousand Pound Gravity Stance,
 v40 adding one local physical saber arc for Saber Art - Cleaving Horizon,
 v41 adding one bounded self Qi recovery for Qi Vein Tap, and v42 adding one
-bounded self HP and meridian recovery for Spring Recovery Soak.
+bounded self HP and meridian recovery for Spring Recovery Soak, and v43 adding
+one self ward that halves a single Qi-classified hit for Bell-Frame Resonance.
 
 Pressure Point Strike remains unsupported under v1 through v6. Under v7 through v33 it
 uses the existing local single-target Qi-technique seal: after a successful,
@@ -535,7 +536,17 @@ by the name/description is not enforced, and drawing environmental Qi does not
 refill the actor's Qi reserve. This is one bounded immediate self-restoration,
 not full source ability parity.
 
-Additional tests cover 160 current bounded reducer components, wrong targets,
+Bell-Frame Resonance remains unsupported under v1 through v42. Under v43 it
+installs a self ward that halves one incoming Qi-classified hit within two
+ticks; physical damage passes through without consuming the ward. The source's
+Body Tempering 64 and endurance 22 requirements, 55 Qi cost, bonus 20, and
+6-tick cooldown remain. Two ticks and one hit are local bounds because the
+source gives no duration or hit count. The runtime Qi-classified filter covers
+non-physical damage types and cannot identify an individual technique, so
+elemental or lightning damage may also consume the ward. This is bounded
+mitigation, not full source ability parity.
+
+Additional tests cover 161 current bounded reducer components, wrong targets,
 nonlocal targets, ownership,
 insufficient resources, altered gates, missing dice, miss costs, realm gaps,
 layer consumption, exact expiry, status duration, no-op recovery, death cleanup,

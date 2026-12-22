@@ -177,12 +177,16 @@ Planning research only. No source code copied, no repo history changed, no depen
 
 ## Current Status Addendum
 
-**Updated:** 2026-12-21
+**Updated:** 2026-12-22
 
 This addendum supersedes only the workspace and execution-state snapshot above. Preserve the original roadmap phases, assumptions, and release gates as historical planning context.
 
 ### Continued bounded development — 2026-12-22
 
+- Added policy `jianghu-ability-components-v43` for Bell-Frame Resonance. The existing typed ward runtime halves one Qi-classified hit within a local two-tick window; physical damage passes through. Source Body Tempering 64, endurance 22, 55 Qi cost, bonus 20, and cooldown 6 remain. Source duration and hit count are unspecified. The runtime filter also accepts non-physical elemental/lightning types and cannot distinguish individual techniques.
+- AC1-152 was RED while v43 was unknown, then passed **1/1**; ACINT-22 direct and cumulative upgrade/replay/save coverage passed **1/1**. Repository-wide tests passed **2,128/2,128**, including the complete ability and integration suites. Audit reports **161 bounded + 17 legacy + 454 unsupported** effects from 632 abilities. UI passed at 390px and 1280px with zero page errors/overflow. Full typecheck passed; boundary typecheck passed all contracts with only the nonblocking Node `[DEP0190]` warning. The first full test attempt hit the shell's 600-second timeout; the no-explicit-timeout rerun passed.
+- V43 preserves v1–v42 outcomes and adds one bounded typed ward. Journey mappings and worldpack data are unchanged; no full source parity is implied.
+- Next: screen another unsupported runtime-compatible ability.
 - Added policy `jianghu-ability-components-v42` for Spring Recovery Soak. The existing restore runtime applies one self-targeted recovery capped locally at 3 HP and 3 meridian from source bonus 3. Source Medical Art 2, no declared resource cost, and cooldown 8 remain; the source gives no recovery amounts. The hot-spring location gate and Qi reserve recovery are omitted.
 - AC1-151 was RED while v42 was unsupported, then passed **1/1**. Full ability suite passed **151/151**, integration/replay/save **21/21**, GM V3 **11/11**, and audit reports **160 bounded + 17 legacy + 455 unsupported** effects from 632 abilities. UI passed at 390px and 1280px, including the post-validator-change rerun, with zero page errors/overflow. Full and boundary typechecks and repository-wide tests passed (**2,126/2,126**); boundary checking emitted only the nonblocking Node `[DEP0190]` warning.
 - V42 preserves v1–v41 outcomes and adds one bounded self-restoration. Journey mappings and worldpack data are unchanged; no full source parity is implied.

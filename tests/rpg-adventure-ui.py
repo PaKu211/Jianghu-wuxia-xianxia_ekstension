@@ -112,7 +112,7 @@ with sync_playwright() as p:
             action(page, name)
         state = read(page)
         assert all(name in state for name in ['rpgProgression', 'skillCurriculum', 'abilityEffects', 'journeyQuests', 'exploration'])
-        assert state['abilityEffects']['policy'] == 'jianghu-ability-components-v42'
+        assert state['abilityEffects']['policy'] == 'jianghu-ability-components-v43'
         page.locator('[data-rpg-select=ability]').select_option('Qi Vein Tap')
         assert 'Self: restores up to 7 Qi once from ambient Qi' in page.locator('[data-rpg-part=ability-scope]').inner_text()
         page.locator('[data-rpg-select=ability]').select_option('Spring Recovery Soak')

@@ -13,11 +13,30 @@ The supplied archive catalog is byte-identical to the target `worldpack/New Worl
 
 Fresh-session navigation: start at the repository-root [`AGENTS.md`](../AGENTS.md). This handoff is the canonical live implementation, verification, blocker, and next-slice record. The broader [full-assimilation roadmap](jianghu-multihog-full-assimilation.md#current-status-addendum) retains its original phases; its dated addendum supersedes only the stale workspace/progress snapshot.
 
-## Latest development slice — 2026-12-22 — Spring Recovery Soak policy v42
+## Latest development slice — 2026-12-22 — Bell-Frame Resonance policy v43
 
-- Added `jianghu-ability-components-v42` for Spring Recovery Soak. Fresh manual opt-ins select v42; v1–v41 ledgers can explicitly upgrade through journaled, no-gameplay-time events. V42 retains all previous bounded components and restores up to 3 HP and 3 meridian to the caster once.
-- Source Medical Art 2 requirement, no declared resource cost, bonus 3, and 8-tick cooldown remain. HP and meridian caps are local values derived from bonus because the source specifies no recovery amounts. The hot-spring location condition is not enforced; environmental Qi does not refill the actor's Qi reserve.
-- AC1-151 was RED at `ABILITY_EFFECTS_POLICY_INVALID`, then passed **1/1**. Full ability suite passed **151/151**, integration/replay/save **21/21**, and GM V3 **11/11**. Audit reported **160 bounded + 17 legacy + 455 unsupported** effects from 632 abilities. UI passed at 390px and 1280px with zero page errors/overflow, including the post-validator-change rerun. Full and boundary typechecks passed; boundary checking emitted only the nonblocking Node `[DEP0190]` warning. Repository-wide tests passed (**2,126/2,126**).
+- Added `jianghu-ability-components-v43`. Fresh manual opt-ins select v43; v1–v42 ledgers can explicitly upgrade through journaled, no-gameplay-time events. Bell-Frame Resonance installs one self ward that halves one runtime Qi-classified hit within a local two-tick window. Physical damage passes through without consuming it.
+- Source Body Tempering 64 and endurance 22 requirements, 55 Qi cost, bonus 20, and cooldown 6 remain. Source duration and hit count are unspecified, so two ticks and one hit are local bounds. The runtime's Qi-classified filter covers non-physical damage types and cannot identify individual techniques; elemental or lightning damage may also consume the ward.
+- AC1-152 was RED at `ABILITY_EFFECTS_POLICY_INVALID`, then passed **1/1**. ACINT-22 direct and cumulative policy upgrades passed **1/1**, including replay and save checks. Repository-wide tests passed **2,128/2,128**, including the complete ability and integration suites. Audit reports **161 bounded + 17 legacy + 454 unsupported** effects from 632 abilities. UI passed at 390px and 1280px with zero page errors/overflow. Full typecheck passed; boundary typecheck passed all contracts with only the nonblocking Node `[DEP0190]` warning. The first `npm test` attempt hit the shell's 600-second timeout; the no-explicit-timeout rerun passed.
+- Verification commands:
+  ```text
+  node --test --test-reporter=spec --test-name-pattern="AC1-152 Bell-Frame Resonance v43" tests/ability-catalog-v1.test.js (passed 1/1 after expected RED)
+  node --test --test-reporter=spec --test-name-pattern="ACINT-22 direct v1 and v42-to-v43" tests/ability-catalog-integration.test.js (passed 1/1)
+  npm.cmd test (passed 2,128/2,128; includes full ability and integration suites)
+  npm.cmd run audit:implementation (161 bounded + 17 legacy + 454 unsupported)
+  python3 tests/rpg-adventure-ui.py (passed at 390px and 1280px; zero page errors/overflow)
+  npm.cmd run typecheck:full (passed)
+  npm.cmd run typecheck:boundaries (passed all boundary contracts; nonblocking Node [DEP0190] warning)
+  git diff --check
+  ```
+- `worldpack/New World.json`, Journey crosswalks, and quest-audit counts are unchanged. Live SillyTavern acceptance is **NOT RUN**.
+- V43 preserves v1–v42 replay behavior and adds one bounded typed ward; this is not full source parity.
+
+## Previous development slice — 2026-12-22 — Spring Recovery Soak policy v42
+
+- Added `jianghu-ability-components-v42` for Spring Recovery Soak. Fresh manual opt-ins selected v42; v1–v41 ledgers could explicitly upgrade through journaled, no-gameplay-time events. V42 retained all previous bounded components and restored up to 3 HP and 3 meridian to the caster once.
+- Source Medical Art 2 requirement, no declared resource cost, bonus 3, and 8-tick cooldown remained. HP and meridian caps were local values derived from bonus because the source specifies no recovery amounts. The hot-spring location condition was not enforced; environmental Qi did not refill the actor's Qi reserve.
+- AC1-151 was RED at `ABILITY_EFFECTS_POLICY_INVALID`, then passed **1/1**. Full ability suite passed **151/151**, integration/replay/save **21/21**, and GM V3 **11/11**. Audit reported **160 bounded + 17 legacy + 455 unsupported** effects from 632 abilities. UI passed at 390px and 1280px with zero page errors/overflow. Full and boundary typechecks passed; boundary checking emitted only the nonblocking Node `[DEP0190]` warning. Repository-wide tests passed (**2,126/2,126**).
 - Verification commands:
   ```text
   node --test --test-reporter=spec --test-name-pattern="AC1-151 Spring Recovery Soak v42" tests/ability-catalog-v1.test.js (passed 1/1 after expected RED)
@@ -32,8 +51,8 @@ Fresh-session navigation: start at the repository-root [`AGENTS.md`](../AGENTS.m
   npm.cmd test (passed 2,126/2,126)
   git diff --check
   ```
-- `worldpack/New World.json`, Journey crosswalks, and quest-audit counts are unchanged. Live SillyTavern acceptance is **NOT RUN**.
-- V42 preserves v1–v41 replay behavior and adds one bounded immediate self-restoration; this is not full source parity.
+- `worldpack/New World.json`, Journey crosswalks, and quest-audit counts were unchanged. Live SillyTavern acceptance was **NOT RUN**.
+- V42 preserved v1–v41 replay behavior and added one bounded immediate self-restoration; this was not full source parity.
 
 ## Previous development slice — 2026-12-22 — Qi Vein Tap policy v41
 
