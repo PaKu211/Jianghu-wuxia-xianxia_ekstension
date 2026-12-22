@@ -13,7 +13,26 @@ The supplied archive catalog is byte-identical to the target `worldpack/New Worl
 
 Fresh-session navigation: start at the repository-root [`AGENTS.md`](../AGENTS.md). This handoff is the canonical live implementation, verification, blocker, and next-slice record. The broader [full-assimilation roadmap](jianghu-multihog-full-assimilation.md#current-status-addendum) retains its original phases; its dated addendum supersedes only the stale workspace/progress snapshot.
 
-## Latest development slice — 2026-12-22 — Bell-Frame Resonance policy v43
+## Latest development slice — 2026-12-22 — Axe Art - Earthquake Cleave policy v44
+
+- Added `jianghu-ability-components-v44`. Fresh manual opt-ins select v44; v1–v43 ledgers can explicitly upgrade through journaled, no-gameplay-time events. Axe Art - Earthquake Cleave resolves one normally rolled ground-transmitted Qi axe strike against one already-local target and applies a one-tick -1 hit penalty after a damaging hit.
+- Source Axe Art 4 requirement, no declared resource cost, bonus 3, and cooldown 2 remain. Wide-area footing disruption, terrain damage, and broader Qi-rhythm effects are omitted; the one-tick stagger and -1 hit penalty are local bounds.
+- AC1-153 was RED at `ABILITY_EFFECTS_POLICY_INVALID`, then passed **1/1**. ACINT-23 direct and cumulative v44 upgrade/replay/save checks passed **1/1**. Audit reports **162 bounded + 17 legacy + 453 unsupported** effects from 632 abilities. UI passed at 390px and 1280px with zero page errors/overflow; full typecheck passed. Boundary typecheck passed all contracts with only the nonblocking Node `[DEP0190]` warning. The fresh repository-wide rerun passed **2,130/2,130** after correcting an initially stale 161-component assertion.
+- Verification commands:
+  ```text
+  node --test --test-reporter=spec --test-name-pattern="AC1-153 Axe Art - Earthquake Cleave v44" tests/ability-catalog-v1.test.js (passed 1/1 after expected RED)
+  node --test --test-reporter=spec --test-name-pattern="ACINT-23 direct v1 and v43-to-v44" tests/ability-catalog-integration.test.js (passed 1/1)
+  npm.cmd run audit:implementation (162 bounded + 17 legacy + 453 unsupported)
+  python3 tests/rpg-adventure-ui.py (passed at 390px and 1280px; zero page errors/overflow)
+  npm.cmd run typecheck:full (passed)
+  npm.cmd run typecheck:boundaries (passed all boundary contracts; nonblocking Node [DEP0190] warning)
+  npm.cmd test (fresh rerun passed 2,130/2,130; initial run used stale pre-correction assertion)
+  git diff --check
+  ```
+- `worldpack/New World.json`, Journey crosswalks, and quest-audit counts are unchanged. Live SillyTavern acceptance is **NOT RUN**.
+- V44 preserves v1–v43 replay behavior and adds one bounded local strike/stagger; this is not full source parity.
+
+## Previous development slice — 2026-12-22 — Bell-Frame Resonance policy v43
 
 - Added `jianghu-ability-components-v43`. Fresh manual opt-ins select v43; v1–v42 ledgers can explicitly upgrade through journaled, no-gameplay-time events. Bell-Frame Resonance installs one self ward that halves one runtime Qi-classified hit within a local two-tick window. Physical damage passes through without consuming it.
 - Source Body Tempering 64 and endurance 22 requirements, 55 Qi cost, bonus 20, and cooldown 6 remain. Source duration and hit count are unspecified, so two ticks and one hit are local bounds. The runtime's Qi-classified filter covers non-physical damage types and cannot identify individual techniques; elemental or lightning damage may also consume the ward.
