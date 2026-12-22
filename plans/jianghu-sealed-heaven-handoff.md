@@ -13,7 +13,27 @@ The supplied archive catalog is byte-identical to the target `worldpack/New Worl
 
 Fresh-session navigation: start at the repository-root [`AGENTS.md`](../AGENTS.md). This handoff is the canonical live implementation, verification, blocker, and next-slice record. The broader [full-assimilation roadmap](jianghu-multihog-full-assimilation.md#current-status-addendum) retains its original phases; its dated addendum supersedes only the stale workspace/progress snapshot.
 
-## Latest development slice — 2026-12-22 — Axe Art - Earthquake Cleave policy v44
+## Latest development slice — 2026-12-22 — Void Qi - Hungry Palm policy v45
+
+- Added `jianghu-ability-components-v45`. Fresh manual opt-ins select v45; v1–v44 ledgers can explicitly upgrade through journaled, no-gameplay-time events. Void Qi - Hungry Palm resolves one normally rolled local Qi palm strike with up to 4 armor pierce.
+- Source Void Qi Cultivation 18 requirement, 50 Qi cost, bonus 18, and cooldown 5 remain. Armor pierce 4 is a local bound; void phasing, spatial subtraction, technique suppression, and Qi-barrier bypass are omitted. Normal hit, realm, and remaining defense rules apply; misses still pay source cost and cooldown.
+- AC1-154 was RED at `ABILITY_EFFECTS_POLICY_INVALID`, then passed **1/1**. ACINT-24 direct and cumulative v45 upgrade/replay/save checks passed **1/1**. AC1-01, AC1-06 and AC1-154 passed **3/3**. Audit reports **163 bounded + 17 legacy + 452 unsupported** effects from 632 abilities. Full typecheck passed. UI passed at 390px and 1280px with zero page errors/overflow. The full repository suite passed **2,132/2,132**. Boundary typecheck passed all contracts; only the nonblocking Node `[DEP0190]` warning was emitted.
+- Verification commands:
+  ```text
+  node --test --test-reporter=spec --test-name-pattern="AC1-154 Void Qi - Hungry Palm v45" tests/ability-catalog-v1.test.js (passed 1/1 after expected RED)
+  node --test --test-reporter=spec --test-name-pattern="ACINT-24 direct v1 and v44-to-v45" tests/ability-catalog-integration.test.js (passed 1/1)
+  node --test --test-reporter=spec --test-name-pattern="AC1-01|AC1-06|AC1-154" tests/ability-catalog-v1.test.js (passed 3/3)
+  npm.cmd run audit:implementation (163 bounded + 17 legacy + 452 unsupported)
+  python3 tests/rpg-adventure-ui.py (passed at 390px and 1280px; zero page errors/overflow)
+  npm.cmd run typecheck:full (passed)
+  npm.cmd run typecheck:boundaries (passed all contracts; nonblocking Node [DEP0190] warning)
+  npm.cmd test (passed 2,132/2,132)
+  git diff --check
+  ```
+- `worldpack/New World.json`, Journey crosswalks, and quest-audit counts are unchanged. Live SillyTavern acceptance is **NOT RUN**.
+- V45 preserves v1–v44 replay behavior and adds one bounded local strike; this is not full source parity.
+
+## Previous development slice — 2026-12-22 — Axe Art - Earthquake Cleave policy v44
 
 - Added `jianghu-ability-components-v44`. Fresh manual opt-ins select v44; v1–v43 ledgers can explicitly upgrade through journaled, no-gameplay-time events. Axe Art - Earthquake Cleave resolves one normally rolled ground-transmitted Qi axe strike against one already-local target and applies a one-tick -1 hit penalty after a damaging hit.
 - Source Axe Art 4 requirement, no declared resource cost, bonus 3, and cooldown 2 remain. Wide-area footing disruption, terrain damage, and broader Qi-rhythm effects are omitted; the one-tick stagger and -1 hit penalty are local bounds.

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {CampaignRepository,MemoryStorage} from '../src/core/repository.js';
 import {apply,replay} from '../src/core/kernel.js';
 import {clone,hashObject} from '../src/core/crypto.js';
-import {ABILITY_EFFECTS_POLICY,ABILITY_EFFECTS_POLICY_V2,ABILITY_EFFECTS_POLICY_V3,ABILITY_EFFECTS_POLICY_V4,ABILITY_EFFECTS_POLICY_V5,ABILITY_EFFECTS_POLICY_V6,ABILITY_EFFECTS_POLICY_V7,ABILITY_EFFECTS_POLICY_V8,ABILITY_EFFECTS_POLICY_V9,ABILITY_EFFECTS_POLICY_V10,ABILITY_EFFECTS_POLICY_V11,ABILITY_EFFECTS_POLICY_V12,ABILITY_EFFECTS_POLICY_V13,ABILITY_EFFECTS_POLICY_V14,ABILITY_EFFECTS_POLICY_V15,ABILITY_EFFECTS_POLICY_V16,ABILITY_EFFECTS_POLICY_V17,ABILITY_EFFECTS_POLICY_V18,ABILITY_EFFECTS_POLICY_V19,ABILITY_EFFECTS_POLICY_V20,ABILITY_EFFECTS_POLICY_V21,ABILITY_EFFECTS_POLICY_V22,ABILITY_EFFECTS_POLICY_V23,ABILITY_EFFECTS_POLICY_V24,ABILITY_EFFECTS_POLICY_V25,ABILITY_EFFECTS_POLICY_V26,ABILITY_EFFECTS_POLICY_V27,ABILITY_EFFECTS_POLICY_V28,ABILITY_EFFECTS_POLICY_V29,ABILITY_EFFECTS_POLICY_V30,ABILITY_EFFECTS_POLICY_V31,ABILITY_EFFECTS_POLICY_V32,ABILITY_EFFECTS_POLICY_V33,ABILITY_EFFECTS_POLICY_V34,ABILITY_EFFECTS_POLICY_V35,ABILITY_EFFECTS_POLICY_V36,ABILITY_EFFECTS_POLICY_V37,ABILITY_EFFECTS_POLICY_V38,ABILITY_EFFECTS_POLICY_V39,ABILITY_EFFECTS_POLICY_V40,ABILITY_EFFECTS_POLICY_V41,ABILITY_EFFECTS_POLICY_V42,ABILITY_EFFECTS_POLICY_V43,ABILITY_EFFECTS_POLICY_V44} from '../src/source-systems/ability-catalog.js';
+import {ABILITY_EFFECTS_POLICY,ABILITY_EFFECTS_POLICY_V2,ABILITY_EFFECTS_POLICY_V3,ABILITY_EFFECTS_POLICY_V4,ABILITY_EFFECTS_POLICY_V5,ABILITY_EFFECTS_POLICY_V6,ABILITY_EFFECTS_POLICY_V7,ABILITY_EFFECTS_POLICY_V8,ABILITY_EFFECTS_POLICY_V9,ABILITY_EFFECTS_POLICY_V10,ABILITY_EFFECTS_POLICY_V11,ABILITY_EFFECTS_POLICY_V12,ABILITY_EFFECTS_POLICY_V13,ABILITY_EFFECTS_POLICY_V14,ABILITY_EFFECTS_POLICY_V15,ABILITY_EFFECTS_POLICY_V16,ABILITY_EFFECTS_POLICY_V17,ABILITY_EFFECTS_POLICY_V18,ABILITY_EFFECTS_POLICY_V19,ABILITY_EFFECTS_POLICY_V20,ABILITY_EFFECTS_POLICY_V21,ABILITY_EFFECTS_POLICY_V22,ABILITY_EFFECTS_POLICY_V23,ABILITY_EFFECTS_POLICY_V24,ABILITY_EFFECTS_POLICY_V25,ABILITY_EFFECTS_POLICY_V26,ABILITY_EFFECTS_POLICY_V27,ABILITY_EFFECTS_POLICY_V28,ABILITY_EFFECTS_POLICY_V29,ABILITY_EFFECTS_POLICY_V30,ABILITY_EFFECTS_POLICY_V31,ABILITY_EFFECTS_POLICY_V32,ABILITY_EFFECTS_POLICY_V33,ABILITY_EFFECTS_POLICY_V34,ABILITY_EFFECTS_POLICY_V35,ABILITY_EFFECTS_POLICY_V36,ABILITY_EFFECTS_POLICY_V37,ABILITY_EFFECTS_POLICY_V38,ABILITY_EFFECTS_POLICY_V39,ABILITY_EFFECTS_POLICY_V40,ABILITY_EFFECTS_POLICY_V41,ABILITY_EFFECTS_POLICY_V42,ABILITY_EFFECTS_POLICY_V43,ABILITY_EFFECTS_POLICY_V44,ABILITY_EFFECTS_POLICY_V45} from '../src/source-systems/ability-catalog.js';
 import {readyRepository,dispatch,command,hitId} from './fixtures/ability-v1.mjs';
 
 test('ACINT-01 real learned cast, deterministic replay, save V1/V2 and pre-enable fork',async()=>{
@@ -560,4 +560,29 @@ test('ACINT-23 direct v1 and v43-to-v44 upgrades are journaled, replayable and s
  assert.equal(v44.nextState.logicalTick,v43.nextState.logicalTick);
  assert.deepEqual(await replay(cumulative.state,[...v43.events,...v44.events]),v44.nextState);
  assert.equal((await cumulative.repo.verifyReplay()).stateHash,v44.stateHash);
+ });
+
+test('ACINT-24 direct v1 and v44-to-v45 upgrades are journaled, replayable and save-stable',async()=>{
+ const policy=ABILITY_EFFECTS_POLICY_V45;
+ const direct=await readyRepository();
+ const directUpgrade=await dispatch(direct.repo,'ABILITY_EFFECTS_UPGRADE',{policy});
+ assert.equal(directUpgrade.nextState.abilityEffects.policy,policy);
+ assert.equal(directUpgrade.nextState.logicalTick,direct.state.logicalTick);
+ assert.deepEqual(await replay(direct.state,directUpgrade.events),directUpgrade.nextState);
+ assert.equal((await direct.repo.verifyReplay()).stateHash,directUpgrade.stateHash);
+ for(const format of ['v1','v2']){
+  const restored=new CampaignRepository(new MemoryStorage());
+  await restored.importBundle(await direct.repo.exportBundle('branch-main',{format}));
+  assert.equal((await restored.read()).stateHash,directUpgrade.stateHash);
+  assert.equal((await restored.verifyReplay()).stateHash,directUpgrade.stateHash);
+ }
+
+ const cumulative=await readyRepository();
+ const v44=await dispatch(cumulative.repo,'ABILITY_EFFECTS_UPGRADE',{policy:ABILITY_EFFECTS_POLICY_V44});
+ const v45=await dispatch(cumulative.repo,'ABILITY_EFFECTS_UPGRADE',{policy});
+ assert.equal(v44.nextState.logicalTick,cumulative.state.logicalTick);
+ assert.equal(v45.nextState.abilityEffects.policy,policy);
+ assert.equal(v45.nextState.logicalTick,v44.nextState.logicalTick);
+ assert.deepEqual(await replay(cumulative.state,[...v44.events,...v45.events]),v45.nextState);
+ assert.equal((await cumulative.repo.verifyReplay()).stateHash,v45.stateHash);
 });

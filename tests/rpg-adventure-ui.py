@@ -112,13 +112,15 @@ with sync_playwright() as p:
             action(page, name)
         state = read(page)
         assert all(name in state for name in ['rpgProgression', 'skillCurriculum', 'abilityEffects', 'journeyQuests', 'exploration'])
-        assert state['abilityEffects']['policy'] == 'jianghu-ability-components-v44'
+        assert state['abilityEffects']['policy'] == 'jianghu-ability-components-v45'
         page.locator('[data-rpg-select=ability]').select_option('Qi Vein Tap')
         assert 'Self: restores up to 7 Qi once from ambient Qi' in page.locator('[data-rpg-part=ability-scope]').inner_text()
         page.locator('[data-rpg-select=ability]').select_option('Spring Recovery Soak')
         assert 'Self: restores up to 3 HP and 3 meridian once' in page.locator('[data-rpg-part=ability-scope]').inner_text()
         page.locator('[data-rpg-select=ability]').select_option('Axe Art - Earthquake Cleave')
         assert 'One local target: one normally rolled ground-transmitted Qi axe strike and brief stagger' in page.locator('[data-rpg-part=ability-scope]').inner_text()
+        page.locator('[data-rpg-select=ability]').select_option('Void Qi - Hungry Palm')
+        assert 'One local target: one normally rolled Void Qi palm strike that ignores up to 4 armor' in page.locator('[data-rpg-part=ability-scope]').inner_text()
         assert page.locator('[data-rpg-action=upgrade-abilities]').count() == 1
         assert not page.locator('[data-rpg-action=upgrade-abilities]').is_enabled()
         assert page.locator('[data-journey-chapter]').count() == page.evaluate('Object.keys(window.__RPG_TEST.journey.JOURNEY_QUESTS).length')
