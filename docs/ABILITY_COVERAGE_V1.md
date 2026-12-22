@@ -1,6 +1,6 @@
 # Ability catalog and executable components v1
 
-> **Historical coverage snapshot:** The 32 new + 17 legacy (49 total) counts below describe this document's original v1 release, not the current catalog. Current audit totals are 159 bounded + 17 legacy components and 456 unsupported effects out of 632 source abilities; see the [Gate 1 report](GATE1_VERIFIED_FOUNDATION_2026-12-08.md) for the older Gate 1 baseline. All adaptations remain bounded and partial.
+> **Historical coverage snapshot:** The 32 new + 17 legacy (49 total) counts below describe this document's original v1 release, not the current catalog. Current audit totals are 160 bounded + 17 legacy components and 455 unsupported effects out of 632 source abilities; see the [Gate 1 report](GATE1_VERIFIED_FOUNDATION_2026-12-08.md) for the older Gate 1 baseline. All adaptations remain bounded and partial.
 
 ## What changed
 
@@ -62,8 +62,8 @@ Historical `ABILITY_EFFECTS_ENABLE` events without a policy field resolve to
 `jianghu-ability-components-v1`. That policy retains prior HP-only behavior for
 Qi Pulse Heal and the local HP-only, any-living-target adaptation of Qi Transfer
 to Companion. New manual UI opt-ins explicitly select
-`jianghu-ability-components-v41`. An existing v1-v40 ledger can explicitly
-upgrade directly to any later supported policy through v41. The manual-only
+`jianghu-ability-components-v42`. An existing v1-v41 ledger can explicitly
+upgrade directly to any later supported policy through v42. The manual-only
 `ABILITY_EFFECTS_UPGRADE` command is journaled, advances revision but not
 gameplay time, and never rewrites earlier events or cast outcomes.
 Reviewed/model actions cannot enable or upgrade the policy.
@@ -155,8 +155,9 @@ local physical spear thrust for Whirlpool Spear - Vortex Pull Thrust, and v37
 adding one local Qi-classified hammer impact for Hammer Art - Earthsplitter
 Geyser, and v38 adding one local lightning-classified strike for Thunder Dash,
 and v39 adding a one-tick rooted stance for Thousand Pound Gravity Stance,
-v40 adding one local physical saber arc for Saber Art - Cleaving Horizon, and
-v41 adding one bounded self Qi recovery for Qi Vein Tap.
+v40 adding one local physical saber arc for Saber Art - Cleaving Horizon,
+v41 adding one bounded self Qi recovery for Qi Vein Tap, and v42 adding one
+bounded self HP and meridian recovery for Spring Recovery Soak.
 
 Pressure Point Strike remains unsupported under v1 through v6. Under v7 through v33 it
 uses the existing local single-target Qi-technique seal: after a successful,
@@ -525,7 +526,16 @@ modeled. A blocked or capped no-op restoration is rejected by the normal
 restore gate before the 10 Qi cost is paid. This is one bounded restoration,
 not full source ability parity.
 
-Additional tests cover 159 current bounded reducer components, wrong targets,
+Spring Recovery Soak remains unsupported under v1 through v41. Under v42 it
+restores up to 3 HP and 3 meridian to the caster once. The source's Medical Art
+2 requirement, no declared resource cost, bonus 3, and 8-tick cooldown remain.
+The two recovery caps are local values derived from the source bonus because
+the source gives no recovery amounts. The hot-spring location condition implied
+by the name/description is not enforced, and drawing environmental Qi does not
+refill the actor's Qi reserve. This is one bounded immediate self-restoration,
+not full source ability parity.
+
+Additional tests cover 160 current bounded reducer components, wrong targets,
 nonlocal targets, ownership,
 insufficient resources, altered gates, missing dice, miss costs, realm gaps,
 layer consumption, exact expiry, status duration, no-op recovery, death cleanup,

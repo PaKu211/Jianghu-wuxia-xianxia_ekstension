@@ -8,7 +8,7 @@ import {REGISTRY,SOURCE_SHA256} from '../src/source-systems/data/public-registry
 import {MAX_TRAINING_SESSIONS} from '../src/source-systems/training.js';
 import {CURRENT_COMBAT_ABILITIES} from '../src/source-systems/combat-effects.js';
 import {POWER_FORMAT} from '../src/source-systems/combat-power.js';
-import {ABILITY_CATALOG,ITEM_CATALOG,ABILITY_EFFECTS,ABILITY_EFFECTS_POLICY,ABILITY_EFFECTS_POLICY_V2,ABILITY_EFFECTS_POLICY_V3,ABILITY_EFFECTS_POLICY_V4,ABILITY_EFFECTS_POLICY_V5,ABILITY_EFFECTS_POLICY_V6,ABILITY_EFFECTS_POLICY_V7,ABILITY_EFFECTS_POLICY_V8,ABILITY_EFFECTS_POLICY_V9,ABILITY_EFFECTS_POLICY_V10,ABILITY_EFFECTS_POLICY_V11,ABILITY_EFFECTS_POLICY_V12,ABILITY_EFFECTS_POLICY_V13,ABILITY_EFFECTS_POLICY_V14,ABILITY_EFFECTS_POLICY_V15,ABILITY_EFFECTS_POLICY_V16,ABILITY_EFFECTS_POLICY_V17,ABILITY_EFFECTS_POLICY_V18,ABILITY_EFFECTS_POLICY_V19,ABILITY_EFFECTS_POLICY_V20,ABILITY_EFFECTS_POLICY_V21,ABILITY_EFFECTS_POLICY_V22,ABILITY_EFFECTS_POLICY_V23,ABILITY_EFFECTS_POLICY_V24,ABILITY_EFFECTS_POLICY_V25,ABILITY_EFFECTS_POLICY_V26,ABILITY_EFFECTS_POLICY_V27,ABILITY_EFFECTS_POLICY_V28,ABILITY_EFFECTS_POLICY_V29,ABILITY_EFFECTS_POLICY_V30,ABILITY_EFFECTS_POLICY_V31,ABILITY_EFFECTS_POLICY_V32,ABILITY_EFFECTS_POLICY_V33,ABILITY_EFFECTS_POLICY_V34,ABILITY_EFFECTS_POLICY_V35,ABILITY_EFFECTS_POLICY_V36,ABILITY_EFFECTS_POLICY_V37,ABILITY_EFFECTS_POLICY_V38,ABILITY_EFFECTS_POLICY_V39,ABILITY_EFFECTS_POLICY_V40,ABILITY_EFFECTS_POLICY_V41,NEW_ABILITY_NAMES,LEGACY_ABILITY_NAMES,dryRunCatalogAbility,implementationCoverage,previewAbilityEffect,applyAbilityEffect,assertAbilityEffects,advanceAbilityEffects,absorbAbilityDefense,abilityMovementBlocked,abilityQiBlocked,abilityCombatModifiers,abilityEffectOptions,abilityEffectsView} from '../src/source-systems/ability-catalog.js';
+import {ABILITY_CATALOG,ITEM_CATALOG,ABILITY_EFFECTS,ABILITY_EFFECTS_POLICY,ABILITY_EFFECTS_POLICY_V2,ABILITY_EFFECTS_POLICY_V3,ABILITY_EFFECTS_POLICY_V4,ABILITY_EFFECTS_POLICY_V5,ABILITY_EFFECTS_POLICY_V6,ABILITY_EFFECTS_POLICY_V7,ABILITY_EFFECTS_POLICY_V8,ABILITY_EFFECTS_POLICY_V9,ABILITY_EFFECTS_POLICY_V10,ABILITY_EFFECTS_POLICY_V11,ABILITY_EFFECTS_POLICY_V12,ABILITY_EFFECTS_POLICY_V13,ABILITY_EFFECTS_POLICY_V14,ABILITY_EFFECTS_POLICY_V15,ABILITY_EFFECTS_POLICY_V16,ABILITY_EFFECTS_POLICY_V17,ABILITY_EFFECTS_POLICY_V18,ABILITY_EFFECTS_POLICY_V19,ABILITY_EFFECTS_POLICY_V20,ABILITY_EFFECTS_POLICY_V21,ABILITY_EFFECTS_POLICY_V22,ABILITY_EFFECTS_POLICY_V23,ABILITY_EFFECTS_POLICY_V24,ABILITY_EFFECTS_POLICY_V25,ABILITY_EFFECTS_POLICY_V26,ABILITY_EFFECTS_POLICY_V27,ABILITY_EFFECTS_POLICY_V28,ABILITY_EFFECTS_POLICY_V29,ABILITY_EFFECTS_POLICY_V30,ABILITY_EFFECTS_POLICY_V31,ABILITY_EFFECTS_POLICY_V32,ABILITY_EFFECTS_POLICY_V33,ABILITY_EFFECTS_POLICY_V34,ABILITY_EFFECTS_POLICY_V35,ABILITY_EFFECTS_POLICY_V36,ABILITY_EFFECTS_POLICY_V37,ABILITY_EFFECTS_POLICY_V38,ABILITY_EFFECTS_POLICY_V39,ABILITY_EFFECTS_POLICY_V40,ABILITY_EFFECTS_POLICY_V41,ABILITY_EFFECTS_POLICY_V42,NEW_ABILITY_NAMES,LEGACY_ABILITY_NAMES,dryRunCatalogAbility,implementationCoverage,previewAbilityEffect,applyAbilityEffect,assertAbilityEffects,advanceAbilityEffects,absorbAbilityDefense,abilityMovementBlocked,abilityQiBlocked,abilityCombatModifiers,abilityEffectOptions,abilityEffectsView} from '../src/source-systems/ability-catalog.js';
 
 const source=JSON.parse(readFileSync(new URL('../worldpack/New World.json',import.meta.url),'utf8'));
 const command=(kind,payload={})=>({kind,payload,actorId:'pc_001',origin:'manual-ui'});
@@ -40,7 +40,7 @@ test('AC1-01 all 632 requirements and 311 item bonus records match independent r
   const compiled=ABILITY_CATALOG[name];assert.equal(compiled.bonus,a.bonus,name);assert.equal(compiled.cooldown,a.cooldown,name);assert.deepEqual(compiled.requirements,a.requirements,name);assert.ok(Object.isFrozen(compiled));assert.ok(Object.isFrozen(compiled.requirements));
  }
  let bonuses=0;for(const [name,x] of Object.entries(source.itemTypes)){assert.deepEqual(ITEM_CATALOG[name].bonuses,x.bonuses,name);bonuses+=x.bonuses.length;assert.ok(Object.isFrozen(ITEM_CATALOG[name].bonuses));}
-         assert.equal(bonuses,307);assert.deepEqual(LEGACY_ABILITY_NAMES,CURRENT_COMBAT_ABILITIES);assert.equal(LEGACY_ABILITY_NAMES.length,17);assert.equal(NEW_ABILITY_NAMES.length,159);
+          assert.equal(bonuses,307);assert.deepEqual(LEGACY_ABILITY_NAMES,CURRENT_COMBAT_ABILITIES);assert.equal(LEGACY_ABILITY_NAMES.length,17);assert.equal(NEW_ABILITY_NAMES.length,160);
 });
 
 test('AC1-02 catalog compilation stays lazy on kernel import and never interprets arbitrary names',()=>{
@@ -65,7 +65,7 @@ test('AC1-03 every catalog ability has independent resource totals and exact coo
 });
 
 test('AC1-04 coverage separates catalog, prerequisite, concrete component, and full narrative semantics',()=>{
-    const c=implementationCoverage();assert.deepEqual(c.counts,{abilities:632,items:311,legacyAbilityComponents:17,newAbilityComponents:159,unsupportedAbilityEffects:456,itemBonusEntries:307,legacyConsumables:3});
+    const c=implementationCoverage();assert.deepEqual(c.counts,{abilities:632,items:311,legacyAbilityComponents:17,newAbilityComponents:160,unsupportedAbilityEffects:455,itemBonusEntries:307,legacyConsumables:3});
  assert.equal(c.abilities.filter(a=>a.fullSourceEffect).length,0);assert.equal(c.items.filter(a=>a.fullSourceEffect).length,0);
  assert.equal(c.abilities.find(a=>a.name==='Architecture - Fortress Doctrine').effectRoute,'unsupported');
  assert.equal(ITEM_CATALOG['Beast Healing Pill'].legacyConsumable,false);assert.equal(ITEM_CATALOG['Meditation Cushion'].legacyConsumable,false);
@@ -82,9 +82,9 @@ test('AC1-05 explicit opt-in is one-time and grants no resources, skills, or inv
  deny(s,command('ABILITY_EXECUTE',{name:'Bruise-Fading Breath'}),'ABILITY_EFFECTS_NOT_ENABLED');
 });
 
-test('AC1-06 each of 159 curated names has an executable state component and pays source costs',async()=>{
+test('AC1-06 each of 160 curated names has an executable state component and pays source costs',async()=>{
   for(const name of NEW_ABILITY_NAMES){
-    const s=await enabled(ABILITY_EFFECTS_POLICY_V41),p=payload(name),a=source.abilities[name],e=ABILITY_EFFECTS[name];
+    const s=await enabled(ABILITY_EFFECTS_POLICY_V42),p=payload(name),a=source.abilities[name],e=ABILITY_EFFECTS[name];
    const policyEffect=abilityEffectOptions(s).find(row=>row.name===name)?.effect;
    if(e.target==='bonded-companion'||policyEffect?.requiresBond){
     const companionId='encnpc_c_ability-suite';
@@ -3177,6 +3177,37 @@ test('AC1-150 Qi Vein Tap v41 grants one bounded self Qi recovery',async()=>{
  assert.equal(cast.state.sourceSystems.lastUsed[name],cast.state.logicalTick);
  assert.equal(cast.state.abilityEffects.active.restore,undefined);
  assertAbilityEffects(cast.state);
+});
+
+test('AC1-151 Spring Recovery Soak v42 restores bounded self HP and meridian',async()=>{
+ const name='Spring Recovery Soak',policy=ABILITY_EFFECTS_POLICY_V42;
+ for(let version=1;version<=41;version++){
+  const historical=await enabled(`jianghu-ability-components-v${version}`);
+  assert.equal(abilityEffectOptions(historical).some(row=>row.name===name),false,`v${version} remains unchanged`);
+  deny(historical,command('ABILITY_EXECUTE',{name}),'ABILITY_EFFECT_UNSUPPORTED');
+ }
+ const s=await enabled(policy),sourceAbility=source.abilities[name];
+ s.actors.pc_001.hp=50;s.actors.pc_001.meridianIntegrity=80;
+ const effect=abilityEffectOptions(s).find(row=>row.name===name)?.effect;
+ assert.equal(sourceAbility.bonus,3);assert.equal(sourceAbility.cooldown,8);
+ assert.deepEqual(sourceAbility.requirements,[{type:'skill',amount:2,variable:'Medical Art'}]);
+ assert.ok(effect);assert.equal(effect.kind,'restore');assert.equal(effect.target,'self');
+ assert.equal(effect.amount,3);assert.equal(effect.meridian,3);assert.equal(effect.qi,undefined);
+ assert.equal(effect.scope,'Self: restores up to 3 HP and 3 meridian once');
+ assert.ok(effect.limits.includes('3 HP and 3 meridian are local recovery caps derived from source bonus; source gives no recovery amounts'));
+ assert.ok(effect.limits.includes('No hot-spring location requirement is modeled'));
+ assert.ok(effect.limits.includes('Environmental Qi does not refill the actor’s Qi reserve'));
+ const cast=act(s,'ABILITY_EXECUTE',{name});
+ assert.deepEqual(cast.gate.costs,{});
+ assert.equal(cast.state.actors.pc_001.hp,53);
+ assert.equal(cast.state.actors.pc_001.meridianIntegrity,83);
+ assert.equal(cast.state.actors.pc_001.qi,s.actors.pc_001.qi);
+ assert.equal(cast.state.logicalTick,s.logicalTick+1);
+ assert.equal(cast.state.sourceSystems.lastUsed[name],cast.state.logicalTick);
+ const capped=await enabled(policy);
+ capped.actors.pc_001.hp=capped.actors.pc_001.maxHp;
+ capped.actors.pc_001.meridianIntegrity=100;
+ deny(capped,command('ABILITY_EXECUTE',{name}),'ABILITY_RESTORE_AT_CAP');
 });
 
 test('AC1-76 Beast Bond Shared Vitality transfers bounded HP to one living target at a higher Vitality cost',async()=>{
