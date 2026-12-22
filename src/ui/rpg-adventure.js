@@ -5,12 +5,17 @@ import {rpgProgressionView,RPG_POLICY,RPG_SECLUSION_AREAS} from '../source-syste
 import {RESOURCE_RECOVERY_SHELTERS,RESOURCE_RECOVERY_TERMS,resourceRecoveryView} from '../source-systems/resource-recovery.js';
 import {HIGHER_CULTIVATION_POLICY,higherCultivationView} from '../source-systems/higher-cultivation.js';
 import {skillCurriculumOptions} from '../source-systems/skill-curriculum.js';
-import {NEW_ABILITY_NAMES,ABILITY_EFFECTS,abilityEffectOptions,abilityEffectsView} from '../source-systems/ability-catalog.js';
+import {NEW_ABILITY_NAMES,ABILITY_EFFECTS,ABILITY_EFFECTS_POLICY,ABILITY_EFFECTS_POLICY_V2,ABILITY_EFFECTS_POLICY_V3,ABILITY_EFFECTS_POLICY_V4,ABILITY_EFFECTS_POLICY_V5,ABILITY_EFFECTS_POLICY_V6,ABILITY_EFFECTS_POLICY_V7,ABILITY_EFFECTS_POLICY_V8,ABILITY_EFFECTS_POLICY_V9,ABILITY_EFFECTS_POLICY_V10,ABILITY_EFFECTS_POLICY_V11,ABILITY_EFFECTS_POLICY_V12,ABILITY_EFFECTS_POLICY_V13,ABILITY_EFFECTS_POLICY_V14,ABILITY_EFFECTS_POLICY_V15,ABILITY_EFFECTS_POLICY_V16,ABILITY_EFFECTS_POLICY_V17,ABILITY_EFFECTS_POLICY_V18,ABILITY_EFFECTS_POLICY_V19,ABILITY_EFFECTS_POLICY_V20,ABILITY_EFFECTS_POLICY_V21,ABILITY_EFFECTS_POLICY_V22,ABILITY_EFFECTS_POLICY_V23,ABILITY_EFFECTS_POLICY_V24,ABILITY_EFFECTS_POLICY_V25,ABILITY_EFFECTS_POLICY_V26,ABILITY_EFFECTS_POLICY_V27,ABILITY_EFFECTS_POLICY_V28,ABILITY_EFFECTS_POLICY_V29,ABILITY_EFFECTS_POLICY_V30,ABILITY_EFFECTS_POLICY_V31,ABILITY_EFFECTS_POLICY_V32,ABILITY_EFFECTS_POLICY_V33,ABILITY_EFFECTS_POLICY_V34,ABILITY_EFFECTS_POLICY_V35,ABILITY_EFFECTS_POLICY_V36,ABILITY_EFFECTS_POLICY_V37,ABILITY_EFFECTS_POLICY_V38,ABILITY_EFFECTS_POLICY_V39,ABILITY_EFFECTS_POLICY_V40,ABILITY_EFFECTS_POLICY_V41,abilityEffectOptions,abilityEffectsView} from '../source-systems/ability-catalog.js';
 import {sourceCharacterProgress} from '../source-systems/canonical-source.js';
 import {effectiveSkillNames} from '../source-systems/skill-access.js';
 import {TRAINABLE_SKILLS,EXTENDED_SKILLS} from '../source-systems/training.js';
 import {REGISTRY} from '../source-systems/data/public-registry.js';
 import {JOURNEY_QUESTS,journeyQuestView} from '../world/journey-quests.js';
+import {BEAST_BOND_QI_QUEST_ID,BEAST_BOND_QI_LOCATION,BEAST_BOND_QI_MENTOR,BEAST_BOND_QI_SESSIONS} from '../world/beast-bond-qi.js';
+import {BEAST_FIRST_HUNT_LOCATION,BEAST_FIRST_HUNT_AREA,BEAST_FIRST_HUNT_TRACK_TICKS,BEAST_FIRST_HUNT_TARGET_ID} from '../world/beast-bond-first-hunt.js';
+import {VOID_WALKER_BRIEFING_ID,VOID_WALKER_BRIEFING_NPC,VOID_WALKER_BRIEFING_LOCATION,VOID_WALKER_BRIEFING_TICKS} from '../world/void-walker-briefing.js';
+import {FORTUNE_TELLER_READING_ID,FORTUNE_TELLER_READING_NPC,FORTUNE_TELLER_READING_LOCATION,FORTUNE_TELLER_READING_AREA,FORTUNE_TELLER_READING_FEE} from '../world/fortune-teller-reading.js';
+import {FORTUNE_TELLER_PROPHECY_CHOICES} from '../world/fortune-teller-prophecy-choice.js';
 import {firstDeploymentView,FIRST_DEPLOYMENT_SERGEANT,FIRST_DEPLOYMENT_SITE} from '../world/first-deployment.js';
 import {fadingSoilView,FADING_SOIL_GRAIN_MASTER,FADING_SOIL_SITE} from '../world/fading-soil.js';
 import {mineralQuestView,MINERAL_AREA,MINERAL_LOCATION,MINERAL_MINER,MINERAL_ROUTES,antidoteQuestView,ANTIDOTE_HQ,ANTIDOTE_CHAMBER,ANTIDOTE_SAGE,ANTIDOTE_LOTS,frontierDefenseView,frontierSealView,SEAL_CHOICES} from '../world/quest-resolution.js';
@@ -20,7 +25,7 @@ import {WORLD_EXPEDITION_LOCATIONS,worldExplorationView,planWorldExpedition,worl
 import {gameModeView} from '../world/game-modes.js';
 import {npcNetworkView} from '../world/npc-network.js';
 import {worldWorkView} from '../world/world-work.js';
-import {npcPositionAt} from '../world/npc-autonomy.js';
+import {npcPositionAt,localScheduledNPCs} from '../world/npc-autonomy.js';
 import {routeWithinLocation} from '../world/geography.js';
 import {AREA_PATHS as areaMap} from '../world/area-rules.js';
 import {delegatedButton} from './controls.js';
@@ -28,6 +33,8 @@ import {syncOptions} from './render-stability.js';
 
 /** @typedef {import('../core/kernel.js').KernelState} RpgAdventureState */
 /** @typedef {{state:RpgAdventureState|null,busy:boolean,scopeKey:string}} RpgAdventureStatus */
+/** @param {RpgAdventureState} state */
+const fortuneTellerProphecyChoiceOf=state=>/** @type {RpgAdventureState & {fortuneTellerProphecy?:import('../world/fortune-teller-prophecy-choice.js').FortuneTellerProphecyChoiceLedger}} */(state).fortuneTellerProphecy;
 /** @typedef {{kind:string,payload:Record<string,unknown>}} RpgManualAction */
 /** @typedef {{text:string,action:RpgManualAction|null,label:string}} RpgNavigation */
 /** @type {Record<string,string>} */
@@ -75,7 +82,9 @@ const reasons={
  HIGHER_CULTIVATION_ACTIVE_CONFLICT:'Emerge from seclusion and resolve harmful effects before advancing.',
  CURRICULUM_NOT_ENABLED:'Enable the additional skill curriculum above.',
  CURRICULUM_FUNDS_REQUIRED:'Earn enough Spirit Stones for the study materials.',
- ABILITY_EFFECTS_NOT_ENABLED:'Enable the additional ability effects above.',
+  ABILITY_EFFECTS_NOT_ENABLED:'Enable the additional ability effects above.',
+  ABILITY_EFFECTS_POLICY_INVALID:'Choose the supported ability policy through the upgrade control.',
+  ABILITY_EFFECTS_POLICY_ALREADY_CURRENT:'The ability effects already use the current policy.',
  ABILITY_REQUIREMENT_UNMET:'Train the listed prerequisite skills or attributes first.',
  ABILITY_COMBAT_POWER_REQUIRED:'Enable realm-based combat power in RPG actions.',
  ABILITY_RESTORE_AT_CAP:'The selected patient is already fully recovered.',
@@ -106,10 +115,64 @@ const reasons={
  WORLD_WORK_NOT_WORKED:'Complete a 32-tick or 128-tick shift before collecting wages.',
  JOURNEY_QUEST_LOCATION_REQUIRED:'Travel to this chapter’s starting location.',
  JOURNEY_QUEST_ALREADY_PASSED:'This mechanical event or its story record already exists; chapters cannot credit it retroactively.',
- JOURNEY_QUEST_STORY_REQUIRED:'This chapter requires the White Jade Initiate story.',
- JOURNEY_QUEST_REALM_REQUIRED:'This chapter starts during Qi Condensation.',
- JOURNEY_QUEST_OBJECTIVES_REQUIRED:'Complete the chapter objectives in order.',
- COMBAT_IMMOBILIZED:'Resolve the movement restraint before traveling.',
+  JOURNEY_QUEST_STORY_REQUIRED:'This chapter requires the White Jade Initiate story.',
+  JOURNEY_QUEST_REALM_REQUIRED:'This chapter starts during Qi Condensation.',
+  JOURNEY_QUEST_BEAST_BOND_REQUIRED:'Complete the actual voluntary Beast Hall bond first.',
+  JOURNEY_QUEST_COMPANION_REQUIRED:'Bring the living bonded beast with you before accepting this chapter.',
+  JOURNEY_QUEST_OBJECTIVES_REQUIRED:'Complete the chapter objectives in order.',
+  BEAST_BOND_QI_JOURNEY_REQUIRED:'Accept the Beast Bond - Shared Qi chapter before drilling.',
+  BEAST_BOND_QI_MENTOR_CONTACT_REQUIRED:'Meet Iron Bear Khen after accepting the chapter.',
+  BEAST_BOND_QI_BOND_REQUIRED:'A canonical voluntary Beast Hall bond is required.',
+  BEAST_BOND_QI_COMPANION_REQUIRED:'Bring the living bonded beast into the party.',
+  BEAST_BOND_QI_SITE_REQUIRED:'Return to the Spirit Beast Sanctuary.',
+  BEAST_BOND_QI_MENTOR_UNAVAILABLE:'Wait until Iron Bear Khen is available at the Sanctuary.',
+  BEAST_BOND_QI_SUPERVISION_WINDOW_REQUIRED:'Begin when Iron Bear Khen can remain with you through the full eight-tick drill.',
+  BEAST_BOND_QI_COMPANION_AND_MENTOR_REQUIRED:'Move to Khen’s current area with the bonded beast.',
+  BEAST_BOND_QI_ALREADY_COMPLETE:'All three shared-qi drills are already recorded.',
+  BEAST_FIRST_HUNT_JOURNEY_REQUIRED:'Accept the First Hunt chapter after completing the voluntary Beast Hall bond.',
+  BEAST_FIRST_HUNT_ALREADY_COMPLETE:'This local First Hunt chapter is already complete.',
+  BEAST_FIRST_HUNT_BOND_REQUIRED:'A canonical voluntary Beast Hall bond is required.',
+  BEAST_FIRST_HUNT_COMPANION_REQUIRED:'Bring the living bonded beast into the persistent party.',
+  BEAST_FIRST_HUNT_SITE_REQUIRED:'Move with the bonded beast to Spirit Spring in the Spirit Beast Sanctuary.',
+  BEAST_FIRST_HUNT_COMBAT_SETUP_REQUIRED:'Enable combat, tactics, one-opponent group combat, and the persistent party before hunting.',
+  BEAST_FIRST_HUNT_TRACK_REQUIRED:'Track the reserved hunt target with the bonded beast before beginning the encounter.',
+  BEAST_FIRST_HUNT_ALREADY_TRACKED:'The local hunt target has already been tracked.',
+  BEAST_FIRST_HUNT_ATTEMPT_ACTIVE:'Finish or retreat from the current First Hunt encounter first.',
+  BEAST_FIRST_HUNT_ATTEMPT_LIMIT:'The local First Hunt has reached its maximum of 16 tracked attempts.',
+  BEAST_FIRST_HUNT_TARGET_UNAVAILABLE:'The reserved local hunt target is no longer available for another attempt.',
+  BEAST_FIRST_HUNT_TARGET_IMMUTABLE:'The reserved First Hunt target cannot be edited.',
+  VOID_WALKER_REFUGE_JOURNEY_REQUIRED:'Accept the Void Walker Evacuation chapter first.',
+  VOID_WALKER_REFUGE_ALREADY_BRIEFED:'The refuge-needs briefing is already recorded.',
+  VOID_WALKER_REFUGE_SITE_REQUIRED:'Travel to the Dimensional Breach Point before briefing.',
+  VOID_WALKER_REFUGE_NETWORK_REQUIRED:'Enable the public NPC network before meeting Void Echo Seven.',
+  VOID_WALKER_REFUGE_CONTACT_REQUIRED:'Meet Void Echo Seven after accepting this chapter.',
+  VOID_WALKER_REFUGE_NPC_UNAVAILABLE:'Wait until Void Echo Seven is present at the breach.',
+  VOID_WALKER_REFUGE_WINDOW_REQUIRED:'Begin when Void Echo Seven can remain present for the full briefing.',
+  VOID_WALKER_REFUGE_BUSY:'Resolve combat before beginning the briefing.',
+  VOID_WALKER_REFUGE_PLAYER_REQUIRED:'Only a direct player action can record this briefing.',
+  VOID_WALKER_REFUGE_PAYLOAD_INVALID:'The refuge-needs briefing accepts no negotiated terms or player-supplied outcome.',
+  VOID_WALKER_REFUGE_PROFILE_REQUIRED:'Create a character in the supported Jianghu world before this chapter.',
+  FORTUNE_TELLER_READING_JOURNEY_REQUIRED:'Accept the Fortune Teller’s Prophecy chapter first.',
+  FORTUNE_TELLER_READING_ALREADY_RECORDED:'Jina’s paid reading is already recorded.',
+  FORTUNE_TELLER_READING_SITE_REQUIRED:'Travel to Fortune Lane at the Lantern Night Market.',
+  FORTUNE_TELLER_READING_NETWORK_REQUIRED:'Enable the public NPC network before meeting Jina.',
+  FORTUNE_TELLER_READING_CONTACT_REQUIRED:'Meet Fortune Teller Jina after accepting this chapter.',
+  FORTUNE_TELLER_READING_NPC_UNAVAILABLE:'Wait until Fortune Teller Jina is present at Fortune Lane.',
+  FORTUNE_TELLER_READING_WINDOW_REQUIRED:'Begin when Jina can remain at Fortune Lane for the reading.',
+  FORTUNE_TELLER_READING_FUNDS_REQUIRED:'Jina’s source-catalogued reading fee is five Spirit Stones.',
+  FORTUNE_TELLER_READING_BUSY:'Resolve combat before requesting the reading.',
+  FORTUNE_TELLER_READING_PLAYER_REQUIRED:'Only a direct player action can purchase Jina’s reading.',
+  FORTUNE_TELLER_READING_PAYLOAD_INVALID:'The reading receipt accepts no player-supplied prophecy or outcome.',
+  FORTUNE_TELLER_READING_PROFILE_REQUIRED:'Create a character in the supported Jianghu world before this chapter.',
+  FORTUNE_TELLER_PROPHECY_JOURNEY_REQUIRED:'Accept Jina’s Journey chapter and record the reading first.',
+  FORTUNE_TELLER_PROPHECY_READING_REQUIRED:'Record Jina’s paid reading before choosing a response.',
+  FORTUNE_TELLER_PROPHECY_ALREADY_RECORDED:'A local response choice is already recorded for this reading.',
+  FORTUNE_TELLER_PROPHECY_CHOICE_INVALID:'Choose prevent, fulfill, or disprove.',
+  FORTUNE_TELLER_PROPHECY_PAYLOAD_INVALID:'The response receipt accepts only one closed-set choice; no prophecy text or timing can be supplied.',
+  FORTUNE_TELLER_PROPHECY_PLAYER_REQUIRED:'Only a direct player action can record this local response choice.',
+  FORTUNE_TELLER_PROPHECY_PROFILE_REQUIRED:'Create a character in the supported Jianghu world before this chapter.',
+  FORTUNE_TELLER_PROPHECY_BUSY:'Resolve combat before recording the response choice.',
+  COMBAT_IMMOBILIZED:'Resolve the movement restraint before traveling.',
  OUT_OF_RANGE:'Move to the same area as the selected target.',
  INVALID_TARGET:'Choose a living target in the same area.',
  PRODUCTION_CAULDRON_REQUIRED:'Equip an Alchemy Cauldron before refining a pill.',
@@ -164,10 +227,11 @@ export function mountRpgAdventure(root,ui){
  root.innerHTML=`<p data-rpg-part="empty" class="jh-muted">Create a story character to open these RPG systems.</p>
  <div data-rpg-part="body" hidden><p data-rpg-part="status"></p>
  <p class="jh-muted">Choose the systems you want to enable. Each action commits once; costs and prerequisites are checked before it runs.</p>
- <div class="jh-btns" data-rpg-part="enables">
- <button type="button" data-rpg-action="enable-rpg">Enable RPG progression</button>
- <button type="button" data-rpg-action="enable-curriculum">Enable additional skill curriculum</button>
- <button type="button" data-rpg-action="enable-abilities">Enable additional ability effects</button>
+  <div class="jh-btns" data-rpg-part="enables">
+  <button type="button" data-rpg-action="enable-rpg">Enable RPG progression</button>
+  <button type="button" data-rpg-action="enable-curriculum">Enable additional skill curriculum</button>
+  <button type="button" data-rpg-action="enable-abilities">Enable additional ability effects</button>
+  <button type="button" data-rpg-action="upgrade-abilities">Upgrade ability policy · add Spear Art Skyfall local Qi strike</button>
  <button type="button" data-rpg-action="enable-quests">Enable journey chapters</button>
  <button type="button" data-rpg-action="enable-expeditions">Enable regional expeditions</button></div>
  <p data-rpg-part="enable-note" class="jh-muted"></p>
@@ -221,7 +285,8 @@ export function mountRpgAdventure(root,ui){
    if(def.id==='spirit-vein-divine-stone')for(const suffix of ['alliance','research','blackmarket']){const button=document.createElement('button');button.type='button';button.dataset.rpgAction=`mineral-${suffix}`;actions.append(button);}
   if(def.id==='poison-antidote-emergency')for(const suffix of ['consult','gardenA','gardenB','marsh','brew','treat']){const button=document.createElement('button');button.type='button';button.dataset.rpgAction=`antidote-${suffix}`;actions.append(button);}
   if(def.id==='frontier-siege')for(const suffix of ['begin','inspect','repair','report','conceal']){const button=document.createElement('button');button.type='button';button.dataset.rpgAction=`frontier-${suffix}`;actions.append(button);}
-  if(def.id==='beast-tide-rising')for(const suffix of ['supplies','path']){const button=document.createElement('button');button.type='button';button.dataset.rpgAction=`beast-tide-${suffix}`;actions.append(button);}
+       if(def.id==='beast-tide-rising')for(const suffix of ['supplies','path']){const button=document.createElement('button');button.type='button';button.dataset.rpgAction=`beast-tide-${suffix}`;actions.append(button);}
+   if(def.id===FORTUNE_TELLER_READING_ID)for(const choice of FORTUNE_TELLER_PROPHECY_CHOICES){const button=document.createElement('button');button.type='button';button.dataset.rpgAction=`fortune-choice-${choice}`;actions.append(button);}
   if(def.id==='academy-first-lesson'){const jump=document.createElement('button');jump.type='button';jump.dataset.jump='jh-adventure-panel';jump.textContent='Open Your adventure';actions.append(jump);}
   card.append(title,status,source,objectives,actions,note);part('chapters').append(card);chapters.set(def.id,{root:card,status,objectives,note});
  }
@@ -378,14 +443,105 @@ export function mountRpgAdventure(root,ui){
     }
     return {action:null,label:'',note:event.phase==='inspected'?'Choose repair, report, or conceal using the local response controls. A report requires Captain Yeo-Ra at the gate.':'The local seal decision is recorded; filing does not prove that the entire seal was repaired.'};
    }
-   if(objective.type==='beast-tide-opening'){
-    const event=beastTideView(s);
-    if(!event)return {action:null,label:'',note:'Prepare the existing Beast Tide field event through the World Director: witness the Eastern Approach and survey the Outpost Clearing. This chapter adds no parallel event state.'};
-    const nav=nextRpgTravelStep(s,BEAST_SITE,BEAST_OUTPOST);
-    if(nav.action)return {action:nav.action,label:nav.label,note:nav.text};
-    if(!event.local)return {action:null,label:'',note:nav.text};
-    return {action:null,label:'',note:'Choose either local relief supplies or clearing a safe passage below. The existing receipt records only this outpost action; the migration cause and wider tide remain unresolved.'};
-   }
+    if(objective.type==='beast-tide-opening'){
+      const event=beastTideView(s);
+      if(!event)return {action:null,label:'',note:'Prepare the existing Beast Tide field event through the World Director: witness the Eastern Approach and survey the Outpost Clearing. This chapter adds no parallel event state.'};
+      const nav=nextRpgTravelStep(s,BEAST_SITE,BEAST_OUTPOST);
+      if(nav.action)return {action:nav.action,label:nav.label,note:nav.text};
+      if(!event.local)return {action:null,label:'',note:nav.text};
+      return {action:null,label:'',note:'Choose either local relief supplies or clearing a safe passage below. The existing receipt records only this outpost action; the migration cause and wider tide remain unresolved.'};
+     }
+      if(objective.type==='void-walker-refuge-briefing'){
+      if(!s.worldExploration)return {action:{kind:'WORLD_EXPEDITION_ENABLE',payload:{}},label:'Enable the public-world route',note:'The briefing uses the mapped Dimensional Breach Point; no route or source location is added.'};
+      if(s.npcMemory?.version!==2)return {action:{kind:'NPC_NETWORK_ENABLE',payload:{}},label:'Enable the public NPC network',note:'The existing network provides whole-location presence at this mapped simple location.'};
+      const nav=nextRpgTravelStep(s,VOID_WALKER_BRIEFING_LOCATION);
+      if(nav.action)return {action:nav.action,label:nav.label,note:nav.text};
+      const present=localScheduledNPCs(s,{limit:32}).some(npc=>npc.name===VOID_WALKER_BRIEFING_NPC);
+      if(!present)return {action:{kind:'WAIT',payload:{ticks:1}},label:'Wait for Void Echo Seven · 1 tick',note:'The dedicated briefing requires the source NPC to be present at the breach.'};
+      const accepted=s.journeyQuests?.records[VOID_WALKER_BRIEFING_ID],
+       contact=s.npcMemory?.contacts?.[VOID_WALKER_BRIEFING_NPC];
+      if(!contact||!accepted||contact.lastSeenTick<=accepted.acceptedTick)
+       return {action:{kind:'MEET_NPC',payload:{name:VOID_WALKER_BRIEFING_NPC}},
+        label:'Meet Void Echo Seven · 1 tick',
+        note:'This fresh post-acceptance contact is required before the refuge-needs briefing can be recorded.'};
+      return {action:{kind:'VOID_WALKER_REFUGE_BRIEFING',payload:{}},
+       label:`Hear the refuge-needs briefing · ${VOID_WALKER_BRIEFING_TICKS} ticks`,
+        note:'Records the dimensions at risk, the cost of mass evacuation, and the refuge-scale stabilization needs. This does not negotiate the exodus, stabilize a dimension, or complete the authored story.'};
+      }
+       if(objective.type==='fortune-teller-reading'){
+       if(!s.worldExploration)return {action:{kind:'WORLD_EXPEDITION_ENABLE',payload:{}},
+        label:'Enable the public-world route',note:'The reading uses the mapped Lantern Night Market; no location is added.'};
+       if(s.npcMemory?.version!==2)return {action:{kind:'NPC_NETWORK_ENABLE',payload:{}},
+        label:'Enable the public NPC network',note:'Jina is an existing catalogued market NPC.'};
+       const nav=nextRpgTravelStep(s,FORTUNE_TELLER_READING_LOCATION,FORTUNE_TELLER_READING_AREA);
+       if(nav.action)return {action:nav.action,label:nav.label,note:nav.text};
+       if(s.actors.pc_001.locationId!==FORTUNE_TELLER_READING_LOCATION||
+        s.actors.pc_001.areaId!==FORTUNE_TELLER_READING_AREA)
+        return {action:null,label:'',note:nav.text};
+       const present=localScheduledNPCs(s,{limit:32}).some(npc=>
+        npc.name===FORTUNE_TELLER_READING_NPC&&npc.locationId===FORTUNE_TELLER_READING_LOCATION&&
+        npc.areaId===FORTUNE_TELLER_READING_AREA);
+       if(!present)return {action:{kind:'WAIT',payload:{ticks:1}},
+        label:'Wait for Fortune Teller Jina · 1 tick',
+        note:'The dedicated receipt requires Jina to be at Fortune Lane.'};
+       const accepted=s.journeyQuests?.records[FORTUNE_TELLER_READING_ID],
+        contact=s.npcMemory?.contacts?.[FORTUNE_TELLER_READING_NPC];
+       if(!contact||!accepted||contact.lastSeenTick<=accepted.acceptedTick)
+        return {action:{kind:'MEET_NPC',payload:{name:FORTUNE_TELLER_READING_NPC}},
+         label:'Meet Fortune Teller Jina · 1 tick',
+         note:'A fresh post-acceptance contact is required before paying for the reading.'};
+       return {action:{kind:'FORTUNE_TELLER_READING',payload:{}},
+        label:`Pay Jina ${FORTUNE_TELLER_READING_FEE} Spirit Stones for a reading · 1 tick`,
+         note:'Records the paid service only. No prophecy text, deadline, response, event, authored completion, or reward is added.'};
+       }
+       if(objective.type==='fortune-teller-choice'){
+        return {action:null,label:'',note:'Choose one local response after the paid reading. This records your choice only; the source month-end deadline, prophecy content, event, and resulting outcome remain unverified.'};
+       }
+      if(objective.type==='beast-first-hunt-tracking'||objective.type==='beast-first-hunt-pairing'){
+      if(!s.worldExploration)return {action:{kind:'WORLD_EXPEDITION_ENABLE',payload:{}},label:'Enable the public-world route',note:'The local hunt overlay is in the Spirit Beast Sanctuary; no source-map area is added.'};
+      if(!s.sourcePower)return {action:{kind:'COMBAT_POWER_ENABLE',payload:{}},label:'Enable bounded combat power',note:'Required by the existing deterministic NPC combat engine; no hunt stat or reward is created.'};
+      if(!s.npcCombat)return {action:{kind:'NPC_COMBAT_ENABLE',payload:{}},label:'Enable NPC combat',note:'The First Hunt uses the existing deterministic combat engine only after this explicit opt-in.'};
+      if(!s.npcCombat.tactics)return {action:{kind:'NPC_TACTICS_ENABLE',payload:{}},label:'Enable NPC tactics',note:'Required for deterministic turns in the paired encounter.'};
+      if(!s.npcCombat.party)return {action:{kind:'NPC_GROUP_ENABLE',payload:{}},label:'Enable one-opponent group combat',note:'This general feature alone never credits the First Hunt.'};
+      if(!s.npcCombat.roster)return {action:{kind:'NPC_PARTY_ENABLE',payload:{}},label:'Enable the persistent party',note:'The hunt requires the actual bonded beast to be a living party companion.'};
+      if(s.npcCombat.active)return {action:null,label:'',note:'Finish or retreat from the current NPC encounter before the First Hunt can begin.'};
+      const event=s.eventProgression?.records.find(row=>row.eventId==='nq_beasthall_wander'),
+       companionId=event?.terminal?.reason==='bonded'?event.terminal.npcId:null;
+      if(!companionId||!s.npcCombat.bindings[companionId]||s.npcCombat.bindings[companionId].kind!=='custom')
+       return {action:null,label:'',note:'Complete the voluntary Beast Hall bond first; an arbitrary companion does not qualify.'};
+      const nav=nextRpgTravelStep(s,BEAST_FIRST_HUNT_LOCATION,BEAST_FIRST_HUNT_AREA);
+      if(nav.action)return {action:nav.action,label:nav.label,note:nav.text};
+      if(s.actors.pc_001.locationId!==BEAST_FIRST_HUNT_LOCATION||s.actors.pc_001.areaId!==BEAST_FIRST_HUNT_AREA)
+       return {action:null,label:'',note:nav.text};
+      const beast=s.actors[companionId];
+      if(!beast?.alive||beast.locationId!==BEAST_FIRST_HUNT_LOCATION||beast.areaId!==BEAST_FIRST_HUNT_AREA)
+       return {action:null,label:'',note:'Bring the living bonded beast into Spirit Spring beside you.'};
+      if(!s.npcCombat.roster.members[companionId])
+       return {action:{kind:'NPC_PARTY_RECRUIT',payload:{npcId:companionId}},label:'Bring the bonded beast into the party',note:'Only the canonical bonded beast can take part in this local hunt.'};
+      const hunt=s.npcCombat.beastFirstHunt;
+      if(objective.type==='beast-first-hunt-tracking')
+       return {action:{kind:'BEAST_FIRST_HUNT_TRACK',payload:{}},
+        label:`Track the corrupted-beast target · ${BEAST_FIRST_HUNT_TRACK_TICKS} ticks`,
+        note:'Spirit Spring is an engine-local boundary overlay, not an authored boundary area. This receipt binds a reserved local target and the actual bonded beast; no source map or worldpack data is changed.'};
+      if(!hunt?.track)return {action:null,label:'',note:'Track the reserved target before attempting the paired encounter.'};
+      return {action:{kind:'BEAST_FIRST_HUNT_BEGIN',payload:{}},
+       label:'Begin the paired First Hunt encounter',
+       note:`Fight only reserved target ${BEAST_FIRST_HUNT_TARGET_ID} with the verified bonded beast. The ordinary group-combat command cannot create hunt credit; corruption effects, a trust stat, loot, and authored rewards are not simulated.`};
+     }
+     if(objective.type==='beast-bond-qi-drills'){
+     if(!s.worldExploration)return {action:{kind:'WORLD_EXPEDITION_ENABLE',payload:{}},label:'Enable the public-world route',note:'The bonded companion follows on the existing public map.'};
+     const event=s.eventProgression?.records.find(row=>row.eventId==='nq_beasthall_wander'),
+      companionId=event?.terminal?.reason==='bonded'?event.terminal.npcId:null,
+      nav=nextRpgTravelStep(s,BEAST_BOND_QI_LOCATION,npcPositionAt(BEAST_BOND_QI_MENTOR,s.logicalTick,{seed:s.seed})?.areaId);
+     if(nav.action)return {action:nav.action,label:nav.label,note:nav.text};
+     if(s.actors.pc_001.locationId!==BEAST_BOND_QI_LOCATION)return {action:null,label:'',note:nav.text};
+     if(!companionId||!s.npcCombat?.roster?.members[companionId])
+      return {action:null,label:'',note:'The living bonded beast must remain in the persistent party.'};
+     const count=s.beastBondQiDrills?.sessions.length??0;
+     return {action:{kind:'BEAST_BOND_QI_DRILL',payload:{}},
+      label:`Shared-qi drill ${count+1}/${BEAST_BOND_QI_SESSIONS} · 8 ticks`,
+      note:`Train in ${BEAST_BOND_QI_LOCATION} beside the actual bonded companion while ${BEAST_BOND_QI_MENTOR} is present. No stats, resources, combined technique, or authored reward are granted.`};
+    }
    if(objective.type==='mineral-hearing'||objective.type==='mineral-decision'){
     const event=mineralQuestView(s);
     if(!event)return {action:null,label:'',note:'Prepare Spirit Vein Divine Stone through Creator Tools (meet Gwang-Dol and survey the mine), then return here. The chapter only accepts the existing mechanical hearing and decision receipts.'};
@@ -443,7 +599,8 @@ export function mountRpgAdventure(root,ui){
   const enableReasons=[
    button('enable-rpg',s.rpgProgression?null:{kind:'RPG_ENABLE',payload:{}},'Enable RPG progression · 1 tick'),
    button('enable-curriculum',s.skillCurriculum?null:{kind:'CURRICULUM_ENABLE',payload:{}},'Enable additional skill curriculum'),
-   button('enable-abilities',s.abilityEffects?null:{kind:'ABILITY_EFFECTS_ENABLE',payload:{}},'Enable additional ability effects'),
+          button('enable-abilities',s.abilityEffects?null:{kind:'ABILITY_EFFECTS_ENABLE',payload:{policy:ABILITY_EFFECTS_POLICY_V41}},'Enable additional ability effects'),
+          button('upgrade-abilities',s.abilityEffects&&[ABILITY_EFFECTS_POLICY,ABILITY_EFFECTS_POLICY_V2,ABILITY_EFFECTS_POLICY_V3,ABILITY_EFFECTS_POLICY_V4,ABILITY_EFFECTS_POLICY_V5,ABILITY_EFFECTS_POLICY_V6,ABILITY_EFFECTS_POLICY_V7,ABILITY_EFFECTS_POLICY_V8,ABILITY_EFFECTS_POLICY_V9,ABILITY_EFFECTS_POLICY_V10,ABILITY_EFFECTS_POLICY_V11,ABILITY_EFFECTS_POLICY_V12,ABILITY_EFFECTS_POLICY_V13,ABILITY_EFFECTS_POLICY_V14,ABILITY_EFFECTS_POLICY_V15,ABILITY_EFFECTS_POLICY_V16,ABILITY_EFFECTS_POLICY_V17,ABILITY_EFFECTS_POLICY_V18,ABILITY_EFFECTS_POLICY_V19,ABILITY_EFFECTS_POLICY_V20,ABILITY_EFFECTS_POLICY_V21,ABILITY_EFFECTS_POLICY_V22,ABILITY_EFFECTS_POLICY_V23,ABILITY_EFFECTS_POLICY_V24,ABILITY_EFFECTS_POLICY_V25,ABILITY_EFFECTS_POLICY_V26,ABILITY_EFFECTS_POLICY_V27,ABILITY_EFFECTS_POLICY_V28,ABILITY_EFFECTS_POLICY_V29,ABILITY_EFFECTS_POLICY_V30,ABILITY_EFFECTS_POLICY_V31,ABILITY_EFFECTS_POLICY_V32,ABILITY_EFFECTS_POLICY_V33,ABILITY_EFFECTS_POLICY_V34,ABILITY_EFFECTS_POLICY_V35,ABILITY_EFFECTS_POLICY_V36,ABILITY_EFFECTS_POLICY_V37,ABILITY_EFFECTS_POLICY_V38,ABILITY_EFFECTS_POLICY_V39,ABILITY_EFFECTS_POLICY_V40].includes(s.abilityEffects.policy)?{kind:'ABILITY_EFFECTS_UPGRADE',payload:{policy:ABILITY_EFFECTS_POLICY_V41}}:null,'Upgrade ability policy · add Qi Vein Tap bounded self Qi recovery'),
    button('enable-quests',s.journeyQuests?null:{kind:'JOURNEY_QUESTS_ENABLE',payload:{}},'Enable journey chapters'),
    button('enable-expeditions',s.exploration?null:{kind:'EXPEDITION_ENABLE',payload:{}},'Enable regional expeditions')
   ].filter(Boolean);
@@ -474,11 +631,12 @@ export function mountRpgAdventure(root,ui){
   const curriculum=skillCurriculumOptions(s);options('curriculum',curriculum.map(row=>({value:row.name,label:`${row.name}${row.learned?' · level '+row.level:''}`})));
   const chosen=curriculum.find(row=>row.name===select('curriculum').value),curriculumReason=button('curriculum',chosen?{kind:chosen.kind,payload:{name:chosen.name}}:null,chosen?`${chosen.learned?'Practise':'Study'} ${chosen.name} · ${chosen.price?chosen.price+' stones · ':''}${chosen.qi?chosen.qi+' Qi · ':''}${chosen.ticks} ticks`:'');
   text('curriculum-note',chosen?curriculumReason||`Earned skill level ${chosen.level}. Learning adds access; it does not repeat starting items or currency.`:'Enable the additional skill curriculum to see its supported skills.');
-  options('ability',NEW_ABILITY_NAMES.map(name=>({value:name,label:name})));const abilityName=select('ability').value,effect=ABILITY_EFFECTS[abilityName],learned=source.learnedAbilities.includes(abilityName);
-  const ability=abilityEffectOptions(s).find(row=>row.name===abilityName),targetIds=ability?.targetIds??(effect?.target==='self'?['pc_001']:[]);
-  options('target',targetIds.map(id=>({value:id,label:`${s.actors[id].displayName??id} · ${s.actors[id].hp}/${s.actors[id].maxHp} HP`})));
+   options('ability',NEW_ABILITY_NAMES.map(name=>({value:name,label:name})));const abilityName=select('ability').value,learned=source.learnedAbilities.includes(abilityName);
+   const ability=abilityEffectOptions(s).find(row=>row.name===abilityName),effect=ability?.effect??ABILITY_EFFECTS[abilityName],targetIds=ability?.targetIds??(effect?.target==='self'?['pc_001']:[]);
+   options('target',targetIds.map(id=>({value:id,label:`${s.actors[id].displayName??id} · ${s.actors[id].hp}/${s.actors[id].maxHp} HP${ability?.effect.qi===undefined?'':` · ${s.actors[id].qi}/${s.actors[id].maxQi} Qi`}`})));
   part('target-label').hidden=effect?.target==='self';
-  text('ability-status',`${abilityState.mapped} additional ability components. Available ability points: ${progress?.abilityAvailable??0}.`);
+     const policyNote=!s.abilityEffects?'New opt-ins use the current versioned policy.':s.abilityEffects.policy===ABILITY_EFFECTS_POLICY?'Legacy v1; upgrade explicitly for bounded Qi recovery and bonded-companion effects.':s.abilityEffects.policy===ABILITY_EFFECTS_POLICY_V2?'Policy v2; upgrade explicitly for bonded Qi and Vitality transfers.':s.abilityEffects.policy===ABILITY_EFFECTS_POLICY_V3?'Policy v3; upgrade explicitly for bonded Vitality sharing.':s.abilityEffects.policy===ABILITY_EFFECTS_POLICY_V4?'Policy v4; upgrade explicitly to require a co-present bond for Beast Bond Strike.':s.abilityEffects.policy===ABILITY_EFFECTS_POLICY_V5?'Policy v5; upgrade explicitly for bounded two-sided Qi recovery with the bonded companion.':s.abilityEffects.policy===ABILITY_EFFECTS_POLICY_V6?'Policy v6; upgrade explicitly for a bounded single-target pressure-point Qi seal.':'Current policy includes the bounded pressure-point Qi seal; limb paralysis and Qi deviation remain unsupported.';
+   text('ability-status',`${abilityState.mapped} additional ability components. Available ability points: ${progress?.abilityAvailable??0}. ${policyNote}`);
   text('ability-scope',effect?`${effect.scope}. ${effect.limits.join('. ')}.`:'');
   const requirements=REGISTRY.abilities[abilityName]?.requirements??[];text('ability-cost','Prerequisites / use costs: '+requirements.map(r=>`${r.amount} ${r.variable??r.type}`).join(', ')+'.');
   const learnReason=button('ability-learn',abilityName&&!learned?{kind:'SOURCE_LEARN_ABILITY',payload:{name:abilityName}}:null);
@@ -586,11 +744,18 @@ export function mountRpgAdventure(root,ui){
       button(`frontier-${choice}`,seal?.phase==='inspected'?{kind:'QUEST_SEAL_RESOLVE',payload:{choice}}:null,`${rule.label} · ${rule.ticks} ticks`);
      }
     }
-    if(id==='beast-tide-rising'){
-     const event=beastTideView(s);
-     button('beast-tide-supplies',event?.phase==='available'&&event.local?{kind:'QUEST_FIELD_EVENT_HELP',payload:{questId:'Beast Tide Rising',choice:'supplies'}}:null,`${FIELD_HELP.supplies.label} · ${FIELD_HELP.supplies.ticks} ticks · ${FIELD_HELP.supplies.hp} HP`);
-     button('beast-tide-path',event?.phase==='available'&&event.local?{kind:'QUEST_FIELD_EVENT_HELP',payload:{questId:'Beast Tide Rising',choice:'path'}}:null,`${FIELD_HELP.path.label} · ${FIELD_HELP.path.ticks} ticks`);
-    }
+     if(id==='beast-tide-rising'){
+      const event=beastTideView(s);
+      button('beast-tide-supplies',event?.phase==='available'&&event.local?{kind:'QUEST_FIELD_EVENT_HELP',payload:{questId:'Beast Tide Rising',choice:'supplies'}}:null,`${FIELD_HELP.supplies.label} · ${FIELD_HELP.supplies.ticks} ticks · ${FIELD_HELP.supplies.hp} HP`);
+      button('beast-tide-path',event?.phase==='available'&&event.local?{kind:'QUEST_FIELD_EVENT_HELP',payload:{questId:'Beast Tide Rising',choice:'path'}}:null,`${FIELD_HELP.path.label} · ${FIELD_HELP.path.ticks} ticks`);
+     }
+     if(id===FORTUNE_TELLER_READING_ID){
+      const choiceReady=q.phase==='ACTIVE'&&q.objectives.some(o=>o.id==='record_local_response_choice'&&o.completed<o.target)&&
+       !!s.fortuneTellerReading?.receipt&&!fortuneTellerProphecyChoiceOf(s)?.receipt;
+      for(const choice of FORTUNE_TELLER_PROPHECY_CHOICES)
+       button(`fortune-choice-${choice}`,choiceReady?{kind:'FORTUNE_TELLER_PROPHECY_CHOOSE',payload:{choice}}:null,
+        `Record local choice: ${choice}`);
+     }
    }
   for(const node of selects.values())node.disabled=current.busy||inFlight||!pc.alive||!node.options.length;
   if(work.active)select('work-job').disabled=true;

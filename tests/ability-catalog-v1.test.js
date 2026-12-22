@@ -8,7 +8,7 @@ import {REGISTRY,SOURCE_SHA256} from '../src/source-systems/data/public-registry
 import {MAX_TRAINING_SESSIONS} from '../src/source-systems/training.js';
 import {CURRENT_COMBAT_ABILITIES} from '../src/source-systems/combat-effects.js';
 import {POWER_FORMAT} from '../src/source-systems/combat-power.js';
-import {ABILITY_CATALOG,ITEM_CATALOG,ABILITY_EFFECTS,NEW_ABILITY_NAMES,LEGACY_ABILITY_NAMES,dryRunCatalogAbility,implementationCoverage,previewAbilityEffect,applyAbilityEffect,assertAbilityEffects,advanceAbilityEffects,absorbAbilityDefense,abilityMovementBlocked,abilityQiBlocked,abilityCombatModifiers,abilityEffectOptions,abilityEffectsView} from '../src/source-systems/ability-catalog.js';
+import {ABILITY_CATALOG,ITEM_CATALOG,ABILITY_EFFECTS,ABILITY_EFFECTS_POLICY,ABILITY_EFFECTS_POLICY_V2,ABILITY_EFFECTS_POLICY_V3,ABILITY_EFFECTS_POLICY_V4,ABILITY_EFFECTS_POLICY_V5,ABILITY_EFFECTS_POLICY_V6,ABILITY_EFFECTS_POLICY_V7,ABILITY_EFFECTS_POLICY_V8,ABILITY_EFFECTS_POLICY_V9,ABILITY_EFFECTS_POLICY_V10,ABILITY_EFFECTS_POLICY_V11,ABILITY_EFFECTS_POLICY_V12,ABILITY_EFFECTS_POLICY_V13,ABILITY_EFFECTS_POLICY_V14,ABILITY_EFFECTS_POLICY_V15,ABILITY_EFFECTS_POLICY_V16,ABILITY_EFFECTS_POLICY_V17,ABILITY_EFFECTS_POLICY_V18,ABILITY_EFFECTS_POLICY_V19,ABILITY_EFFECTS_POLICY_V20,ABILITY_EFFECTS_POLICY_V21,ABILITY_EFFECTS_POLICY_V22,ABILITY_EFFECTS_POLICY_V23,ABILITY_EFFECTS_POLICY_V24,ABILITY_EFFECTS_POLICY_V25,ABILITY_EFFECTS_POLICY_V26,ABILITY_EFFECTS_POLICY_V27,ABILITY_EFFECTS_POLICY_V28,ABILITY_EFFECTS_POLICY_V29,ABILITY_EFFECTS_POLICY_V30,ABILITY_EFFECTS_POLICY_V31,ABILITY_EFFECTS_POLICY_V32,ABILITY_EFFECTS_POLICY_V33,ABILITY_EFFECTS_POLICY_V34,ABILITY_EFFECTS_POLICY_V35,ABILITY_EFFECTS_POLICY_V36,ABILITY_EFFECTS_POLICY_V37,ABILITY_EFFECTS_POLICY_V38,ABILITY_EFFECTS_POLICY_V39,ABILITY_EFFECTS_POLICY_V40,ABILITY_EFFECTS_POLICY_V41,NEW_ABILITY_NAMES,LEGACY_ABILITY_NAMES,dryRunCatalogAbility,implementationCoverage,previewAbilityEffect,applyAbilityEffect,assertAbilityEffects,advanceAbilityEffects,absorbAbilityDefense,abilityMovementBlocked,abilityQiBlocked,abilityCombatModifiers,abilityEffectOptions,abilityEffectsView} from '../src/source-systems/ability-catalog.js';
 
 const source=JSON.parse(readFileSync(new URL('../worldpack/New World.json',import.meta.url),'utf8'));
 const command=(kind,payload={})=>({kind,payload,actorId:'pc_001',origin:'manual-ui'});
@@ -28,7 +28,7 @@ function act(state,kind,payload={},face=20){
  advanceAbilityEffects(state,draft);assertAbilityEffects(draft);
  return {state:draft,summary,gate};
 }
-async function enabled(){return act(await fixture(),'ABILITY_EFFECTS_ENABLE').state;}
+async function enabled(policy){return act(await fixture(),'ABILITY_EFFECTS_ENABLE',policy?{policy}:{}).state;}
 function payload(name,targetId='npc_001'){return ABILITY_EFFECTS[name].target==='self'?{name}:{name,targetId};}
 function deny(s,c,code){const before=canonical(s);assert.throws(()=>previewAbilityEffect(s,c),new RegExp(code));assert.equal(canonical(s),before);}
 
@@ -40,7 +40,7 @@ test('AC1-01 all 632 requirements and 311 item bonus records match independent r
   const compiled=ABILITY_CATALOG[name];assert.equal(compiled.bonus,a.bonus,name);assert.equal(compiled.cooldown,a.cooldown,name);assert.deepEqual(compiled.requirements,a.requirements,name);assert.ok(Object.isFrozen(compiled));assert.ok(Object.isFrozen(compiled.requirements));
  }
  let bonuses=0;for(const [name,x] of Object.entries(source.itemTypes)){assert.deepEqual(ITEM_CATALOG[name].bonuses,x.bonuses,name);bonuses+=x.bonuses.length;assert.ok(Object.isFrozen(ITEM_CATALOG[name].bonuses));}
- assert.equal(bonuses,307);assert.deepEqual(LEGACY_ABILITY_NAMES,CURRENT_COMBAT_ABILITIES);assert.equal(LEGACY_ABILITY_NAMES.length,17);assert.equal(NEW_ABILITY_NAMES.length,123);
+         assert.equal(bonuses,307);assert.deepEqual(LEGACY_ABILITY_NAMES,CURRENT_COMBAT_ABILITIES);assert.equal(LEGACY_ABILITY_NAMES.length,17);assert.equal(NEW_ABILITY_NAMES.length,159);
 });
 
 test('AC1-02 catalog compilation stays lazy on kernel import and never interprets arbitrary names',()=>{
@@ -65,7 +65,7 @@ test('AC1-03 every catalog ability has independent resource totals and exact coo
 });
 
 test('AC1-04 coverage separates catalog, prerequisite, concrete component, and full narrative semantics',()=>{
- const c=implementationCoverage();assert.deepEqual(c.counts,{abilities:632,items:311,legacyAbilityComponents:17,newAbilityComponents:123,unsupportedAbilityEffects:492,itemBonusEntries:307,legacyConsumables:3});
+    const c=implementationCoverage();assert.deepEqual(c.counts,{abilities:632,items:311,legacyAbilityComponents:17,newAbilityComponents:159,unsupportedAbilityEffects:456,itemBonusEntries:307,legacyConsumables:3});
  assert.equal(c.abilities.filter(a=>a.fullSourceEffect).length,0);assert.equal(c.items.filter(a=>a.fullSourceEffect).length,0);
  assert.equal(c.abilities.find(a=>a.name==='Architecture - Fortress Doctrine').effectRoute,'unsupported');
  assert.equal(ITEM_CATALOG['Beast Healing Pill'].legacyConsumable,false);assert.equal(ITEM_CATALOG['Meditation Cushion'].legacyConsumable,false);
@@ -76,23 +76,37 @@ test('AC1-04 coverage separates catalog, prerequisite, concrete component, and f
 test('AC1-05 explicit opt-in is one-time and grants no resources, skills, or inventory',async()=>{
  const s=await fixture(),before=clone(s),x=act(s,'ABILITY_EFFECTS_ENABLE').state;
  assert.deepEqual(s,before);assert.equal(x.logicalTick,s.logicalTick);assert.deepEqual(x.actors,s.actors);assert.deepEqual(x.sourceSystems,s.sourceSystems);
+ assert.equal(x.abilityEffects.policy,ABILITY_EFFECTS_POLICY,'historical enable payloads retain v1 replay behavior');
  assert.equal(x.abilityEffects.uses,0);assert.deepEqual(x.abilityEffects.active,{});
  deny(x,command('ABILITY_EFFECTS_ENABLE'),'ABILITY_EFFECTS_ALREADY_ENABLED');
  deny(s,command('ABILITY_EXECUTE',{name:'Bruise-Fading Breath'}),'ABILITY_EFFECTS_NOT_ENABLED');
 });
 
-test('AC1-06 each of 123 curated names has an executable state component and pays source costs',async()=>{
- for(const name of NEW_ABILITY_NAMES){
-  const s=await enabled(),p=payload(name),a=source.abilities[name],e=ABILITY_EFFECTS[name];
-  if(a.requirements.some(q=>q.type==='resource'&&q.variable==='Willpower'))s.rpgProgression={willpower:100,earnedTraits:{}};
-  if(e.kind==='restore'&&e.target==='living')s.actors[p.targetId].hp-=20;
-  const r=act(s,'ABILITY_EXECUTE',p);
-  const qiCost=a.requirements.filter(q=>q.type==='resource'&&q.variable==='Qi').reduce((n,q)=>n+q.amount,0);
-  const qiTransfer=Math.min(e.qiTransferPerHit,s.actors.npc_001.qi,Math.max(0,s.actors.pc_001.maxQi-(s.actors.pc_001.qi-qiCost)));
-  assert.equal(r.state.actors.pc_001.qi,s.actors.pc_001.qi-qiCost+qiTransfer,name);
-  assert.equal(r.state.logicalTick,s.logicalTick+1,name);assert.equal(r.state.sourceSystems.lastUsed[name],r.state.logicalTick,name);
-  assert.equal(r.state.abilityEffects.uses,1,name);assert.deepEqual(r.state.sourceSystems.inventory,s.sourceSystems.inventory,name);
-  if(e.kind==='restore'){const id=e.target==='self'?'pc_001':'npc_001';assert.ok(r.state.actors[id].hp>s.actors[id].hp||r.state.actors[id].meridianIntegrity>s.actors[id].meridianIntegrity,name);}
+test('AC1-06 each of 159 curated names has an executable state component and pays source costs',async()=>{
+  for(const name of NEW_ABILITY_NAMES){
+    const s=await enabled(ABILITY_EFFECTS_POLICY_V41),p=payload(name),a=source.abilities[name],e=ABILITY_EFFECTS[name];
+   const policyEffect=abilityEffectOptions(s).find(row=>row.name===name)?.effect;
+   if(e.target==='bonded-companion'||policyEffect?.requiresBond){
+    const companionId='encnpc_c_ability-suite';
+    s.actors[companionId]={...clone(s.actors.npc_001),displayName:'Ability Suite Beast',qi:500,maxQi:1000};
+    s.eventProgression={records:[{eventId:'nq_beasthall_wander',phase:'completed',terminal:{reason:'bonded',npcId:companionId}}]};
+    s.npcCombat={bindings:{[companionId]:{kind:'custom'}},roster:{members:{[companionId]:{joinedRevision:1,joinedTick:s.logicalTick}},profiles:{}},
+     tactics:{memory:{[companionId]:{hostile:0}}},social:{apologies:{[companionId]:{count:0}}}};
+    if(e.target==='bonded-companion')p.targetId=companionId;
+   }
+    const readyEffect=abilityEffectOptions(s).find(row=>row.name===name)?.effect;
+    if(a.requirements.some(q=>q.type==='resource'&&q.variable==='Willpower'))s.rpgProgression={willpower:100,earnedTraits:{}};
+    if(readyEffect?.kind==='restore'&&readyEffect.amount>0&&readyEffect.target!=='self')s.actors[p.targetId].hp-=20;
+    if(readyEffect?.target==='self'&&(readyEffect.qi??0)>0)s.actors.pc_001.qi-=readyEffect.qi;
+    const r=act(s,'ABILITY_EXECUTE',p);
+    const qiCost=a.requirements.filter(q=>q.type==='resource'&&q.variable==='Qi').reduce((n,q)=>n+q.amount,0);
+    const qiRestore=e.target==='self'?Math.min(e.qi??0,s.actors.pc_001.maxQi-(s.actors.pc_001.qi-qiCost)):0,
+     qiTransfer=Math.min(e.qiTransferPerHit,s.actors.npc_001.qi,Math.max(0,s.actors.pc_001.maxQi-(s.actors.pc_001.qi-qiCost))),
+     selfQi=Math.min(e.selfQi??0,s.actors.pc_001.maxQi-(s.actors.pc_001.qi-qiCost));
+    assert.equal(r.state.actors.pc_001.qi,s.actors.pc_001.qi-qiCost+qiRestore+qiTransfer+selfQi,name);
+   assert.equal(r.state.logicalTick,s.logicalTick+1,name);assert.equal(r.state.sourceSystems.lastUsed[name],r.state.logicalTick,name);
+   assert.equal(r.state.abilityEffects.uses,1,name);assert.deepEqual(r.state.sourceSystems.inventory,s.sourceSystems.inventory,name);
+    if(e.kind==='restore'){const id=e.target==='self'?'pc_001':p.targetId;assert.ok(r.state.actors[id].hp>s.actors[id].hp||r.state.actors[id].meridianIntegrity>s.actors[id].meridianIntegrity||r.state.actors[id].qi>s.actors[id].qi||r.state.actors.pc_001.qi>s.actors.pc_001.qi-qiCost,name);}
   else if(e.kind==='strike')assert.ok(r.state.actors.npc_001.hp<s.actors.npc_001.hp,name);
   else assert.equal(Object.values(r.state.abilityEffects.active)[0].name,name);
  }
@@ -166,8 +180,8 @@ test('AC1-14 forged ledger state is rejected; death removes every temporary comp
 });
 
 test('AC1-15 UI options and coverage views remain pure and disclose omitted semantics',async()=>{
- const s=await enabled(),before=canonical(s),opts=abilityEffectOptions(s),view=abilityEffectsView(s);
- assert.equal(opts.length,123);assert.equal(view.enabled,true);assert.equal(view.uses,0);assert.ok(opts.every(x=>x.scope&&x.limits.length));assert.equal(canonical(s),before);
+ const s=await enabled(ABILITY_EFFECTS_POLICY_V6),before=canonical(s),opts=abilityEffectOptions(s),view=abilityEffectsView(s);
+  assert.equal(opts.length,124);assert.equal(view.enabled,true);assert.equal(view.uses,0);assert.ok(opts.every(x=>x.scope&&x.limits.length));assert.equal(canonical(s),before);
  const learned=clone(s);learned.sourceSystems.learnedAbilities=['Bruise-Fading Breath'];assert.deepEqual(abilityEffectOptions(learned).map(x=>x.name),['Bruise-Fading Breath']);
 });
 
@@ -1965,31 +1979,35 @@ test('AC1-72 Healing Harmony restores one living target without aura or ally sem
  deny(full,command('ABILITY_EXECUTE',payload),'ABILITY_RESTORE_AT_CAP');
  });
 
-test('AC1-73 Qi Pulse Heal restores one living target HP without Qi-refill or ally semantics',async()=>{
+test('AC1-73 Qi Pulse Heal restores bounded HP and Qi to one living target without ally semantics',async()=>{
  const name='Qi Pulse Heal',sourceAbility=source.abilities[name],effect=ABILITY_EFFECTS[name];
  assert.equal(sourceAbility.bonus,5);assert.equal(sourceAbility.cooldown,3);
  assert.deepEqual(sourceAbility.requirements,[{type:'skill',amount:8,variable:'Medical Art'},{type:'skill',amount:6,variable:'Qi Circulation'},{type:'resource',amount:20,variable:'Qi'}]);
  assert.ok(effect,name);assert.equal(effect.kind,'restore');assert.equal(effect.target,'living');
- assert.equal(effect.amount,5);assert.equal(effect.meridian,0);
- assert.equal(effect.scope,'One living local target: restores up to 5 HP');
- assert.ok(effect.limits.includes('5 HP is a local cap derived from source bonus; source gives no healing amount'));
- assert.ok(effect.limits.includes('No target Qi restoration is modeled'));
+  assert.equal(effect.amount,5);assert.equal(effect.meridian,0);assert.equal(effect.qi,5);
+  assert.equal(effect.scope,'One living local target: restores up to 5 HP and 5 Qi');
+  assert.ok(effect.limits.includes('5 HP and 5 Qi are local caps derived from source bonus; source gives no recovery amounts'));
+ assert.ok(effect.limits.includes('Qi recovery is blocked by an active effect that seals the target’s Qi recovery'));
  assert.ok(effect.limits.includes('No faction/ally distinction; any valid living local target is eligible'));
- const payload={name,targetId:'npc_001'},s=await enabled(),noMedicine=clone(s);
+  const payload={name,targetId:'npc_001'},s=await enabled(ABILITY_EFFECTS_POLICY_V2),noMedicine=clone(s);
  noMedicine.sourceSystems.selectedSkills=noMedicine.sourceSystems.selectedSkills.filter(skill=>skill!=='Medical Art');
  deny(noMedicine,command('ABILITY_EXECUTE',payload),'ABILITY_REQUIREMENT_UNMET');
  const noCirculation=clone(s);
  noCirculation.sourceSystems.selectedSkills=noCirculation.sourceSystems.selectedSkills.filter(skill=>skill!=='Qi Circulation');
  deny(noCirculation,command('ABILITY_EXECUTE',payload),'ABILITY_REQUIREMENT_UNMET');
  const poor=clone(s);poor.actors.pc_001.qi=19;deny(poor,command('ABILITY_EXECUTE',payload),'ABILITY_REQUIREMENT_UNMET');
- s.actors.npc_001.hp=21;const targetQi=s.actors.npc_001.qi;
+  s.actors.npc_001.hp=21;s.actors.npc_001.qi=40;const targetQi=s.actors.npc_001.qi;
  const cast=act(s,'ABILITY_EXECUTE',payload);
  assert.equal(cast.gate.costs.Qi,20);assert.equal(cast.state.actors.pc_001.qi,s.actors.pc_001.qi-20);
- assert.equal(cast.state.actors.npc_001.hp,26);assert.equal(cast.state.actors.npc_001.qi,targetQi);
+  assert.equal(cast.state.actors.npc_001.hp,26);assert.equal(cast.state.actors.npc_001.qi,targetQi+5);
  assert.equal(cast.state.logicalTick,s.logicalTick+1);assert.equal(cast.state.sourceSystems.lastUsed[name],cast.state.logicalTick);
- const capped=await enabled();capped.actors.npc_001.hp=capped.actors.npc_001.maxHp-3;
- assert.equal(act(capped,'ABILITY_EXECUTE',payload).state.actors.npc_001.hp,capped.actors.npc_001.maxHp);
- const full=await enabled();full.actors.npc_001.hp=full.actors.npc_001.maxHp;
+  const capped=await enabled(ABILITY_EFFECTS_POLICY_V2);capped.actors.npc_001.hp=capped.actors.npc_001.maxHp-3;
+  assert.equal(act(capped,'ABILITY_EXECUTE',payload).state.actors.npc_001.hp,capped.actors.npc_001.maxHp);
+  const qiCapped=await enabled(ABILITY_EFFECTS_POLICY_V2);qiCapped.actors.npc_001.hp=qiCapped.actors.npc_001.maxHp;qiCapped.actors.npc_001.qi=qiCapped.actors.npc_001.maxQi-2;
+  const qiCappedCast=act(qiCapped,'ABILITY_EXECUTE',payload);
+  assert.equal(qiCappedCast.state.actors.npc_001.hp,qiCapped.actors.npc_001.maxHp);
+  assert.equal(qiCappedCast.state.actors.npc_001.qi,qiCapped.actors.npc_001.maxQi,'Qi-only recovery respects target maximum');
+  const full=await enabled(ABILITY_EFFECTS_POLICY_V2);full.actors.npc_001.hp=full.actors.npc_001.maxHp;
  deny(full,command('ABILITY_EXECUTE',payload),'ABILITY_RESTORE_AT_CAP');
  });
 
@@ -2019,8 +2037,8 @@ test('AC1-74 Qi Absorption Ward grants a one-hit self ward without Qi-type or co
  assert.deepEqual(absorbAbilityDefense(physicalImpact,'pc_001',11,physicalCast.state.logicalTick+1,'physical'),{damage:4,absorbed:7,reduced:0});
  });
 
-test('AC1-75 Qi Transfer to Companion restores one living target HP without bond or Qi-transfer semantics',async()=>{
- const name='Qi Transfer to Companion',sourceAbility=source.abilities[name],effect=ABILITY_EFFECTS[name];
+test('AC1-75 Qi Transfer to Companion retains v1 HP-only behavior for replay',async()=>{
+ const name='Qi Transfer to Companion',sourceAbility=source.abilities[name],s=await enabled(ABILITY_EFFECTS_POLICY),effect=abilityEffectOptions(s).find(row=>row.name===name).effect;
  assert.equal(sourceAbility.bonus,6);assert.equal(sourceAbility.cooldown,3);
  assert.deepEqual(sourceAbility.requirements,[{type:'skill',amount:10,variable:'Beast Taming'},{type:'attribute',amount:8,variable:'spirit'},{type:'resource',amount:30,variable:'Qi'}]);
  assert.ok(effect,name);assert.equal(effect.kind,'restore');assert.equal(effect.target,'living');
@@ -2029,7 +2047,7 @@ test('AC1-75 Qi Transfer to Companion restores one living target HP without bond
  assert.ok(effect.limits.includes('6 HP is a local cap derived from source bonus; source gives no healing amount'));
  assert.ok(effect.limits.includes('No target Qi transfer or bonded-companion validation is modeled'));
  assert.ok(effect.limits.includes('Any living local target is eligible; no beast/faction distinction is enforced'));
- const payload={name,targetId:'npc_001'},s=await enabled(),noTaming=clone(s);
+ const payload={name,targetId:'npc_001'},noTaming=clone(s);
  noTaming.sourceSystems.selectedSkills=noTaming.sourceSystems.selectedSkills.filter(skill=>skill!=='Beast Taming');
  deny(noTaming,command('ABILITY_EXECUTE',payload),'ABILITY_REQUIREMENT_UNMET');
  const lowSpirit=clone(s);lowSpirit.sourceSystems.attributeAllocation.spirit=7;
@@ -2043,11 +2061,1127 @@ test('AC1-75 Qi Transfer to Companion restores one living target HP without bond
  const capped=await enabled();capped.actors.npc_001.hp=capped.actors.npc_001.maxHp-2;
  assert.equal(act(capped,'ABILITY_EXECUTE',payload).state.actors.npc_001.hp,capped.actors.npc_001.maxHp);
  const full=await enabled();full.actors.npc_001.hp=full.actors.npc_001.maxHp;
- deny(full,command('ABILITY_EXECUTE',payload),'ABILITY_RESTORE_AT_CAP');
+  deny(full,command('ABILITY_EXECUTE',payload),'ABILITY_RESTORE_AT_CAP');
  });
 
+test('AC1-112 Qi Transfer to Companion v3 targets only the actual bonded party beast and restores bounded HP/Qi',async()=>{
+ const name='Qi Transfer to Companion',policy=ABILITY_EFFECTS_POLICY_V3;
+ for(const oldPolicy of [ABILITY_EFFECTS_POLICY,ABILITY_EFFECTS_POLICY_V2]){
+  const old=await enabled(oldPolicy),effect=abilityEffectOptions(old).find(row=>row.name===name).effect;
+  assert.equal(effect.target,'living',`${oldPolicy} replay retains its prior target policy`);
+  assert.equal(effect.qi,undefined,`${oldPolicy} replay does not add Qi restoration`);
+  old.actors.npc_001.hp-=8;old.actors.npc_001.qi=500;
+  const oldCast=act(old,'ABILITY_EXECUTE',{name,targetId:'npc_001'});
+  assert.equal(oldCast.state.actors.npc_001.hp,old.actors.npc_001.hp+6);
+  assert.equal(oldCast.state.actors.npc_001.qi,500,`${oldPolicy} replay remains HP-only`);
+ }
+ const s=await enabled(policy),effect=ABILITY_EFFECTS[name];
+ assert.equal(s.abilityEffects.policy,policy);
+ assert.equal(effect.target,'bonded-companion');assert.equal(effect.amount,6);assert.equal(effect.qi,6);
+ assert.match(effect.scope,/bonded.*companion.*6 HP and 6 Qi/i);
+ assert.ok(effect.limits.some(limit=>/local caps derived from source bonus 6/.test(limit)));
+ assert.ok(effect.limits.some(limit=>/actual voluntary Beast Hall bond.*living persistent-party member/i));
+ const directUpgrade=act(await enabled(ABILITY_EFFECTS_POLICY),'ABILITY_EFFECTS_UPGRADE',{policy}).state;
+ assert.equal(directUpgrade.abilityEffects.policy,policy);
+
+ deny(s,command('ABILITY_EXECUTE',{name,targetId:'npc_001'}),'ABILITY_BONDED_COMPANION_REQUIRED');
+ const bonded=clone(s),companionId='encnpc_c_test-beast';
+ bonded.actors[companionId]={...clone(bonded.actors.npc_001),displayName:'Bonded Test Beast',hp:994,qi:998};
+ bonded.eventProgression={records:[{eventId:'nq_beasthall_wander',phase:'completed',terminal:{reason:'bonded',npcId:companionId}}]};
+ bonded.npcCombat={bindings:{[companionId]:{kind:'custom'}},roster:{members:{[companionId]:{joinedRevision:1,joinedTick:bonded.logicalTick}},profiles:{}},
+  tactics:{memory:{[companionId]:{hostile:0}}},social:{apologies:{[companionId]:{count:0}}}};
+ const option=abilityEffectOptions(bonded).find(row=>row.name===name);
+ assert.deepEqual(option.targetIds,[companionId]);assert.equal(option.ready,true);
+ deny(bonded,command('ABILITY_EXECUTE',{name,targetId:'npc_001'}),'ABILITY_BONDED_COMPANION_REQUIRED');
+  const cast=act(bonded,'ABILITY_EXECUTE',{name,targetId:companionId});
+ assert.equal(cast.gate.costs.Qi,30);assert.equal(cast.state.actors.pc_001.qi,bonded.actors.pc_001.qi-30);
+ assert.equal(cast.state.actors[companionId].hp,1000);assert.equal(cast.state.actors[companionId].qi,1000);
+
+  const dismissed=clone(bonded);delete dismissed.npcCombat.roster.members[companionId];
+  deny(dismissed,command('ABILITY_EXECUTE',{name,targetId:companionId}),'ABILITY_BONDED_COMPANION_REQUIRED');
+  const dead=clone(bonded);dead.actors[companionId].alive=false;
+  deny(dead,command('ABILITY_EXECUTE',{name,targetId:companionId}),'ABILITY_BONDED_COMPANION_REQUIRED');
+ const remote=clone(bonded);remote.actors[companionId].areaId='another-area';
+ deny(remote,command('ABILITY_EXECUTE',{name,targetId:companionId}),'OUT_OF_RANGE');
+
+ const sealed=act(bonded,'ABILITY_EXECUTE',{name:'Sealing Formation Bind',targetId:companionId}).state;
+ sealed.actors[companionId].hp-=8;sealed.actors[companionId].qi=900;
+  const sealedCast=act(sealed,'ABILITY_EXECUTE',{name,targetId:companionId});
+  assert.equal(sealedCast.state.actors[companionId].hp,sealed.actors[companionId].hp+6);
+  assert.equal(sealedCast.state.actors[companionId].qi,900,'a recovery seal blocks only the companion Qi component');
+});
+
+test('AC1-113 Beast Bond Shared Vitality v4 only channels bounded Vitality to the bonded party companion',async()=>{
+ const name='Beast Bond Shared Vitality',policy=ABILITY_EFFECTS_POLICY_V4;
+ for(const oldPolicy of [ABILITY_EFFECTS_POLICY,ABILITY_EFFECTS_POLICY_V2,ABILITY_EFFECTS_POLICY_V3]){
+  const old=await enabled(oldPolicy),effect=abilityEffectOptions(old).find(row=>row.name===name).effect;
+  assert.equal(effect.target,'living',`${oldPolicy} replay retains its prior local-recipient behavior`);
+  old.actors.npc_001.hp-=20;
+  const casterHp=old.actors.pc_001.hp,cast=act(old,'ABILITY_EXECUTE',{name,targetId:'npc_001'});
+  assert.equal(cast.state.actors.pc_001.hp,casterHp-30);
+  assert.equal(cast.state.actors.npc_001.hp,old.actors.npc_001.hp+12);
+ }
+ const s=await enabled(policy),effect=ABILITY_EFFECTS[name],companionId='encnpc_c_shared-vitality-test';
+ assert.equal(s.abilityEffects.policy,policy);
+ assert.equal(effect.target,'bonded-companion');assert.equal(effect.amount,12);assert.equal(effect.qi,undefined);
+ assert.match(effect.scope,/bonded companion.*12 HP/i);
+ assert.ok(effect.limits.some(limit=>/one-way tamer-to-companion/i.test(limit)));
+ deny(s,command('ABILITY_EXECUTE',{name,targetId:'npc_001'}),'ABILITY_BONDED_COMPANION_REQUIRED');
+
+ const bonded=clone(s);
+ bonded.actors[companionId]={...clone(bonded.actors.npc_001),displayName:'Shared Vitality Beast',hp:988,qi:750};
+ bonded.eventProgression={records:[{eventId:'nq_beasthall_wander',phase:'completed',terminal:{reason:'bonded',npcId:companionId}}]};
+ bonded.npcCombat={bindings:{[companionId]:{kind:'custom'}},roster:{members:{[companionId]:{joinedRevision:1,joinedTick:bonded.logicalTick}},profiles:{}},
+  tactics:{memory:{[companionId]:{hostile:0}}},social:{apologies:{[companionId]:{count:0}}}};
+ const option=abilityEffectOptions(bonded).find(row=>row.name===name);
+ assert.deepEqual(option.targetIds,[companionId]);assert.equal(option.ready,true);
+ const casterHp=bonded.actors.pc_001.hp,cast=act(bonded,'ABILITY_EXECUTE',{name,targetId:companionId});
+ assert.equal(cast.gate.costs.Vitality,30);assert.equal(cast.state.actors.pc_001.hp,casterHp-30);
+ assert.equal(cast.state.actors[companionId].hp,1000,'restore is capped by companion maximum HP');
+ assert.equal(cast.state.actors[companionId].qi,750,'this bounded Vitality route does not restore Qi');
+
+ const dismissed=clone(bonded);delete dismissed.npcCombat.roster.members[companionId];
+ deny(dismissed,command('ABILITY_EXECUTE',{name,targetId:companionId}),'ABILITY_BONDED_COMPANION_REQUIRED');
+ const dead=clone(bonded);dead.actors[companionId].alive=false;
+ deny(dead,command('ABILITY_EXECUTE',{name,targetId:companionId}),'ABILITY_BONDED_COMPANION_REQUIRED');
+ const remote=clone(bonded);remote.actors[companionId].areaId='another-area';
+ deny(remote,command('ABILITY_EXECUTE',{name,targetId:companionId}),'OUT_OF_RANGE');
+});
+
+test('AC1-114 Beast Bond Strike v5 requires its living bonded companion to be co-present',async()=>{
+ const name='Beast Bond Strike',policy=ABILITY_EFFECTS_POLICY_V5;
+ for(const oldPolicy of [ABILITY_EFFECTS_POLICY,ABILITY_EFFECTS_POLICY_V2,ABILITY_EFFECTS_POLICY_V3,ABILITY_EFFECTS_POLICY_V4]){
+  const old=await enabled(oldPolicy),effect=abilityEffectOptions(old).find(row=>row.name===name).effect;
+  assert.equal(effect.target,'enemy',`${oldPolicy} retains its prior local strike`);assert.equal(effect.requiresBond,undefined);
+  assert.ok(act(old,'ABILITY_EXECUTE',{name,targetId:'npc_001'}).state.actors.npc_001.hp<old.actors.npc_001.hp);
+ }
+ const s=await enabled(policy);
+ const unavailable=abilityEffectOptions(s).find(row=>row.name===name);
+ assert.deepEqual(unavailable.targetIds,[]);assert.equal(unavailable.ready,false);assert.match(unavailable.reason,/ABILITY_BONDED_COMPANION_REQUIRED/);
+ deny(s,command('ABILITY_EXECUTE',{name,targetId:'npc_001'}),'ABILITY_BONDED_COMPANION_REQUIRED');
+ const bonded=clone(s),companionId='encnpc_c_bond-strike-test';
+ bonded.actors[companionId]={...clone(bonded.actors.npc_001),displayName:'Bonded Strike Beast',hp:500,qi:500};
+ bonded.eventProgression={records:[{eventId:'nq_beasthall_wander',phase:'completed',terminal:{reason:'bonded',npcId:companionId}}]};
+ bonded.npcCombat={bindings:{[companionId]:{kind:'custom'}},roster:{members:{[companionId]:{joinedRevision:1,joinedTick:bonded.logicalTick}},profiles:{}},
+  tactics:{memory:{[companionId]:{hostile:0}}},social:{apologies:{[companionId]:{count:0}}}};
+ const option=abilityEffectOptions(bonded).find(row=>row.name===name);
+ assert.ok(option.targetIds.includes('npc_001'));assert.ok(!option.targetIds.includes(companionId));assert.equal(option.ready,true);
+ const companionHp=bonded.actors[companionId].hp,cast=act(bonded,'ABILITY_EXECUTE',{name,targetId:'npc_001'});
+ assert.equal(cast.gate.costs.Qi??0,0);assert.ok(cast.state.actors.npc_001.hp<bonded.actors.npc_001.hp);
+ assert.equal(cast.state.actors[companionId].hp,companionHp,'one bounded tamer strike is modeled; no second companion attack is generated');
+ const allyTarget=command('ABILITY_EXECUTE',{name,targetId:companionId});
+ deny(bonded,allyTarget,'INVALID_TARGET');
+ const dismissed=clone(bonded);delete dismissed.npcCombat.roster.members[companionId];
+ deny(dismissed,command('ABILITY_EXECUTE',{name,targetId:'npc_001'}),'ABILITY_BONDED_COMPANION_REQUIRED');
+ const dead=clone(bonded);dead.actors[companionId].alive=false;
+ deny(dead,command('ABILITY_EXECUTE',{name,targetId:'npc_001'}),'ABILITY_BONDED_COMPANION_REQUIRED');
+ const remote=clone(bonded);remote.actors[companionId].areaId='another-area';
+ deny(remote,command('ABILITY_EXECUTE',{name,targetId:'npc_001'}),'ABILITY_BONDED_COMPANION_REQUIRED');
+});
+
+test('AC1-115 Beast Grooming Meditation v6 restores bounded Qi to the tamer and bonded companion',async()=>{
+ const name='Beast Grooming Meditation',policy=ABILITY_EFFECTS_POLICY_V6;
+ for(const oldPolicy of [ABILITY_EFFECTS_POLICY,ABILITY_EFFECTS_POLICY_V2,ABILITY_EFFECTS_POLICY_V3,ABILITY_EFFECTS_POLICY_V4,ABILITY_EFFECTS_POLICY_V5]){
+  const old=await enabled(oldPolicy);
+  assert.equal(abilityEffectOptions(old).some(row=>row.name===name),false,`${oldPolicy} remains unsupported for this later adaptation`);
+  deny(old,command('ABILITY_EXECUTE',{name,targetId:'npc_001'}),'ABILITY_EFFECT_UNSUPPORTED');
+ }
+ const s=await enabled(policy),companionId='encnpc_c_grooming-test';
+ deny(s,command('ABILITY_EXECUTE',{name,targetId:'npc_001'}),'ABILITY_BONDED_COMPANION_REQUIRED');
+ const bonded=clone(s);
+ bonded.actors[companionId]={...clone(bonded.actors.npc_001),displayName:'Grooming Beast',qi:499,maxQi:500};
+ bonded.eventProgression={records:[{eventId:'nq_beasthall_wander',phase:'completed',terminal:{reason:'bonded',npcId:companionId}}]};
+ bonded.npcCombat={bindings:{[companionId]:{kind:'custom'}},roster:{members:{[companionId]:{joinedRevision:1,joinedTick:bonded.logicalTick}},profiles:{}},
+  tactics:{memory:{[companionId]:{hostile:0}}},social:{apologies:{[companionId]:{count:0}}}};
+ bonded.actors.pc_001.qi=bonded.actors.pc_001.maxQi-1;
+ const option=abilityEffectOptions(bonded).find(row=>row.name===name);
+ assert.deepEqual(option.targetIds,[companionId]);assert.equal(option.ready,true);
+ assert.equal(option.effect.kind,'restore');assert.equal(option.effect.target,'bonded-companion');
+ assert.equal(option.effect.selfQi,2);assert.equal(option.effect.qi,2);
+ assert.equal(source.abilities[name].bonus,2);assert.equal(source.abilities[name].cooldown,5);
+ assert.deepEqual(source.abilities[name].requirements,[{type:'skill',amount:2,variable:'Beast Taming'}]);
+ assert.ok(option.effect.limits.some(limit=>/bond-deepening.*modeled/i.test(limit)));
+ const pcQi=bonded.actors.pc_001.qi,beastQi=bonded.actors[companionId].qi,cast=act(bonded,'ABILITY_EXECUTE',{name,targetId:companionId});
+ assert.equal(cast.gate.costs.Qi??0,0);assert.equal(cast.state.actors.pc_001.qi,pcQi+1,'tamer restoration respects the max Qi cap');
+ assert.equal(cast.state.actors[companionId].qi,beastQi+1,'companion restoration respects its own max Qi cap');
+ assert.match(cast.summary,/Qi.*Qi/);
+ const capped=clone(bonded);capped.actors.pc_001.qi=capped.actors.pc_001.maxQi;capped.actors[companionId].qi=capped.actors[companionId].maxQi;
+ deny(capped,command('ABILITY_EXECUTE',{name,targetId:companionId}),'ABILITY_RESTORE_AT_CAP');
+ const remote=clone(bonded);remote.actors[companionId].areaId='another-area';
+ deny(remote,command('ABILITY_EXECUTE',{name,targetId:companionId}),'OUT_OF_RANGE');
+
+ const sealed=clone(bonded);sealed.actors[companionId].qi=400;
+ const seal=act(sealed,'ABILITY_EXECUTE',{name:'Sealing Formation Bind',targetId:companionId}).state;
+ const beforePcQi=seal.actors.pc_001.qi,beforeBeastQi=seal.actors[companionId].qi;
+ const partial=act(seal,'ABILITY_EXECUTE',{name,targetId:companionId});
+ assert.equal(partial.state.actors.pc_001.qi,beforePcQi+2,'a companion recovery seal does not suppress the tamer component');
+ assert.equal(partial.state.actors[companionId].qi,beforeBeastQi,'a companion recovery seal suppresses only that component');
+ });
+
+test('AC1-116 Pressure Point Strike v7 seals one target’s Qi techniques without inventing body injuries',async()=>{
+ const name='Pressure Point Strike',policy=ABILITY_EFFECTS_POLICY_V7;
+ for(const [oldPolicy,transferTarget,sharedVitalityTarget,bondStrike,grooming] of [
+  [ABILITY_EFFECTS_POLICY,'living','living',false,false],
+  [ABILITY_EFFECTS_POLICY_V2,'living','living',false,false],
+  [ABILITY_EFFECTS_POLICY_V3,'bonded-companion','living',false,false],
+  [ABILITY_EFFECTS_POLICY_V4,'bonded-companion','bonded-companion',false,false],
+  [ABILITY_EFFECTS_POLICY_V5,'living','living',true,false],
+  [ABILITY_EFFECTS_POLICY_V6,'living','living',false,true]
+ ]){
+  const old=await enabled(oldPolicy);
+  assert.equal(abilityEffectOptions(old).some(row=>row.name===name),false,`${oldPolicy} remains unchanged`);
+  deny(old,command('ABILITY_EXECUTE',{name,targetId:'npc_001'}),'ABILITY_EFFECT_UNSUPPORTED');
+  const options=new Map(abilityEffectOptions(old).map(row=>[row.name,row.effect]));
+  assert.equal(options.get('Qi Transfer to Companion').target,transferTarget);
+  assert.equal(options.get('Beast Bond Shared Vitality').target,sharedVitalityTarget);
+  assert.equal(!!options.get('Beast Bond Strike').requiresBond,bondStrike);
+  assert.equal(!!options.get('Beast Grooming Meditation'),grooming);
+ }
+ const s=await enabled(policy),sourceAbility=source.abilities[name],effect=abilityEffectOptions(s).find(row=>row.name===name)?.effect;
+ const current=new Map(abilityEffectOptions(s).map(row=>[row.name,row.effect]));
+ assert.equal(current.get('Qi Transfer to Companion').target,'bonded-companion');
+ assert.equal(current.get('Beast Bond Shared Vitality').target,'bonded-companion');
+ assert.equal(current.get('Beast Bond Strike').requiresBond,true);
+ assert.ok(current.get('Beast Grooming Meditation'));
+ assert.ok(effect);assert.equal(effect.kind,'silence');assert.equal(effect.target,'enemy');
+ assert.equal(sourceAbility.bonus,7);assert.equal(sourceAbility.cooldown,3);
+ assert.deepEqual(sourceAbility.requirements,[{type:'skill',amount:8,variable:'Fist Technique'},{type:'attribute',amount:8,variable:'comprehension'},{type:'resource',amount:15,variable:'Qi'}]);
+ assert.ok(effect.limits.some(limit=>/paralysis|qi deviation/i.test(limit)));
+ const hp=s.actors.npc_001.hp,cast=act(s,'ABILITY_EXECUTE',{name,targetId:'npc_001'});
+ assert.equal(cast.gate.costs.Qi,15);assert.equal(cast.state.actors.npc_001.hp,hp,'the bounded meridian seal deals no modeled HP damage');
+ assert.equal(cast.state.abilityEffects.active.silence.targetId,'npc_001');
+ assert.equal(cast.state.abilityEffects.active.silence.expiresAt,cast.state.logicalTick+effect.duration);
+ assert.equal(abilityQiBlocked(cast.state,'npc_001'),true);
+ const ended=clone(cast.state);ended.logicalTick=cast.state.abilityEffects.active.silence.expiresAt;
+ advanceAbilityEffects(cast.state,ended);assert.equal(abilityQiBlocked(ended,'npc_001'),false);
+});
+
+test('AC1-117 Sword Intent - Realm of One Cut v8 is one normal strike, not a guaranteed kill',async()=>{
+ const name='Sword Intent - Realm of One Cut',policy=ABILITY_EFFECTS_POLICY_V8;
+ for(const historicalPolicy of [ABILITY_EFFECTS_POLICY,ABILITY_EFFECTS_POLICY_V2,ABILITY_EFFECTS_POLICY_V3,ABILITY_EFFECTS_POLICY_V4,ABILITY_EFFECTS_POLICY_V5,ABILITY_EFFECTS_POLICY_V6,ABILITY_EFFECTS_POLICY_V7]){
+  const historical=await enabled(historicalPolicy);
+  assert.equal(abilityEffectOptions(historical).some(row=>row.name===name),false,`${historicalPolicy} remains unchanged`);
+  deny(historical,command('ABILITY_EXECUTE',{name,targetId:'npc_001'}),'ABILITY_EFFECT_UNSUPPORTED');
+ }
+ const s=await enabled(policy),sourceAbility=source.abilities[name];
+ const option=abilityEffectOptions(s).find(row=>row.name===name)?.effect;
+ assert.equal(sourceAbility.bonus,16);assert.equal(sourceAbility.cooldown,20);
+ assert.deepEqual(sourceAbility.requirements,[{type:'skill',amount:22,variable:'Sword Art'},{type:'attribute',amount:16,variable:'spirit'},{type:'resource',amount:60,variable:'Qi'}]);
+ assert.ok(option);assert.equal(option.kind,'strike');assert.equal(option.target,'enemy');
+ assert.equal(option.bonus,sourceAbility.bonus);assert.equal(option.masterySkill,'Sword Art');
+ assert.ok(option.limits.some(limit=>/physical damage classification is a local runtime choice/i.test(limit)));
+ assert.ok(option.limits.some(limit=>/guaranteed kill/i.test(limit)));
+ const cumulativeNames=new Set(abilityEffectOptions(s).map(row=>row.name));
+ for(const prior of ['Pressure Point Strike','Beast Grooming Meditation','Beast Bond Strike','Beast Bond Shared Vitality','Qi Transfer to Companion'])
+  assert.ok(cumulativeNames.has(prior),`v8 retains the prior bounded mapping ${prior}`);
+ const hp=s.actors.npc_001.hp,cast=act(s,'ABILITY_EXECUTE',{name,targetId:'npc_001'});
+ assert.equal(cast.gate.costs.Qi,60);
+ assert.ok(cast.state.actors.npc_001.hp<hp,'one normally rolled local strike resolves');
+ assert.ok(cast.state.actors.npc_001.hp>0,'source kill prose does not bypass combat damage');
+ assert.equal(cast.state.logicalTick,s.logicalTick+1);
+});
+
+test('AC1-118 Formation Shield v9 absorbs one Qi-classified hit without consuming on physical damage',async()=>{
+ const name='Formation Shield',policy=ABILITY_EFFECTS_POLICY_V9;
+ for(const historicalPolicy of [ABILITY_EFFECTS_POLICY,ABILITY_EFFECTS_POLICY_V2,ABILITY_EFFECTS_POLICY_V3,ABILITY_EFFECTS_POLICY_V4,ABILITY_EFFECTS_POLICY_V5,ABILITY_EFFECTS_POLICY_V6,ABILITY_EFFECTS_POLICY_V7,ABILITY_EFFECTS_POLICY_V8]){
+  const historical=await enabled(historicalPolicy);
+  assert.equal(abilityEffectOptions(historical).some(row=>row.name===name),false,`${historicalPolicy} remains unchanged`);
+  deny(historical,command('ABILITY_EXECUTE',{name}),'ABILITY_EFFECT_UNSUPPORTED');
+ }
+ const s=await enabled(policy),sourceAbility=source.abilities[name];
+ const options=abilityEffectOptions(s),effect=options.find(row=>row.name===name)?.effect;
+ assert.equal(sourceAbility.bonus,7);assert.equal(sourceAbility.cooldown,4);
+ assert.deepEqual(sourceAbility.requirements,[{type:'skill',amount:8,variable:'Formation Mastery'},{type:'resource',amount:20,variable:'Qi'}]);
+ assert.ok(effect);assert.equal(effect.kind,'ward');assert.equal(effect.target,'self');
+ assert.equal(effect.amount,7);assert.equal(effect.duration,4);assert.equal(effect.hits,1);
+ assert.equal(effect.damageTypeFilter,'qi');
+ const cumulativeNames=new Set(options.map(row=>row.name));
+ assert.ok(cumulativeNames.has('Sword Intent - Realm of One Cut'));
+ assert.ok(cumulativeNames.has('Pressure Point Strike'));
+ const cast=act(s,'ABILITY_EXECUTE',{name});
+ assert.equal(cast.gate.costs.Qi,20);
+ const physical=absorbAbilityDefense(cast.state,'pc_001',13,cast.state.logicalTick+1,'physical');
+ assert.deepEqual(physical,{damage:13,absorbed:0,reduced:0});
+ assert.equal(cast.state.abilityEffects.active.ward.hitsRemaining,1,'non-Qi damage does not consume the layer');
+ for(const damageType of ['qi','lightning','fire','ice']){
+  const qiState=clone(cast.state),qi=absorbAbilityDefense(qiState,'pc_001',13,qiState.logicalTick+1,damageType);
+  assert.deepEqual(qi,{damage:6,absorbed:7,reduced:0},`${damageType} belongs to the engine's Qi-classified damage group`);
+  assert.equal(qiState.abilityEffects.active.ward,undefined,`${damageType} consumes the single Qi-only layer`);
+ }
+ const expired=clone(cast.state),expiresAt=expired.abilityEffects.active.ward.expiresAt;
+ expired.logicalTick=expiresAt;advanceAbilityEffects(cast.state,expired);
+ assert.equal(expired.abilityEffects.active.ward,undefined,'the layer expires at its bounded tick');
+});
+
+test('AC1-119 Elemental Harmony v10 absorbs one elemental hit without consuming on other damage',async()=>{
+ const name='Elemental Harmony',policy=ABILITY_EFFECTS_POLICY_V10;
+ for(const historicalPolicy of [ABILITY_EFFECTS_POLICY,ABILITY_EFFECTS_POLICY_V2,ABILITY_EFFECTS_POLICY_V3,ABILITY_EFFECTS_POLICY_V4,ABILITY_EFFECTS_POLICY_V5,ABILITY_EFFECTS_POLICY_V6,ABILITY_EFFECTS_POLICY_V7,ABILITY_EFFECTS_POLICY_V8,ABILITY_EFFECTS_POLICY_V9]){
+  const historical=await enabled(historicalPolicy);
+  assert.equal(abilityEffectOptions(historical).some(row=>row.name===name),false,`${historicalPolicy} remains unchanged`);
+  deny(historical,command('ABILITY_EXECUTE',{name}),'ABILITY_EFFECT_UNSUPPORTED');
+ }
+ const s=await enabled(policy),sourceAbility=source.abilities[name];
+ const options=abilityEffectOptions(s),effect=options.find(row=>row.name===name)?.effect;
+ assert.equal(sourceAbility.bonus,8);assert.equal(sourceAbility.cooldown,10);
+ assert.deepEqual(sourceAbility.requirements,[{type:'skill',amount:18,variable:'Qi Circulation'},{type:'attribute',amount:14,variable:'comprehension'},{type:'resource',amount:40,variable:'Qi'}]);
+ assert.ok(effect);assert.equal(effect.kind,'ward');assert.equal(effect.target,'self');
+ assert.equal(effect.amount,8);assert.equal(effect.duration,4);assert.equal(effect.hits,1);
+ assert.equal(effect.damageTypeFilter,'elemental');
+ assert.ok(effect.limits.includes('Only fire, ice, and lightning damage can consume this ward; physical and untyped Qi damage pass through'));
+ assert.ok(effect.limits.includes('No Qi-type harmonization or environmental adaptation is modeled'));
+ const cast=act(s,'ABILITY_EXECUTE',{name});
+ assert.equal(cast.gate.costs.Qi,40);
+ for(const damageType of ['physical','qi']){
+  const passState=clone(cast.state),pass=absorbAbilityDefense(passState,'pc_001',13,passState.logicalTick+1,damageType);
+  assert.deepEqual(pass,{damage:13,absorbed:0,reduced:0},`${damageType} is not elemental damage`);
+  assert.equal(passState.abilityEffects.active.ward.hitsRemaining,1,`${damageType} does not consume the layer`);
+ }
+ for(const damageType of ['fire','ice','lightning']){
+  const elementalState=clone(cast.state),hit=absorbAbilityDefense(elementalState,'pc_001',13,elementalState.logicalTick+1,damageType);
+  assert.deepEqual(hit,{damage:5,absorbed:8,reduced:0},`${damageType} consumes the elemental layer`);
+  assert.equal(elementalState.abilityEffects.active.ward,undefined);
+ }
+});
+
+test('AC1-120 Corrupted Qi Drain v11 transfers bounded Qi only after a damaging contact strike',async()=>{
+ const name='Corrupted Qi Drain',policy=ABILITY_EFFECTS_POLICY_V11;
+ for(const historicalPolicy of [ABILITY_EFFECTS_POLICY,ABILITY_EFFECTS_POLICY_V2,ABILITY_EFFECTS_POLICY_V3,ABILITY_EFFECTS_POLICY_V4,ABILITY_EFFECTS_POLICY_V5,ABILITY_EFFECTS_POLICY_V6,ABILITY_EFFECTS_POLICY_V7,ABILITY_EFFECTS_POLICY_V8,ABILITY_EFFECTS_POLICY_V9,ABILITY_EFFECTS_POLICY_V10]){
+  const historical=await enabled(historicalPolicy);
+  assert.equal(abilityEffectOptions(historical).some(row=>row.name===name),false,`${historicalPolicy} remains unchanged`);
+  deny(historical,command('ABILITY_EXECUTE',{name,targetId:'npc_001'}),'ABILITY_EFFECT_UNSUPPORTED');
+ }
+ const s=await enabled(policy),sourceAbility=source.abilities[name];
+ const effect=abilityEffectOptions(s).find(row=>row.name===name)?.effect;
+ assert.equal(sourceAbility.bonus,3);assert.equal(sourceAbility.cooldown,6);
+ assert.deepEqual(sourceAbility.requirements,[{type:'skill',amount:3,variable:'Qi Circulation'},{type:'attribute',amount:2,variable:'spirit'},{type:'skill',amount:2,variable:'Corrupted Qi Cultivation'}]);
+ assert.ok(effect);assert.equal(effect.kind,'strike');assert.equal(effect.target,'enemy');
+ assert.equal(effect.bonus,3);assert.equal(effect.damageType,'physical');
+ assert.equal(effect.masterySkill,'Corrupted Qi Cultivation');assert.equal(effect.qiTransferPerHit,3);
+ assert.ok(effect.limits.includes('3 Qi per landed damaging contact strike is a local cap derived from source bonus; source gives no transfer amount'));
+ assert.ok(effect.limits.includes('Tainted Qi processing, personality shifts, and public demonic reputation are not modeled'));
+ s.actors.pc_001.qi-=10;
+ const hit=act(s,'ABILITY_EXECUTE',{name,targetId:'npc_001'},20);
+ assert.ok(hit.state.actors.npc_001.hp<s.actors.npc_001.hp);
+ assert.equal(hit.gate.costs.Qi,undefined,'source declares no Qi cost');
+ assert.equal(hit.state.actors.pc_001.qi,s.actors.pc_001.qi+3);
+ assert.equal(hit.state.actors.npc_001.qi,s.actors.npc_001.qi-3);
+ assert.match(hit.summary,/transferred 3 Qi/);
+ assert.equal(hit.state.logicalTick,s.logicalTick+1);
+
+ const low=await enabled(policy);low.actors.pc_001.qi-=10;low.actors.npc_001.qi=2;
+ const capped=act(low,'ABILITY_EXECUTE',{name,targetId:'npc_001'},20);
+ assert.equal(capped.state.actors.pc_001.qi,low.actors.pc_001.qi+2);
+ assert.equal(capped.state.actors.npc_001.qi,0);
+ assert.match(capped.summary,/transferred 2 Qi/);
+
+ const miss=await enabled(policy);miss.actors.pc_001.qi-=10;miss.actors.npc_001.defenseRating=100000;
+ const missed=act(miss,'ABILITY_EXECUTE',{name,targetId:'npc_001'},1);
+ assert.match(missed.summary,/missed/);
+ assert.equal(missed.state.actors.pc_001.qi,miss.actors.pc_001.qi);
+  assert.equal(missed.state.actors.npc_001.qi,miss.actors.npc_001.qi);
+ });
+
+test('AC1-121 Mercy Art - Compassionate Strike v12 cannot defeat its target',async()=>{
+ const name='Mercy Art - Compassionate Strike',policy=ABILITY_EFFECTS_POLICY_V12;
+ for(const historicalPolicy of [ABILITY_EFFECTS_POLICY,ABILITY_EFFECTS_POLICY_V2,ABILITY_EFFECTS_POLICY_V3,ABILITY_EFFECTS_POLICY_V4,ABILITY_EFFECTS_POLICY_V5,ABILITY_EFFECTS_POLICY_V6,ABILITY_EFFECTS_POLICY_V7,ABILITY_EFFECTS_POLICY_V8,ABILITY_EFFECTS_POLICY_V9,ABILITY_EFFECTS_POLICY_V10,ABILITY_EFFECTS_POLICY_V11]){
+  const historical=await enabled(historicalPolicy);
+  assert.equal(abilityEffectOptions(historical).some(row=>row.name===name),false,`${historicalPolicy} remains unchanged`);
+  deny(historical,command('ABILITY_EXECUTE',{name,targetId:'npc_001'}),'ABILITY_EFFECT_UNSUPPORTED');
+ }
+ const s=await enabled(policy),sourceAbility=source.abilities[name];
+ const effect=abilityEffectOptions(s).find(row=>row.name===name)?.effect;
+ assert.equal(sourceAbility.bonus,2);assert.equal(sourceAbility.cooldown,1);
+ assert.deepEqual(sourceAbility.requirements,[{type:'skill',amount:3,variable:'Mercy Art'}]);
+ assert.ok(effect);assert.equal(effect.kind,'strike');assert.equal(effect.target,'enemy');
+ assert.equal(effect.bonus,2);assert.equal(effect.damageType,'physical');
+ assert.equal(effect.masterySkill,'Mercy Art');assert.equal(effect.nonlethal,true);
+ assert.ok(effect.limits.includes('Target HP cannot fall below 1; stabilization and bleeding prevention are not modeled'));
+ const target=s.actors.npc_001;target.hp=5;
+ const hit=act(s,'ABILITY_EXECUTE',{name,targetId:'npc_001'},20);
+ assert.equal(hit.gate.costs.Qi,undefined,'source declares no Qi cost');
+ assert.equal(hit.state.actors.npc_001.hp,1);
+ assert.equal(hit.state.actors.npc_001.alive,true);
+ assert.match(hit.summary,/nonlethal/);
+ assert.equal(hit.state.logicalTick,s.logicalTick+1);
+ assert.equal(hit.state.sourceSystems.lastUsed[name],hit.state.logicalTick);
+
+ const atFloor=await enabled(policy);atFloor.actors.npc_001.hp=1;
+ const zeroDamage=act(atFloor,'ABILITY_EXECUTE',{name,targetId:'npc_001'},20);
+ assert.equal(zeroDamage.state.actors.npc_001.hp,1);
+ assert.equal(zeroDamage.state.actors.npc_001.alive,true);
+ assert.match(zeroDamage.summary,/0 physical HP damage/);
+});
+
+test('AC1-122 Tribulation Shield v13 absorbs only lightning or Qi-classified hits',async()=>{
+ const name='Tribulation Shield',policy=ABILITY_EFFECTS_POLICY_V13;
+ for(const historicalPolicy of [ABILITY_EFFECTS_POLICY,ABILITY_EFFECTS_POLICY_V2,ABILITY_EFFECTS_POLICY_V3,ABILITY_EFFECTS_POLICY_V4,ABILITY_EFFECTS_POLICY_V5,ABILITY_EFFECTS_POLICY_V6,ABILITY_EFFECTS_POLICY_V7,ABILITY_EFFECTS_POLICY_V8,ABILITY_EFFECTS_POLICY_V9,ABILITY_EFFECTS_POLICY_V10,ABILITY_EFFECTS_POLICY_V11,ABILITY_EFFECTS_POLICY_V12]){
+  const historical=await enabled(historicalPolicy);
+  assert.equal(abilityEffectOptions(historical).some(row=>row.name===name),false,`${historicalPolicy} remains unchanged`);
+  deny(historical,command('ABILITY_EXECUTE',{name}),'ABILITY_EFFECT_UNSUPPORTED');
+ }
+ const s=await enabled(policy),sourceAbility=source.abilities[name];
+ const effect=abilityEffectOptions(s).find(row=>row.name===name)?.effect;
+ assert.equal(sourceAbility.bonus,12);assert.equal(sourceAbility.cooldown,12);
+ assert.deepEqual(sourceAbility.requirements,[{type:'skill',amount:18,variable:'Qi Circulation'},{type:'attribute',amount:14,variable:'endurance'},{type:'resource',amount:45,variable:'Qi'}]);
+ assert.ok(effect);assert.equal(effect.kind,'ward');assert.equal(effect.target,'self');
+ assert.equal(effect.amount,12);assert.equal(effect.duration,4);assert.equal(effect.hits,1);
+ assert.equal(effect.damageTypeFilter,'lightning-or-qi');
+ assert.equal(effect.masterySkill,'Qi Circulation');
+ assert.ok(effect.limits.includes('Only lightning or Qi-classified hits can consume this ward; divine Qi is not distinguished from other Qi damage'));
+ assert.ok(effect.limits.includes('Four-tick lifetime is a local bound; source gives no duration'));
+ const cast=act(s,'ABILITY_EXECUTE',{name});
+ assert.equal(cast.gate.costs.Qi,45);
+ for(const damageType of ['physical','fire','ice']){
+  const passState=clone(cast.state),pass=absorbAbilityDefense(passState,'pc_001',13,passState.logicalTick+1,damageType);
+  assert.deepEqual(pass,{damage:13,absorbed:0,reduced:0},`${damageType} passes through`);
+  assert.equal(passState.abilityEffects.active.ward.hitsRemaining,1,`${damageType} does not consume the layer`);
+ }
+ for(const damageType of ['qi','lightning']){
+  const wardState=clone(cast.state),hit=absorbAbilityDefense(wardState,'pc_001',13,wardState.logicalTick+1,damageType);
+  assert.deepEqual(hit,{damage:1,absorbed:12,reduced:0},`${damageType} consumes the ward`);
+  assert.equal(wardState.abilityEffects.active.ward,undefined);
+ }
+});
+
+test('AC1-123 Frost and Flame Ward v14 filters fire and ice without consuming on other damage',async()=>{
+ const name='Frost and Flame Ward',policy=ABILITY_EFFECTS_POLICY_V14;
+ for(const historicalPolicy of [ABILITY_EFFECTS_POLICY,ABILITY_EFFECTS_POLICY_V2,ABILITY_EFFECTS_POLICY_V3,ABILITY_EFFECTS_POLICY_V4,ABILITY_EFFECTS_POLICY_V5,ABILITY_EFFECTS_POLICY_V6,ABILITY_EFFECTS_POLICY_V7,ABILITY_EFFECTS_POLICY_V8,ABILITY_EFFECTS_POLICY_V9,ABILITY_EFFECTS_POLICY_V10,ABILITY_EFFECTS_POLICY_V11,ABILITY_EFFECTS_POLICY_V12,ABILITY_EFFECTS_POLICY_V13]){
+  const historical=await enabled(historicalPolicy);
+  assert.equal(abilityEffectOptions(historical).some(row=>row.name===name),false,`${historicalPolicy} remains unchanged`);
+  deny(historical,command('ABILITY_EXECUTE',{name}),'ABILITY_EFFECT_UNSUPPORTED');
+ }
+ const s=await enabled(policy),sourceAbility=source.abilities[name];
+ const effect=abilityEffectOptions(s).find(row=>row.name===name)?.effect;
+ assert.equal(sourceAbility.bonus,23);assert.equal(sourceAbility.cooldown,6);
+ assert.deepEqual(sourceAbility.requirements,[{type:'skill',amount:76,variable:'Body Tempering'},{type:'attribute',amount:25,variable:'endurance'},{type:'resource',amount:64,variable:'Qi'}]);
+ assert.ok(effect);assert.equal(effect.kind,'ward');assert.equal(effect.target,'self');
+ assert.equal(effect.amount,23);assert.equal(effect.duration,4);assert.equal(effect.hits,1);
+ assert.equal(effect.damageTypeFilter,'fire-or-ice');assert.equal(effect.masterySkill,'Body Tempering');
+ assert.ok(effect.limits.includes('Only fire and ice damage types can consume this ward; ambient environmental exposure is not modeled'));
+ assert.ok(effect.limits.includes('Physical and poison damage pass through without consuming the ward'));
+ const cast=act(s,'ABILITY_EXECUTE',{name});
+ assert.equal(cast.gate.costs.Qi,64);
+ for(const damageType of ['physical','poison','qi','lightning']){
+  const passState=clone(cast.state),pass=absorbAbilityDefense(passState,'pc_001',30,passState.logicalTick+1,damageType);
+  assert.deepEqual(pass,{damage:30,absorbed:0,reduced:0},`${damageType} passes through`);
+  assert.equal(passState.abilityEffects.active.ward.hitsRemaining,1,`${damageType} does not consume the layer`);
+ }
+ for(const damageType of ['fire','ice']){
+  const wardState=clone(cast.state),hit=absorbAbilityDefense(wardState,'pc_001',30,wardState.logicalTick+1,damageType);
+  assert.deepEqual(hit,{damage:7,absorbed:23,reduced:0},`${damageType} consumes the ward`);
+  assert.equal(wardState.abilityEffects.active.ward,undefined);
+ }
+});
+
+test('AC1-124 Phantom Trace v15 grants a single bounded afterimage ward',async()=>{
+ const name='Phantom Trace',policy=ABILITY_EFFECTS_POLICY_V15;
+ for(const historicalPolicy of [ABILITY_EFFECTS_POLICY,ABILITY_EFFECTS_POLICY_V2,ABILITY_EFFECTS_POLICY_V3,ABILITY_EFFECTS_POLICY_V4,ABILITY_EFFECTS_POLICY_V5,ABILITY_EFFECTS_POLICY_V6,ABILITY_EFFECTS_POLICY_V7,ABILITY_EFFECTS_POLICY_V8,ABILITY_EFFECTS_POLICY_V9,ABILITY_EFFECTS_POLICY_V10,ABILITY_EFFECTS_POLICY_V11,ABILITY_EFFECTS_POLICY_V12,ABILITY_EFFECTS_POLICY_V13,ABILITY_EFFECTS_POLICY_V14]){
+  const historical=await enabled(historicalPolicy);
+  assert.equal(abilityEffectOptions(historical).some(row=>row.name===name),false,`${historicalPolicy} remains unchanged`);
+  deny(historical,command('ABILITY_EXECUTE',{name}),'ABILITY_EFFECT_UNSUPPORTED');
+ }
+ const s=await enabled(policy),sourceAbility=source.abilities[name];
+ const effect=abilityEffectOptions(s).find(row=>row.name===name)?.effect;
+ assert.equal(sourceAbility.bonus,7);assert.equal(sourceAbility.cooldown,5);
+ assert.deepEqual(sourceAbility.requirements,[{type:'skill',amount:5,variable:'Movement Art'},{type:'attribute',amount:10,variable:'agility'},{type:'resource',amount:15,variable:'Qi'}]);
+ assert.ok(effect);assert.equal(effect.kind,'ward');assert.equal(effect.target,'self');
+ assert.equal(effect.amount,7);assert.equal(effect.duration,1);assert.equal(effect.hits,1);
+ assert.equal(effect.scope,'Self only: one incoming hit absorbs up to 7 damage for 1 tick');
+ assert.ok(effect.limits.includes('7 absorption and 1-tick duration are local bounds derived from source bonus and next-hit resolution'));
+ assert.ok(effect.limits.includes('No afterimage construct, displacement behind or beside an opponent, or blind-side follow-up strike is modeled'));
+ const cast=act(s,'ABILITY_EXECUTE',{name});
+ assert.equal(cast.gate.costs.Qi,15);
+ for(const damageType of ['physical','qi']){
+  const wardState=clone(cast.state),hit=absorbAbilityDefense(wardState,'pc_001',10,cast.state.logicalTick+1,damageType);
+  assert.deepEqual(hit,{damage:3,absorbed:7,reduced:0},`${damageType} consumes the generic ward`);
+  assert.equal(wardState.abilityEffects.active.ward,undefined);
+ }
+});
+
+test('AC1-125 Abyssal Grasp v16 restrains one local target without damage or dimensional reach',async()=>{
+ const name='Abyssal Grasp',policy=ABILITY_EFFECTS_POLICY_V16;
+ for(const historicalPolicy of [ABILITY_EFFECTS_POLICY,ABILITY_EFFECTS_POLICY_V2,ABILITY_EFFECTS_POLICY_V3,ABILITY_EFFECTS_POLICY_V4,ABILITY_EFFECTS_POLICY_V5,ABILITY_EFFECTS_POLICY_V6,ABILITY_EFFECTS_POLICY_V7,ABILITY_EFFECTS_POLICY_V8,ABILITY_EFFECTS_POLICY_V9,ABILITY_EFFECTS_POLICY_V10,ABILITY_EFFECTS_POLICY_V11,ABILITY_EFFECTS_POLICY_V12,ABILITY_EFFECTS_POLICY_V13,ABILITY_EFFECTS_POLICY_V14,ABILITY_EFFECTS_POLICY_V15]){
+  const historical=await enabled(historicalPolicy);
+  assert.equal(abilityEffectOptions(historical).some(row=>row.name===name),false,`${historicalPolicy} remains unchanged`);
+  deny(historical,command('ABILITY_EXECUTE',{name,targetId:'npc_001'}),'ABILITY_EFFECT_UNSUPPORTED');
+ }
+ const s=await enabled(policy),sourceAbility=source.abilities[name];
+ const effect=abilityEffectOptions(s).find(row=>row.name===name)?.effect;
+ assert.equal(sourceAbility.bonus,10);assert.equal(sourceAbility.cooldown,8);
+ assert.deepEqual(sourceAbility.requirements,[{type:'skill',amount:16,variable:'Shadow Qi Cultivation'},{type:'skill',amount:12,variable:'Soul Cultivation'},{type:'resource',amount:40,variable:'Qi'}]);
+ assert.ok(effect);assert.equal(effect.kind,'bind');assert.equal(effect.target,'enemy');
+ assert.equal(effect.duration,2);assert.equal(effect.qiPerTick,0);
+ assert.equal(effect.masterySkill,'Shadow Qi Cultivation');
+ assert.equal(effect.scope,'One local target: non-damaging movement restraint for 2 ticks');
+ assert.ok(effect.limits.includes('Two-tick restraint is a local bound; source gives no duration'));
+ assert.ok(effect.limits.includes('No dimensional reach, barrier bypass, crushing damage, or forced dragging is modeled'));
+ const cast=act(s,'ABILITY_EXECUTE',{name,targetId:'npc_001'});
+ assert.equal(cast.gate.costs.Qi,40);
+ assert.equal(cast.state.actors.pc_001.qi,s.actors.pc_001.qi-40);
+ assert.equal(cast.state.actors.npc_001.hp,s.actors.npc_001.hp,'the local grasp does not invent HP damage');
+ assert.equal(cast.state.actors.npc_001.qi,s.actors.npc_001.qi,'the local grasp does not drain Qi');
+ assert.equal(abilityMovementBlocked(cast.state,'npc_001'),true);
+ const nextTick=clone(cast.state);nextTick.logicalTick++;
+ assert.equal(abilityMovementBlocked(nextTick,'npc_001'),true);
+ const expired=clone(cast.state);expired.logicalTick+=2;advanceAbilityEffects(cast.state,expired);
+ assert.equal(abilityMovementBlocked(expired,'npc_001'),false);
+});
+
+test('AC1-126 Vine Binding Field v17 restrains one local target without area capture or Qi drain',async()=>{
+ const name='Vine Binding Field',policy=ABILITY_EFFECTS_POLICY_V17;
+ for(const historicalPolicy of [ABILITY_EFFECTS_POLICY,ABILITY_EFFECTS_POLICY_V2,ABILITY_EFFECTS_POLICY_V3,ABILITY_EFFECTS_POLICY_V4,ABILITY_EFFECTS_POLICY_V5,ABILITY_EFFECTS_POLICY_V6,ABILITY_EFFECTS_POLICY_V7,ABILITY_EFFECTS_POLICY_V8,ABILITY_EFFECTS_POLICY_V9,ABILITY_EFFECTS_POLICY_V10,ABILITY_EFFECTS_POLICY_V11,ABILITY_EFFECTS_POLICY_V12,ABILITY_EFFECTS_POLICY_V13,ABILITY_EFFECTS_POLICY_V14,ABILITY_EFFECTS_POLICY_V15,ABILITY_EFFECTS_POLICY_V16]){
+  const historical=await enabled(historicalPolicy);
+  assert.equal(abilityEffectOptions(historical).some(row=>row.name===name),false,`${historicalPolicy} remains unchanged`);
+  deny(historical,command('ABILITY_EXECUTE',{name,targetId:'npc_001'}),'ABILITY_EFFECT_UNSUPPORTED');
+ }
+ const s=await enabled(policy),sourceAbility=source.abilities[name];
+ const effect=abilityEffectOptions(s).find(row=>row.name===name)?.effect;
+ assert.equal(sourceAbility.bonus,7);assert.equal(sourceAbility.cooldown,5);
+ assert.deepEqual(sourceAbility.requirements,[{type:'skill',amount:12,variable:'Spirit Farming'},{type:'skill',amount:10,variable:'Wood Qi Cultivation'},{type:'resource',amount:25,variable:'Qi'}]);
+ assert.ok(effect);assert.equal(effect.kind,'bind');assert.equal(effect.target,'enemy');
+ assert.equal(effect.duration,3);assert.equal(effect.qiPerTick,0);
+ assert.equal(effect.masterySkill,'Spirit Farming');
+ assert.equal(effect.scope,'One local target: non-damaging movement restraint for 3 ticks');
+ assert.ok(effect.limits.includes('Three-tick restraint is a local bound; source gives no duration'));
+ assert.ok(effect.limits.includes('Only one already-local target can be bound; wide-area vines, Qi drain, and soil enrichment are not modeled'));
+ const cast=act(s,'ABILITY_EXECUTE',{name,targetId:'npc_001'});
+ assert.equal(cast.gate.costs.Qi,25);
+ assert.equal(cast.state.actors.pc_001.qi,s.actors.pc_001.qi-25);
+ assert.equal(cast.state.actors.npc_001.hp,s.actors.npc_001.hp);
+ assert.equal(cast.state.actors.npc_001.qi,s.actors.npc_001.qi);
+ assert.equal(abilityMovementBlocked(cast.state,'npc_001'),true);
+ const nextTick=clone(cast.state);nextTick.logicalTick++;
+ advanceAbilityEffects(cast.state,nextTick);
+ assert.equal(nextTick.actors.npc_001.qi,s.actors.npc_001.qi,'the bounded bind does not drain Qi');
+ assert.equal(abilityMovementBlocked(nextTick,'npc_001'),true);
+});
+
+test('AC1-127 Chain Art - Binding Realm v18 restrains one local target without area chains or Qi drain',async()=>{
+ const name='Chain Art - Binding Realm',policy=ABILITY_EFFECTS_POLICY_V18;
+ for(const historicalPolicy of [ABILITY_EFFECTS_POLICY,ABILITY_EFFECTS_POLICY_V2,ABILITY_EFFECTS_POLICY_V3,ABILITY_EFFECTS_POLICY_V4,ABILITY_EFFECTS_POLICY_V5,ABILITY_EFFECTS_POLICY_V6,ABILITY_EFFECTS_POLICY_V7,ABILITY_EFFECTS_POLICY_V8,ABILITY_EFFECTS_POLICY_V9,ABILITY_EFFECTS_POLICY_V10,ABILITY_EFFECTS_POLICY_V11,ABILITY_EFFECTS_POLICY_V12,ABILITY_EFFECTS_POLICY_V13,ABILITY_EFFECTS_POLICY_V14,ABILITY_EFFECTS_POLICY_V15,ABILITY_EFFECTS_POLICY_V16,ABILITY_EFFECTS_POLICY_V17]){
+  const historical=await enabled(historicalPolicy);
+  assert.equal(abilityEffectOptions(historical).some(row=>row.name===name),false,`${historicalPolicy} remains unchanged`);
+  deny(historical,command('ABILITY_EXECUTE',{name,targetId:'npc_001'}),'ABILITY_EFFECT_UNSUPPORTED');
+ }
+ const s=await enabled(policy),sourceAbility=source.abilities[name];
+ const effect=abilityEffectOptions(s).find(row=>row.name===name)?.effect;
+ assert.equal(sourceAbility.bonus,13);assert.equal(sourceAbility.cooldown,12);
+ assert.deepEqual(sourceAbility.requirements,[{type:'skill',amount:18,variable:'Chain Fighting'},{type:'skill',amount:14,variable:'Qi Circulation'},{type:'resource',amount:50,variable:'Qi'}]);
+ assert.ok(effect);assert.equal(effect.kind,'bind');assert.equal(effect.target,'enemy');
+ assert.equal(effect.duration,3);assert.equal(effect.qiPerTick,0);
+ assert.equal(effect.masterySkill,'Chain Fighting');
+ assert.equal(effect.scope,'One local target: non-damaging movement restraint for 3 ticks');
+ assert.ok(effect.limits.includes('Three-tick restraint is a local bound; source gives no duration'));
+ assert.ok(effect.limits.includes('No area-wide binding, chain strikes, Qi drain, or ally pass-through is modeled'));
+ const cast=act(s,'ABILITY_EXECUTE',{name,targetId:'npc_001'});
+ assert.equal(cast.gate.costs.Qi,50);
+ assert.equal(cast.state.actors.pc_001.qi,s.actors.pc_001.qi-50);
+ assert.equal(cast.state.actors.npc_001.hp,s.actors.npc_001.hp);
+ assert.equal(cast.state.actors.npc_001.qi,s.actors.npc_001.qi);
+ assert.equal(abilityMovementBlocked(cast.state,'npc_001'),true);
+ const expired=clone(cast.state);expired.logicalTick+=3;advanceAbilityEffects(cast.state,expired);
+ assert.equal(abilityMovementBlocked(expired,'npc_001'),false);
+});
+
+test('AC1-128 Heavenly Seal Formation v19 seals one local target’s Qi techniques without area or escape claims',async()=>{
+ const name='Heavenly Seal Formation',policy=ABILITY_EFFECTS_POLICY_V19;
+ for(const historicalPolicy of [ABILITY_EFFECTS_POLICY,ABILITY_EFFECTS_POLICY_V2,ABILITY_EFFECTS_POLICY_V3,ABILITY_EFFECTS_POLICY_V4,ABILITY_EFFECTS_POLICY_V5,ABILITY_EFFECTS_POLICY_V6,ABILITY_EFFECTS_POLICY_V7,ABILITY_EFFECTS_POLICY_V8,ABILITY_EFFECTS_POLICY_V9,ABILITY_EFFECTS_POLICY_V10,ABILITY_EFFECTS_POLICY_V11,ABILITY_EFFECTS_POLICY_V12,ABILITY_EFFECTS_POLICY_V13,ABILITY_EFFECTS_POLICY_V14,ABILITY_EFFECTS_POLICY_V15,ABILITY_EFFECTS_POLICY_V16,ABILITY_EFFECTS_POLICY_V17,ABILITY_EFFECTS_POLICY_V18]){
+  const historical=await enabled(historicalPolicy);
+  assert.equal(abilityEffectOptions(historical).some(row=>row.name===name),false,`${historicalPolicy} remains unchanged`);
+  deny(historical,command('ABILITY_EXECUTE',{name,targetId:'npc_001'}),'ABILITY_EFFECT_UNSUPPORTED');
+ }
+ const s=await enabled(policy),sourceAbility=source.abilities[name];
+ const effect=abilityEffectOptions(s).find(row=>row.name===name)?.effect;
+ assert.equal(sourceAbility.bonus,10);assert.equal(sourceAbility.cooldown,15);
+ assert.deepEqual(sourceAbility.requirements,[{type:'skill',amount:10,variable:'Formation Mastery'},{type:'resource',amount:50,variable:'Qi'}]);
+ assert.ok(effect);assert.equal(effect.kind,'silence');assert.equal(effect.target,'enemy');
+ assert.equal(effect.duration,3);assert.equal(effect.blocksRecovery,false);
+ assert.equal(effect.masterySkill,'Formation Mastery');
+ assert.equal(effect.scope,'One local target: Qi-costing techniques sealed for 3 ticks');
+ assert.ok(effect.limits.includes('Three-tick seal is a local bound; source gives no duration'));
+ assert.ok(effect.limits.includes('No area formation, multiple targets, or break-free action is modeled'));
+ const cast=act(s,'ABILITY_EXECUTE',{name,targetId:'npc_001'});
+ assert.equal(cast.gate.costs.Qi,50);
+ assert.equal(cast.state.actors.pc_001.qi,s.actors.pc_001.qi-50);
+ assert.equal(cast.state.actors.npc_001.hp,s.actors.npc_001.hp);
+ assert.equal(cast.state.actors.npc_001.qi,s.actors.npc_001.qi);
+ assert.equal(abilityQiBlocked(cast.state,'npc_001'),true);
+ assert.equal(abilityQiBlocked(cast.state,'npc_001',true),false,'Qi recovery is not blocked by this local seal');
+ const expired=clone(cast.state);expired.logicalTick+=3;advanceAbilityEffects(cast.state,expired);
+ assert.equal(abilityQiBlocked(expired,'npc_001'),false);
+});
+
+test('AC1-129 Rune of Ignition v20 resolves one local fire strike without a deployed trap or area blast',async()=>{
+ const name='Rune of Ignition',policy=ABILITY_EFFECTS_POLICY_V20;
+ for(const historicalPolicy of [ABILITY_EFFECTS_POLICY,ABILITY_EFFECTS_POLICY_V2,ABILITY_EFFECTS_POLICY_V3,ABILITY_EFFECTS_POLICY_V4,ABILITY_EFFECTS_POLICY_V5,ABILITY_EFFECTS_POLICY_V6,ABILITY_EFFECTS_POLICY_V7,ABILITY_EFFECTS_POLICY_V8,ABILITY_EFFECTS_POLICY_V9,ABILITY_EFFECTS_POLICY_V10,ABILITY_EFFECTS_POLICY_V11,ABILITY_EFFECTS_POLICY_V12,ABILITY_EFFECTS_POLICY_V13,ABILITY_EFFECTS_POLICY_V14,ABILITY_EFFECTS_POLICY_V15,ABILITY_EFFECTS_POLICY_V16,ABILITY_EFFECTS_POLICY_V17,ABILITY_EFFECTS_POLICY_V18,ABILITY_EFFECTS_POLICY_V19]){
+  const historical=await enabled(historicalPolicy);
+  assert.equal(abilityEffectOptions(historical).some(row=>row.name===name),false,`${historicalPolicy} remains unchanged`);
+  deny(historical,command('ABILITY_EXECUTE',{name,targetId:'npc_001'}),'ABILITY_EFFECT_UNSUPPORTED');
+ }
+ const s=await enabled(policy),sourceAbility=source.abilities[name];
+ const effect=abilityEffectOptions(s).find(row=>row.name===name)?.effect;
+ assert.equal(sourceAbility.bonus,7);assert.equal(sourceAbility.cooldown,3);
+ assert.deepEqual(sourceAbility.requirements,[{type:'skill',amount:8,variable:'Rune Carving'},{type:'resource',amount:20,variable:'Qi'}]);
+ assert.ok(effect);assert.equal(effect.kind,'strike');assert.equal(effect.target,'enemy');
+ assert.equal(effect.bonus,7);assert.equal(effect.damageType,'fire');
+ assert.equal(effect.masterySkill,'Rune Carving');
+ assert.equal(effect.scope,'One local target: one fire-aspected explosive rune strike');
+ assert.ok(effect.limits.includes('Only one local target is modeled; no deployed trap, step trigger, area blast, or invested-Qi scaling'));
+ const cast=act(s,'ABILITY_EXECUTE',{name,targetId:'npc_001'});
+ assert.equal(cast.gate.costs.Qi,20);
+ assert.equal(cast.state.actors.pc_001.qi,s.actors.pc_001.qi-20);
+ assert.ok(cast.state.actors.npc_001.hp<s.actors.npc_001.hp,'the local fire strike uses the normal combat resolver');
+});
+
+test('AC1-130 Ghost Face True Assassination v21 resolves one normal strike without invisibility or guaranteed lethality',async()=>{
+ const name='Ghost Face True Assassination',policy=ABILITY_EFFECTS_POLICY_V21;
+ for(const historicalPolicy of [ABILITY_EFFECTS_POLICY,ABILITY_EFFECTS_POLICY_V2,ABILITY_EFFECTS_POLICY_V3,ABILITY_EFFECTS_POLICY_V4,ABILITY_EFFECTS_POLICY_V5,ABILITY_EFFECTS_POLICY_V6,ABILITY_EFFECTS_POLICY_V7,ABILITY_EFFECTS_POLICY_V8,ABILITY_EFFECTS_POLICY_V9,ABILITY_EFFECTS_POLICY_V10,ABILITY_EFFECTS_POLICY_V11,ABILITY_EFFECTS_POLICY_V12,ABILITY_EFFECTS_POLICY_V13,ABILITY_EFFECTS_POLICY_V14,ABILITY_EFFECTS_POLICY_V15,ABILITY_EFFECTS_POLICY_V16,ABILITY_EFFECTS_POLICY_V17,ABILITY_EFFECTS_POLICY_V18,ABILITY_EFFECTS_POLICY_V19,ABILITY_EFFECTS_POLICY_V20]){
+  const historical=await enabled(historicalPolicy);
+  assert.equal(abilityEffectOptions(historical).some(row=>row.name===name),false,`${historicalPolicy} remains unchanged`);
+  deny(historical,command('ABILITY_EXECUTE',{name,targetId:'npc_001'}),'ABILITY_EFFECT_UNSUPPORTED');
+ }
+ const s=await enabled(policy),sourceAbility=source.abilities[name];
+ const effect=abilityEffectOptions(s).find(row=>row.name===name)?.effect;
+ assert.equal(sourceAbility.bonus,6);assert.equal(sourceAbility.cooldown,12);
+ assert.deepEqual(sourceAbility.requirements,[{type:'skill',amount:4,variable:'Stealth'},{type:'skill',amount:3,variable:'Movement Art'},{type:'skill',amount:35,variable:'Stealth'}]);
+ assert.ok(effect);assert.equal(effect.kind,'strike');assert.equal(effect.target,'enemy');
+ assert.equal(effect.bonus,6);assert.equal(effect.damageType,'physical');
+ assert.equal(effect.masterySkill,'Stealth');
+ assert.equal(effect.scope,'One local target: one normally rolled physical strike');
+ assert.ok(effect.limits.includes('No invisibility, guaranteed lethality, or hundred-contract/secret-ritual acquisition gate is modeled'));
+ const cast=act(s,'ABILITY_EXECUTE',{name,targetId:'npc_001'});
+ assert.equal(cast.state.actors.pc_001.qi,s.actors.pc_001.qi,'the source declares no resource cost');
+ assert.ok(cast.state.actors.npc_001.hp<s.actors.npc_001.hp,'the existing strike resolver handles the attack');
+ assert.ok(cast.state.actors.npc_001.hp>0,'the source lethal claim is not guaranteed');
+});
+
+test('AC1-131 Qi Combustion v22 is one normal fire-aspected strike without dynamic Qi-burn scaling',async()=>{
+ const name='Qi Combustion',policy=ABILITY_EFFECTS_POLICY_V22;
+ for(const historicalPolicy of [ABILITY_EFFECTS_POLICY,ABILITY_EFFECTS_POLICY_V2,ABILITY_EFFECTS_POLICY_V3,ABILITY_EFFECTS_POLICY_V4,ABILITY_EFFECTS_POLICY_V5,ABILITY_EFFECTS_POLICY_V6,ABILITY_EFFECTS_POLICY_V7,ABILITY_EFFECTS_POLICY_V8,ABILITY_EFFECTS_POLICY_V9,ABILITY_EFFECTS_POLICY_V10,ABILITY_EFFECTS_POLICY_V11,ABILITY_EFFECTS_POLICY_V12,ABILITY_EFFECTS_POLICY_V13,ABILITY_EFFECTS_POLICY_V14,ABILITY_EFFECTS_POLICY_V15,ABILITY_EFFECTS_POLICY_V16,ABILITY_EFFECTS_POLICY_V17,ABILITY_EFFECTS_POLICY_V18,ABILITY_EFFECTS_POLICY_V19,ABILITY_EFFECTS_POLICY_V20,ABILITY_EFFECTS_POLICY_V21]){
+  const historical=await enabled(historicalPolicy);
+  assert.equal(abilityEffectOptions(historical).some(row=>row.name===name),false,`${historicalPolicy} remains unchanged`);
+  deny(historical,command('ABILITY_EXECUTE',{name,targetId:'npc_001'}),'ABILITY_EFFECT_UNSUPPORTED');
+ }
+ const s=await enabled(policy),sourceAbility=source.abilities[name];
+ const effect=abilityEffectOptions(s).find(row=>row.name===name)?.effect;
+ assert.equal(sourceAbility.bonus,12);assert.equal(sourceAbility.cooldown,10);
+ assert.deepEqual(sourceAbility.requirements,[{type:'skill',amount:14,variable:'Fire Qi Cultivation'},{type:'resource',amount:40,variable:'Qi'}]);
+ assert.ok(effect);assert.equal(effect.kind,'strike');assert.equal(effect.target,'enemy');
+ assert.equal(effect.bonus,12);assert.equal(effect.damageType,'fire');
+ assert.equal(effect.masterySkill,'Fire Qi Cultivation');
+ assert.equal(effect.scope,'One local target: one normally rolled fire-aspected Qi strike');
+ assert.ok(effect.limits.includes('No per-point Qi burn scaling, post-use Qi exhaustion, or guaranteed fight-ending damage is modeled'));
+ const cast=act(s,'ABILITY_EXECUTE',{name,targetId:'npc_001'});
+ assert.equal(cast.gate.costs.Qi,40);
+ assert.equal(cast.state.actors.pc_001.qi,s.actors.pc_001.qi-40);
+ assert.ok(cast.state.actors.npc_001.hp<s.actors.npc_001.hp);
+  assert.ok(cast.state.actors.npc_001.hp>0);
+ });
+
+test('AC1-132 Fate Whip - Destined Strike v23 uses one normal local hit without fate-line reach or guaranteed accuracy',async()=>{
+ const name='Fate Whip - Destined Strike',policy='jianghu-ability-components-v23';
+ for(const historicalPolicy of [ABILITY_EFFECTS_POLICY,ABILITY_EFFECTS_POLICY_V2,ABILITY_EFFECTS_POLICY_V3,ABILITY_EFFECTS_POLICY_V4,ABILITY_EFFECTS_POLICY_V5,ABILITY_EFFECTS_POLICY_V6,ABILITY_EFFECTS_POLICY_V7,ABILITY_EFFECTS_POLICY_V8,ABILITY_EFFECTS_POLICY_V9,ABILITY_EFFECTS_POLICY_V10,ABILITY_EFFECTS_POLICY_V11,ABILITY_EFFECTS_POLICY_V12,ABILITY_EFFECTS_POLICY_V13,ABILITY_EFFECTS_POLICY_V14,ABILITY_EFFECTS_POLICY_V15,ABILITY_EFFECTS_POLICY_V16,ABILITY_EFFECTS_POLICY_V17,ABILITY_EFFECTS_POLICY_V18,ABILITY_EFFECTS_POLICY_V19,ABILITY_EFFECTS_POLICY_V20,ABILITY_EFFECTS_POLICY_V21,ABILITY_EFFECTS_POLICY_V22]){
+  const historical=await enabled(historicalPolicy);
+  assert.equal(abilityEffectOptions(historical).some(row=>row.name===name),false,`${historicalPolicy} remains unchanged`);
+  deny(historical,command('ABILITY_EXECUTE',{name,targetId:'npc_001'}),'ABILITY_EFFECT_UNSUPPORTED');
+ }
+ const s=await enabled(policy),sourceAbility=source.abilities[name];
+ const effect=abilityEffectOptions(s).find(row=>row.name===name)?.effect;
+ assert.equal(sourceAbility.bonus,13);assert.equal(sourceAbility.cooldown,6);
+ assert.deepEqual(sourceAbility.requirements,[{type:'skill',amount:14,variable:'Whip Art'},{type:'attribute',amount:10,variable:'spirit'},{type:'resource',amount:40,variable:'Qi'}]);
+ assert.ok(effect);assert.equal(effect.kind,'strike');assert.equal(effect.target,'enemy');
+ assert.equal(effect.bonus,13);assert.equal(effect.damageType,'qi');
+ assert.equal(effect.masterySkill,'Whip Art');
+ assert.equal(effect.scope,'One local target: one normally rolled Qi-infused whip strike');
+ assert.ok(effect.limits.includes('No fate-line reach, obstacle bypass, or guaranteed hit is modeled'));
+ const cast=act(s,'ABILITY_EXECUTE',{name,targetId:'npc_001'});
+ assert.equal(cast.gate.costs.Qi,40);
+ assert.equal(cast.state.actors.pc_001.qi,s.actors.pc_001.qi-40);
+ assert.ok(cast.state.actors.npc_001.hp<s.actors.npc_001.hp,'the existing strike resolver handles one local hit');
+});
+
+test('AC1-133 Dream Walking - Dream Strike v24 resolves one local Qi strike without dream reach or Willpower damage',async()=>{
+ const name='Dream Walking - Dream Strike',policy='jianghu-ability-components-v24';
+ for(const historicalPolicy of [ABILITY_EFFECTS_POLICY,ABILITY_EFFECTS_POLICY_V2,ABILITY_EFFECTS_POLICY_V3,ABILITY_EFFECTS_POLICY_V4,ABILITY_EFFECTS_POLICY_V5,ABILITY_EFFECTS_POLICY_V6,ABILITY_EFFECTS_POLICY_V7,ABILITY_EFFECTS_POLICY_V8,ABILITY_EFFECTS_POLICY_V9,ABILITY_EFFECTS_POLICY_V10,ABILITY_EFFECTS_POLICY_V11,ABILITY_EFFECTS_POLICY_V12,ABILITY_EFFECTS_POLICY_V13,ABILITY_EFFECTS_POLICY_V14,ABILITY_EFFECTS_POLICY_V15,ABILITY_EFFECTS_POLICY_V16,ABILITY_EFFECTS_POLICY_V17,ABILITY_EFFECTS_POLICY_V18,ABILITY_EFFECTS_POLICY_V19,ABILITY_EFFECTS_POLICY_V20,ABILITY_EFFECTS_POLICY_V21,ABILITY_EFFECTS_POLICY_V22,ABILITY_EFFECTS_POLICY_V23]){
+  const historical=await enabled(historicalPolicy);
+  assert.equal(abilityEffectOptions(historical).some(row=>row.name===name),false,`${historicalPolicy} remains unchanged`);
+  deny(historical,command('ABILITY_EXECUTE',{name,targetId:'npc_001'}),'ABILITY_EFFECT_UNSUPPORTED');
+ }
+ const s=await enabled(policy),sourceAbility=source.abilities[name];
+ const effect=abilityEffectOptions(s).find(row=>row.name===name)?.effect;
+ assert.equal(sourceAbility.bonus,4);assert.equal(sourceAbility.cooldown,3);
+ assert.deepEqual(sourceAbility.requirements,[{type:'skill',amount:5,variable:'Dream Walking'},{type:'resource',amount:3,variable:'Qi'}]);
+ assert.ok(effect);assert.equal(effect.kind,'strike');assert.equal(effect.target,'enemy');
+ assert.equal(effect.bonus,4);assert.equal(effect.damageType,'qi');
+ assert.equal(effect.masterySkill,'Dream Walking');
+ assert.equal(effect.scope,'One local target: one normally rolled Qi-disruption strike');
+ assert.ok(effect.limits.includes('No dream-space reach, Willpower damage, or mental status effect is modeled'));
+ const cast=act(s,'ABILITY_EXECUTE',{name,targetId:'npc_001'});
+ assert.equal(cast.gate.costs.Qi,3);
+ assert.equal(cast.state.actors.pc_001.qi,s.actors.pc_001.qi-3);
+  assert.ok(cast.state.actors.npc_001.hp<s.actors.npc_001.hp,'the existing strike resolver handles one local hit');
+ });
+
+test('AC1-134 Spear Art - Skyfall v25 resolves one local Qi strike without crater or guaranteed lethality',async()=>{
+ const name='Spear Art - Skyfall',policy='jianghu-ability-components-v25';
+ for(const historicalPolicy of [ABILITY_EFFECTS_POLICY,ABILITY_EFFECTS_POLICY_V2,ABILITY_EFFECTS_POLICY_V3,ABILITY_EFFECTS_POLICY_V4,ABILITY_EFFECTS_POLICY_V5,ABILITY_EFFECTS_POLICY_V6,ABILITY_EFFECTS_POLICY_V7,ABILITY_EFFECTS_POLICY_V8,ABILITY_EFFECTS_POLICY_V9,ABILITY_EFFECTS_POLICY_V10,ABILITY_EFFECTS_POLICY_V11,ABILITY_EFFECTS_POLICY_V12,ABILITY_EFFECTS_POLICY_V13,ABILITY_EFFECTS_POLICY_V14,ABILITY_EFFECTS_POLICY_V15,ABILITY_EFFECTS_POLICY_V16,ABILITY_EFFECTS_POLICY_V17,ABILITY_EFFECTS_POLICY_V18,ABILITY_EFFECTS_POLICY_V19,ABILITY_EFFECTS_POLICY_V20,ABILITY_EFFECTS_POLICY_V21,ABILITY_EFFECTS_POLICY_V22,ABILITY_EFFECTS_POLICY_V23,ABILITY_EFFECTS_POLICY_V24]){
+  const historical=await enabled(historicalPolicy);
+  assert.equal(abilityEffectOptions(historical).some(row=>row.name===name),false,`${historicalPolicy} remains unchanged`);
+  deny(historical,command('ABILITY_EXECUTE',{name,targetId:'npc_001'}),'ABILITY_EFFECT_UNSUPPORTED');
+ }
+ const s=await enabled(policy),sourceAbility=source.abilities[name];
+ const effect=abilityEffectOptions(s).find(row=>row.name===name)?.effect;
+ assert.equal(sourceAbility.bonus,11);assert.equal(sourceAbility.cooldown,6);
+ assert.deepEqual(sourceAbility.requirements,[{type:'skill',amount:16,variable:'Spear Art'},{type:'attribute',amount:14,variable:'body'},{type:'resource',amount:40,variable:'Qi'}]);
+ assert.ok(effect);assert.equal(effect.kind,'strike');assert.equal(effect.target,'enemy');
+ assert.equal(effect.bonus,11);assert.equal(effect.damageType,'qi');
+ assert.equal(effect.masterySkill,'Spear Art');
+ assert.equal(effect.scope,'One local target: one normally rolled Qi spear strike');
+ assert.ok(effect.limits.includes('No crater, clear-sky condition, or guaranteed lethal hit is modeled'));
+ const cast=act(s,'ABILITY_EXECUTE',{name,targetId:'npc_001'});
+ assert.equal(cast.gate.costs.Qi,40);
+ assert.equal(cast.state.actors.pc_001.qi,s.actors.pc_001.qi-40);
+  assert.ok(cast.state.actors.npc_001.hp<s.actors.npc_001.hp,'the existing strike resolver handles one local hit');
+});
+
+test('AC1-135 Water Flow Deflection v26 installs one bounded self ward without guaranteed evasion',async()=>{
+ const name='Water Flow Deflection',policy=ABILITY_EFFECTS_POLICY_V26;
+ for(const historicalPolicy of [ABILITY_EFFECTS_POLICY,ABILITY_EFFECTS_POLICY_V2,ABILITY_EFFECTS_POLICY_V3,ABILITY_EFFECTS_POLICY_V4,ABILITY_EFFECTS_POLICY_V5,ABILITY_EFFECTS_POLICY_V6,ABILITY_EFFECTS_POLICY_V7,ABILITY_EFFECTS_POLICY_V8,ABILITY_EFFECTS_POLICY_V9,ABILITY_EFFECTS_POLICY_V10,ABILITY_EFFECTS_POLICY_V11,ABILITY_EFFECTS_POLICY_V12,ABILITY_EFFECTS_POLICY_V13,ABILITY_EFFECTS_POLICY_V14,ABILITY_EFFECTS_POLICY_V15,ABILITY_EFFECTS_POLICY_V16,ABILITY_EFFECTS_POLICY_V17,ABILITY_EFFECTS_POLICY_V18,ABILITY_EFFECTS_POLICY_V19,ABILITY_EFFECTS_POLICY_V20,ABILITY_EFFECTS_POLICY_V21,ABILITY_EFFECTS_POLICY_V22,ABILITY_EFFECTS_POLICY_V23,ABILITY_EFFECTS_POLICY_V24,ABILITY_EFFECTS_POLICY_V25]){
+  const historical=await enabled(historicalPolicy);
+  assert.equal(abilityEffectOptions(historical).some(row=>row.name===name),false,`${historicalPolicy} remains unchanged`);
+  deny(historical,command('ABILITY_EXECUTE',{name}),'ABILITY_EFFECT_UNSUPPORTED');
+ }
+ const s=await enabled(policy),sourceAbility=source.abilities[name];
+ const effect=abilityEffectOptions(s).find(row=>row.name===name)?.effect;
+ assert.equal(sourceAbility.bonus,5);assert.equal(sourceAbility.cooldown,2);
+ assert.deepEqual(sourceAbility.requirements,[{type:'skill',amount:10,variable:'Water Qi Cultivation'},{type:'skill',amount:8,variable:'Movement Art'},{type:'resource',amount:15,variable:'Qi'}]);
+ assert.ok(effect);assert.equal(effect.kind,'ward');assert.equal(effect.target,'self');
+ assert.equal(effect.duration,1);assert.equal(effect.amount,5);assert.equal(effect.hits,1);
+ assert.equal(effect.scope,'Self: one incoming hit absorbs up to 5 damage for 1 tick');
+ assert.ok(effect.limits.includes('No guaranteed deflection or evasion is modeled'));
+ assert.ok(effect.limits.includes('Any incoming damage type can consume this unfiltered one-hit ward'));
+ assert.ok(effect.limits.includes('The source pre-strike intent-reading condition is not modeled'));
+ const cast=act(s,'ABILITY_EXECUTE',{name});
+ assert.equal(cast.gate.costs.Qi,15);
+ assert.equal(cast.state.actors.pc_001.qi,s.actors.pc_001.qi-15);
+ const ward=cast.state.abilityEffects.active.ward;
+ assert.equal(ward.name,name);assert.equal(ward.hitsRemaining,1);
+ const physical=clone(cast.state),physicalHit=absorbAbilityDefense(physical,'pc_001',9,ward.castTick+1,'physical');
+ assert.deepEqual(physicalHit,{damage:4,absorbed:5,reduced:0});
+ assert.equal(physical.abilityEffects.active.ward,undefined);
+ const qi=clone(cast.state),qiHit=absorbAbilityDefense(qi,'pc_001',9,ward.castTick+1,'qi');
+ assert.deepEqual(qiHit,{damage:4,absorbed:5,reduced:0},'the existing ward has no physical-only damage filter');
+  assert.equal(qi.abilityEffects.active.ward,undefined);
+ });
+
+test('AC1-136 Hundred Meridian Shield v27 installs one Qi-filtered meridian ward',async()=>{
+ const name='Hundred Meridian Shield',policy=ABILITY_EFFECTS_POLICY_V27;
+ for(const historicalPolicy of [ABILITY_EFFECTS_POLICY,ABILITY_EFFECTS_POLICY_V2,ABILITY_EFFECTS_POLICY_V3,ABILITY_EFFECTS_POLICY_V4,ABILITY_EFFECTS_POLICY_V5,ABILITY_EFFECTS_POLICY_V6,ABILITY_EFFECTS_POLICY_V7,ABILITY_EFFECTS_POLICY_V8,ABILITY_EFFECTS_POLICY_V9,ABILITY_EFFECTS_POLICY_V10,ABILITY_EFFECTS_POLICY_V11,ABILITY_EFFECTS_POLICY_V12,ABILITY_EFFECTS_POLICY_V13,ABILITY_EFFECTS_POLICY_V14,ABILITY_EFFECTS_POLICY_V15,ABILITY_EFFECTS_POLICY_V16,ABILITY_EFFECTS_POLICY_V17,ABILITY_EFFECTS_POLICY_V18,ABILITY_EFFECTS_POLICY_V19,ABILITY_EFFECTS_POLICY_V20,ABILITY_EFFECTS_POLICY_V21,ABILITY_EFFECTS_POLICY_V22,ABILITY_EFFECTS_POLICY_V23,ABILITY_EFFECTS_POLICY_V24,ABILITY_EFFECTS_POLICY_V25,ABILITY_EFFECTS_POLICY_V26]){
+  const historical=await enabled(historicalPolicy);
+  assert.equal(abilityEffectOptions(historical).some(row=>row.name===name),false,`${historicalPolicy} remains unchanged`);
+  deny(historical,command('ABILITY_EXECUTE',{name}),'ABILITY_EFFECT_UNSUPPORTED');
+ }
+ const s=await enabled(policy),sourceAbility=source.abilities[name];
+ const effect=abilityEffectOptions(s).find(row=>row.name===name)?.effect;
+ assert.equal(sourceAbility.bonus,12);assert.equal(sourceAbility.cooldown,10);
+ assert.deepEqual(sourceAbility.requirements,[{type:'skill',amount:18,variable:'Qi Circulation'},{type:'attribute',amount:14,variable:'endurance'},{type:'resource',amount:50,variable:'Qi'}]);
+ assert.ok(effect);assert.equal(effect.kind,'ward');assert.equal(effect.target,'self');
+ assert.equal(effect.duration,1);assert.equal(effect.amount,12);assert.equal(effect.hits,1);
+ assert.equal(effect.damageTypeFilter,'qi');
+ assert.equal(effect.scope,'Self: one Qi-classified hit absorbs up to 12 damage for 1 tick');
+ assert.ok(effect.limits.includes('No complete meridian network or overlapping shields are modeled'));
+ assert.ok(effect.limits.includes('The resolver cannot isolate meridian-targeting techniques from other Qi-classified damage'));
+ const cast=act(s,'ABILITY_EXECUTE',{name});
+ assert.equal(cast.gate.costs.Qi,50);
+ assert.equal(cast.state.actors.pc_001.qi,s.actors.pc_001.qi-50);
+ const ward=cast.state.abilityEffects.active.ward;
+ assert.equal(ward.name,name);assert.equal(ward.hitsRemaining,1);
+ const physical=clone(cast.state),physicalHit=absorbAbilityDefense(physical,'pc_001',20,ward.castTick+1,'physical');
+ assert.deepEqual(physicalHit,{damage:20,absorbed:0,reduced:0});
+ assert.equal(physical.abilityEffects.active.ward.hitsRemaining,1,'physical damage is outside the Qi-classified filter');
+ for(const damageType of ['qi','lightning','fire','ice']){
+  const incoming=clone(cast.state),hit=absorbAbilityDefense(incoming,'pc_001',20,ward.castTick+1,damageType);
+  assert.deepEqual(hit,{damage:8,absorbed:12,reduced:0},`${damageType} belongs to the runtime Qi-classified group`);
+  assert.equal(incoming.abilityEffects.active.ward,undefined);
+ }
+});
+
+test('AC1-137 Shaolin Mountain Does Not Move v28 roots one tick and guards one hit',async()=>{
+ const name='Shaolin Mountain Does Not Move',policy=ABILITY_EFFECTS_POLICY_V28;
+ for(const historicalPolicy of [ABILITY_EFFECTS_POLICY,ABILITY_EFFECTS_POLICY_V2,ABILITY_EFFECTS_POLICY_V3,ABILITY_EFFECTS_POLICY_V4,ABILITY_EFFECTS_POLICY_V5,ABILITY_EFFECTS_POLICY_V6,ABILITY_EFFECTS_POLICY_V7,ABILITY_EFFECTS_POLICY_V8,ABILITY_EFFECTS_POLICY_V9,ABILITY_EFFECTS_POLICY_V10,ABILITY_EFFECTS_POLICY_V11,ABILITY_EFFECTS_POLICY_V12,ABILITY_EFFECTS_POLICY_V13,ABILITY_EFFECTS_POLICY_V14,ABILITY_EFFECTS_POLICY_V15,ABILITY_EFFECTS_POLICY_V16,ABILITY_EFFECTS_POLICY_V17,ABILITY_EFFECTS_POLICY_V18,ABILITY_EFFECTS_POLICY_V19,ABILITY_EFFECTS_POLICY_V20,ABILITY_EFFECTS_POLICY_V21,ABILITY_EFFECTS_POLICY_V22,ABILITY_EFFECTS_POLICY_V23,ABILITY_EFFECTS_POLICY_V24,ABILITY_EFFECTS_POLICY_V25,ABILITY_EFFECTS_POLICY_V26,ABILITY_EFFECTS_POLICY_V27]){
+  const historical=await enabled(historicalPolicy);
+  assert.equal(abilityEffectOptions(historical).some(row=>row.name===name),false,`${historicalPolicy} remains unchanged`);
+  deny(historical,command('ABILITY_EXECUTE',{name}),'ABILITY_EFFECT_UNSUPPORTED');
+ }
+ const s=await enabled(policy),sourceAbility=source.abilities[name];
+ const effect=abilityEffectOptions(s).find(row=>row.name===name)?.effect;
+ assert.equal(sourceAbility.bonus,22);assert.equal(sourceAbility.cooldown,10);
+ assert.deepEqual(sourceAbility.requirements,[{type:'skill',amount:20,variable:'Fist Technique'},{type:'skill',amount:15,variable:'Earth Qi Cultivation'},{type:'resource',amount:60,variable:'Qi'}]);
+ assert.ok(effect);assert.equal(effect.kind,'ward');assert.equal(effect.target,'self');
+ assert.equal(effect.duration,1);assert.equal(effect.amount,22);assert.equal(effect.hits,1);assert.equal(effect.rooted,true);
+ assert.equal(effect.scope,'Self: rooted for 1 tick; one incoming hit absorbs up to 22 damage');
+ assert.ok(effect.limits.includes('22 absorption is a local cap derived from source bonus; source gives no amount'));
+ assert.ok(effect.limits.includes('One-tick duration is a local bound because the source gives no exact duration'));
+ assert.ok(effect.limits.includes('No below-Earth-Realm immovability or knockdown prevention is modeled'));
+ const cast=act(s,'ABILITY_EXECUTE',{name});
+ assert.equal(cast.gate.costs.Qi,60);
+ assert.equal(cast.state.actors.pc_001.qi,s.actors.pc_001.qi-60);
+ const ward=cast.state.abilityEffects.active.ward;
+ assert.equal(ward.name,name);assert.equal(ward.hitsRemaining,1);
+ assert.equal(abilityMovementBlocked(cast.state,'pc_001'),true);
+ const hitState=clone(cast.state),hit=absorbAbilityDefense(hitState,'pc_001',30,ward.castTick+1,'physical');
+ assert.deepEqual(hit,{damage:8,absorbed:22,reduced:0});
+ assert.equal(hitState.abilityEffects.active.ward,undefined);
+ assert.equal(abilityMovementBlocked(hitState,'pc_001'),false,'consuming the single ward releases the rooted stance');
+});
+
+test('AC1-138 Wind Dao - Severing Calm v29 resolves one bounded Qi blade strike',async()=>{
+ const name='Wind Dao - Severing Calm',policy=ABILITY_EFFECTS_POLICY_V29;
+ for(const historicalPolicy of [ABILITY_EFFECTS_POLICY,ABILITY_EFFECTS_POLICY_V2,ABILITY_EFFECTS_POLICY_V3,ABILITY_EFFECTS_POLICY_V4,ABILITY_EFFECTS_POLICY_V5,ABILITY_EFFECTS_POLICY_V6,ABILITY_EFFECTS_POLICY_V7,ABILITY_EFFECTS_POLICY_V8,ABILITY_EFFECTS_POLICY_V9,ABILITY_EFFECTS_POLICY_V10,ABILITY_EFFECTS_POLICY_V11,ABILITY_EFFECTS_POLICY_V12,ABILITY_EFFECTS_POLICY_V13,ABILITY_EFFECTS_POLICY_V14,ABILITY_EFFECTS_POLICY_V15,ABILITY_EFFECTS_POLICY_V16,ABILITY_EFFECTS_POLICY_V17,ABILITY_EFFECTS_POLICY_V18,ABILITY_EFFECTS_POLICY_V19,ABILITY_EFFECTS_POLICY_V20,ABILITY_EFFECTS_POLICY_V21,ABILITY_EFFECTS_POLICY_V22,ABILITY_EFFECTS_POLICY_V23,ABILITY_EFFECTS_POLICY_V24,ABILITY_EFFECTS_POLICY_V25,ABILITY_EFFECTS_POLICY_V26,ABILITY_EFFECTS_POLICY_V27,ABILITY_EFFECTS_POLICY_V28]){
+  const historical=await enabled(historicalPolicy);
+  assert.equal(abilityEffectOptions(historical).some(row=>row.name===name),false,`${historicalPolicy} remains unchanged`);
+  deny(historical,command('ABILITY_EXECUTE',{name,targetId:'npc_001'}),'ABILITY_EFFECT_UNSUPPORTED');
+ }
+ const s=await enabled(policy),sourceAbility=source.abilities[name];
+ const effect=abilityEffectOptions(s).find(row=>row.name===name)?.effect;
+ assert.equal(sourceAbility.bonus,13);assert.equal(sourceAbility.cooldown,10);
+ assert.deepEqual(sourceAbility.requirements,[{type:'skill',amount:18,variable:'Wind Qi Cultivation'},{type:'attribute',amount:14,variable:'comprehension'},{type:'resource',amount:45,variable:'Qi'}]);
+ assert.ok(effect);assert.equal(effect.kind,'strike');assert.equal(effect.target,'enemy');
+ assert.equal(effect.bonus,13);assert.equal(effect.damageType,'qi');assert.equal(effect.masterySkill,'Wind Qi Cultivation');
+ assert.equal(effect.scope,'One local target: one normally rolled Qi blade strike');
+ assert.ok(effect.limits.includes('No charge-up period or variable release-power scaling is modeled'));
+ assert.ok(effect.limits.includes('Wind-specific damage is represented as ordinary Qi-classified damage'));
+ assert.ok(effect.limits.includes('No guaranteed cut-through or defense bypass is modeled'));
+ const cast=act(s,'ABILITY_EXECUTE',{name,targetId:'npc_001'},20);
+ assert.equal(cast.gate.costs.Qi,45);
+ assert.equal(cast.state.actors.pc_001.qi,s.actors.pc_001.qi-45);
+ assert.ok(cast.state.actors.npc_001.hp< s.actors.npc_001.hp,'the normally rolled Qi strike can damage one local target');
+ assert.equal(cast.state.sourceSystems.lastUsed[name],cast.state.logicalTick);
+});
+
+test('AC1-139 God-Cleaving Sword Intent v30 resolves one bounded Qi sword strike',async()=>{
+ const name='God-Cleaving Sword Intent',policy=ABILITY_EFFECTS_POLICY_V30;
+ for(const historicalPolicy of [ABILITY_EFFECTS_POLICY,ABILITY_EFFECTS_POLICY_V2,ABILITY_EFFECTS_POLICY_V3,ABILITY_EFFECTS_POLICY_V4,ABILITY_EFFECTS_POLICY_V5,ABILITY_EFFECTS_POLICY_V6,ABILITY_EFFECTS_POLICY_V7,ABILITY_EFFECTS_POLICY_V8,ABILITY_EFFECTS_POLICY_V9,ABILITY_EFFECTS_POLICY_V10,ABILITY_EFFECTS_POLICY_V11,ABILITY_EFFECTS_POLICY_V12,ABILITY_EFFECTS_POLICY_V13,ABILITY_EFFECTS_POLICY_V14,ABILITY_EFFECTS_POLICY_V15,ABILITY_EFFECTS_POLICY_V16,ABILITY_EFFECTS_POLICY_V17,ABILITY_EFFECTS_POLICY_V18,ABILITY_EFFECTS_POLICY_V19,ABILITY_EFFECTS_POLICY_V20,ABILITY_EFFECTS_POLICY_V21,ABILITY_EFFECTS_POLICY_V22,ABILITY_EFFECTS_POLICY_V23,ABILITY_EFFECTS_POLICY_V24,ABILITY_EFFECTS_POLICY_V25,ABILITY_EFFECTS_POLICY_V26,ABILITY_EFFECTS_POLICY_V27,ABILITY_EFFECTS_POLICY_V28,ABILITY_EFFECTS_POLICY_V29]){
+  const historical=await enabled(historicalPolicy);
+  assert.equal(abilityEffectOptions(historical).some(row=>row.name===name),false,`${historicalPolicy} remains unchanged`);
+  deny(historical,command('ABILITY_EXECUTE',{name,targetId:'npc_001'}),'ABILITY_EFFECT_UNSUPPORTED');
+ }
+ const s=await enabled(policy),sourceAbility=source.abilities[name];
+ const effect=abilityEffectOptions(s).find(row=>row.name===name)?.effect;
+ assert.equal(sourceAbility.bonus,20);assert.equal(sourceAbility.cooldown,25);
+ assert.deepEqual(sourceAbility.requirements,[{type:'skill',amount:30,variable:'Sword Art'},{type:'attribute',amount:20,variable:'spirit'},{type:'resource',amount:100,variable:'Qi'}]);
+ assert.ok(effect);assert.equal(effect.kind,'strike');assert.equal(effect.target,'enemy');
+ assert.equal(effect.bonus,20);assert.equal(effect.damageType,'qi');assert.equal(effect.masterySkill,'Sword Art');
+ assert.equal(effect.scope,'One local target: one normally rolled Qi sword strike');
+ assert.ok(effect.limits.includes('No realm-boundary or divine Qi severing is modeled'));
+ assert.ok(effect.limits.includes('No god-manifestation damage is modeled'));
+ assert.ok(effect.limits.includes('No block bypass or defense piercing is modeled; ordinary strike and mitigation rules still apply'));
+ const cast=act(s,'ABILITY_EXECUTE',{name,targetId:'npc_001'},20);
+ assert.equal(cast.gate.costs.Qi,100);
+ assert.equal(cast.state.actors.pc_001.qi,s.actors.pc_001.qi-100);
+ assert.ok(cast.state.actors.npc_001.hp<s.actors.npc_001.hp,'the normally rolled Qi strike can damage one local target');
+ assert.equal(cast.state.sourceSystems.lastUsed[name],cast.state.logicalTick);
+});
+
+test('AC1-140 Blade Catch v31 installs one bounded one-hit ward',async()=>{
+ const name='Blade Catch',policy=ABILITY_EFFECTS_POLICY_V31;
+ for(const historicalPolicy of [ABILITY_EFFECTS_POLICY,ABILITY_EFFECTS_POLICY_V2,ABILITY_EFFECTS_POLICY_V3,ABILITY_EFFECTS_POLICY_V4,ABILITY_EFFECTS_POLICY_V5,ABILITY_EFFECTS_POLICY_V6,ABILITY_EFFECTS_POLICY_V7,ABILITY_EFFECTS_POLICY_V8,ABILITY_EFFECTS_POLICY_V9,ABILITY_EFFECTS_POLICY_V10,ABILITY_EFFECTS_POLICY_V11,ABILITY_EFFECTS_POLICY_V12,ABILITY_EFFECTS_POLICY_V13,ABILITY_EFFECTS_POLICY_V14,ABILITY_EFFECTS_POLICY_V15,ABILITY_EFFECTS_POLICY_V16,ABILITY_EFFECTS_POLICY_V17,ABILITY_EFFECTS_POLICY_V18,ABILITY_EFFECTS_POLICY_V19,ABILITY_EFFECTS_POLICY_V20,ABILITY_EFFECTS_POLICY_V21,ABILITY_EFFECTS_POLICY_V22,ABILITY_EFFECTS_POLICY_V23,ABILITY_EFFECTS_POLICY_V24,ABILITY_EFFECTS_POLICY_V25,ABILITY_EFFECTS_POLICY_V26,ABILITY_EFFECTS_POLICY_V27,ABILITY_EFFECTS_POLICY_V28,ABILITY_EFFECTS_POLICY_V29,ABILITY_EFFECTS_POLICY_V30]){
+  const historical=await enabled(historicalPolicy);
+  assert.equal(abilityEffectOptions(historical).some(row=>row.name===name),false,`${historicalPolicy} remains unchanged`);
+  deny(historical,command('ABILITY_EXECUTE',{name}),'ABILITY_EFFECT_UNSUPPORTED');
+ }
+ const s=await enabled(policy),sourceAbility=source.abilities[name];
+ const effect=abilityEffectOptions(s).find(row=>row.name===name)?.effect;
+ assert.equal(sourceAbility.bonus,6);assert.equal(sourceAbility.cooldown,2);
+ assert.deepEqual(sourceAbility.requirements,[{type:'skill',amount:8,variable:'Fist Technique'},{type:'attribute',amount:10,variable:'agility'},{type:'resource',amount:15,variable:'Qi'}]);
+ assert.ok(effect);assert.equal(effect.kind,'ward');assert.equal(effect.target,'self');
+ assert.equal(effect.duration,1);assert.equal(effect.amount,6);assert.equal(effect.hits,1);
+ assert.equal(effect.damageTypeFilter,undefined);
+ assert.equal(effect.scope,'Self: one incoming hit absorbs up to 6 damage for 1 tick');
+ assert.ok(effect.limits.includes('The ward cannot identify bladed weapons among incoming attacks; any damage type can consume it'));
+ assert.ok(effect.limits.includes('No attacker-momentum counterattack or weapon disarm is modeled'));
+ assert.ok(effect.limits.includes('One-tick duration and 6-damage cap are local bounds'));
+ const cast=act(s,'ABILITY_EXECUTE',{name});
+ assert.equal(cast.gate.costs.Qi,15);
+ assert.equal(cast.state.actors.pc_001.qi,s.actors.pc_001.qi-15);
+ assert.equal(cast.state.logicalTick,s.logicalTick+1);
+ assert.equal(cast.state.sourceSystems.lastUsed[name],cast.state.logicalTick);
+ assert.deepEqual(absorbAbilityDefense(cast.state,'pc_001',15,cast.state.logicalTick+1,'physical'),{damage:9,absorbed:6,reduced:0});
+ assert.equal(cast.state.abilityEffects.active.ward,undefined);
+ const qiCast=act(await enabled(policy),'ABILITY_EXECUTE',{name});
+ assert.deepEqual(absorbAbilityDefense(qiCast.state,'pc_001',8,qiCast.state.logicalTick+1,'qi'),{damage:2,absorbed:6,reduced:0});
+});
+
+test('AC1-141 Shield-Spear Combination v32 resolves one local stagger-producing strike',async()=>{
+ const name='Shield-Spear Combination',policy=ABILITY_EFFECTS_POLICY_V32;
+ for(const historicalPolicy of [ABILITY_EFFECTS_POLICY,ABILITY_EFFECTS_POLICY_V2,ABILITY_EFFECTS_POLICY_V3,ABILITY_EFFECTS_POLICY_V4,ABILITY_EFFECTS_POLICY_V5,ABILITY_EFFECTS_POLICY_V6,ABILITY_EFFECTS_POLICY_V7,ABILITY_EFFECTS_POLICY_V8,ABILITY_EFFECTS_POLICY_V9,ABILITY_EFFECTS_POLICY_V10,ABILITY_EFFECTS_POLICY_V11,ABILITY_EFFECTS_POLICY_V12,ABILITY_EFFECTS_POLICY_V13,ABILITY_EFFECTS_POLICY_V14,ABILITY_EFFECTS_POLICY_V15,ABILITY_EFFECTS_POLICY_V16,ABILITY_EFFECTS_POLICY_V17,ABILITY_EFFECTS_POLICY_V18,ABILITY_EFFECTS_POLICY_V19,ABILITY_EFFECTS_POLICY_V20,ABILITY_EFFECTS_POLICY_V21,ABILITY_EFFECTS_POLICY_V22,ABILITY_EFFECTS_POLICY_V23,ABILITY_EFFECTS_POLICY_V24,ABILITY_EFFECTS_POLICY_V25,ABILITY_EFFECTS_POLICY_V26,ABILITY_EFFECTS_POLICY_V27,ABILITY_EFFECTS_POLICY_V28,ABILITY_EFFECTS_POLICY_V29,ABILITY_EFFECTS_POLICY_V30,ABILITY_EFFECTS_POLICY_V31]){
+  const historical=await enabled(historicalPolicy);
+  assert.equal(abilityEffectOptions(historical).some(row=>row.name===name),false,`${historicalPolicy} remains unchanged`);
+  deny(historical,command('ABILITY_EXECUTE',{name,targetId:'npc_001'}),'ABILITY_EFFECT_UNSUPPORTED');
+ }
+ const s=await enabled(policy),sourceAbility=source.abilities[name];
+ const effect=abilityEffectOptions(s).find(row=>row.name===name)?.effect;
+ assert.equal(sourceAbility.bonus,5);assert.equal(sourceAbility.cooldown,6);
+ assert.deepEqual(sourceAbility.requirements,[{type:'skill',amount:6,variable:'Formation Tactics'},{type:'resource',amount:8,variable:'Qi'}]);
+ assert.ok(effect);assert.equal(effect.kind,'strike');assert.equal(effect.target,'enemy');
+ assert.equal(effect.bonus,5);assert.equal(effect.damageType,'physical');assert.equal(effect.masterySkill,'Formation Tactics');
+ assert.equal(effect.duration,1);assert.equal(effect.hit,-2);
+ assert.equal(effect.scope,'One local target: one normally rolled physical shield-spear strike and brief stagger');
+ assert.ok(effect.limits.includes('One local strike stands in for the shield bash and spear thrust; two distinct hits are not modeled'));
+ assert.ok(effect.limits.includes('Formation synchronization and resonance scaling from multiple soldiers are not modeled'));
+ assert.ok(effect.limits.includes('One-tick stagger and -2 hit penalty are local bounds'));
+ const cast=act(s,'ABILITY_EXECUTE',{name,targetId:'npc_001'},20);
+ assert.equal(cast.gate.costs.Qi,8);
+ assert.equal(cast.state.actors.pc_001.qi,s.actors.pc_001.qi-8);
+ assert.ok(cast.state.actors.npc_001.hp<s.actors.npc_001.hp);
+ assert.deepEqual(abilityCombatModifiers(cast.state,'npc_001','pc_001'),{hit:-2,defense:0});
+ assert.equal(cast.state.abilityEffects.active.weaken.expiresAt,cast.state.logicalTick+1);
+ assert.equal(cast.state.sourceSystems.lastUsed[name],cast.state.logicalTick);
+});
+
+test('AC1-142 Axe Art - Thundersplit v33 resolves one bounded local lightning strike',async()=>{
+ const name='Axe Art - Thundersplit',policy=ABILITY_EFFECTS_POLICY_V33;
+ for(const historicalPolicy of [ABILITY_EFFECTS_POLICY,ABILITY_EFFECTS_POLICY_V2,ABILITY_EFFECTS_POLICY_V3,ABILITY_EFFECTS_POLICY_V4,ABILITY_EFFECTS_POLICY_V5,ABILITY_EFFECTS_POLICY_V6,ABILITY_EFFECTS_POLICY_V7,ABILITY_EFFECTS_POLICY_V8,ABILITY_EFFECTS_POLICY_V9,ABILITY_EFFECTS_POLICY_V10,ABILITY_EFFECTS_POLICY_V11,ABILITY_EFFECTS_POLICY_V12,ABILITY_EFFECTS_POLICY_V13,ABILITY_EFFECTS_POLICY_V14,ABILITY_EFFECTS_POLICY_V15,ABILITY_EFFECTS_POLICY_V16,ABILITY_EFFECTS_POLICY_V17,ABILITY_EFFECTS_POLICY_V18,ABILITY_EFFECTS_POLICY_V19,ABILITY_EFFECTS_POLICY_V20,ABILITY_EFFECTS_POLICY_V21,ABILITY_EFFECTS_POLICY_V22,ABILITY_EFFECTS_POLICY_V23,ABILITY_EFFECTS_POLICY_V24,ABILITY_EFFECTS_POLICY_V25,ABILITY_EFFECTS_POLICY_V26,ABILITY_EFFECTS_POLICY_V27,ABILITY_EFFECTS_POLICY_V28,ABILITY_EFFECTS_POLICY_V29,ABILITY_EFFECTS_POLICY_V30,ABILITY_EFFECTS_POLICY_V31,ABILITY_EFFECTS_POLICY_V32]){
+  const historical=await enabled(historicalPolicy);
+  assert.equal(abilityEffectOptions(historical).some(row=>row.name===name),false,`${historicalPolicy} remains unchanged`);
+  deny(historical,command('ABILITY_EXECUTE',{name,targetId:'npc_001'}),'ABILITY_EFFECT_UNSUPPORTED');
+ }
+ const s=await enabled(policy),sourceAbility=source.abilities[name];
+ const effect=abilityEffectOptions(s).find(row=>row.name===name)?.effect;
+ assert.equal(sourceAbility.bonus,4);assert.equal(sourceAbility.cooldown,3);
+ assert.deepEqual(sourceAbility.requirements,[{type:'skill',amount:5,variable:'Axe Art'},{type:'skill',amount:1,variable:'Lightning Qi Cultivation'}]);
+ assert.ok(effect);assert.equal(effect.kind,'strike');assert.equal(effect.target,'enemy');
+ assert.equal(effect.bonus,4);assert.equal(effect.damageType,'lightning');assert.equal(effect.masterySkill,'Axe Art');
+ assert.equal(effect.duration,1);assert.equal(effect.hit,-2);
+ assert.equal(effect.scope,'One local target: one normally rolled lightning axe strike and brief stagger');
+ assert.ok(effect.limits.includes('No ground-generated discharge line or multiple-target path is modeled'));
+ assert.ok(effect.limits.includes('One-tick stagger and -2 hit penalty are local bounds'));
+ const cast=act(s,'ABILITY_EXECUTE',{name,targetId:'npc_001'},20);
+ assert.deepEqual(cast.gate.costs,{});
+ assert.equal(cast.state.actors.pc_001.qi,s.actors.pc_001.qi,'the source declares no Qi cost');
+ assert.ok(cast.state.actors.npc_001.hp<s.actors.npc_001.hp);
+ assert.deepEqual(abilityCombatModifiers(cast.state,'npc_001','pc_001'),{hit:-2,defense:0});
+ assert.equal(cast.state.abilityEffects.active.weaken.expiresAt,cast.state.logicalTick+1);
+ assert.equal(cast.state.sourceSystems.lastUsed[name],cast.state.logicalTick);
+});
+
+test('AC1-143 Hammer Art - Thunder Quake Slam v34 resolves one local physical strike',async()=>{
+ const name='Hammer Art - Thunder Quake Slam',policy=ABILITY_EFFECTS_POLICY_V34;
+ for(const historicalPolicy of [ABILITY_EFFECTS_POLICY,ABILITY_EFFECTS_POLICY_V2,ABILITY_EFFECTS_POLICY_V3,ABILITY_EFFECTS_POLICY_V4,ABILITY_EFFECTS_POLICY_V5,ABILITY_EFFECTS_POLICY_V6,ABILITY_EFFECTS_POLICY_V7,ABILITY_EFFECTS_POLICY_V8,ABILITY_EFFECTS_POLICY_V9,ABILITY_EFFECTS_POLICY_V10,ABILITY_EFFECTS_POLICY_V11,ABILITY_EFFECTS_POLICY_V12,ABILITY_EFFECTS_POLICY_V13,ABILITY_EFFECTS_POLICY_V14,ABILITY_EFFECTS_POLICY_V15,ABILITY_EFFECTS_POLICY_V16,ABILITY_EFFECTS_POLICY_V17,ABILITY_EFFECTS_POLICY_V18,ABILITY_EFFECTS_POLICY_V19,ABILITY_EFFECTS_POLICY_V20,ABILITY_EFFECTS_POLICY_V21,ABILITY_EFFECTS_POLICY_V22,ABILITY_EFFECTS_POLICY_V23,ABILITY_EFFECTS_POLICY_V24,ABILITY_EFFECTS_POLICY_V25,ABILITY_EFFECTS_POLICY_V26,ABILITY_EFFECTS_POLICY_V27,ABILITY_EFFECTS_POLICY_V28,ABILITY_EFFECTS_POLICY_V29,ABILITY_EFFECTS_POLICY_V30,ABILITY_EFFECTS_POLICY_V31,ABILITY_EFFECTS_POLICY_V32,ABILITY_EFFECTS_POLICY_V33]){
+  const historical=await enabled(historicalPolicy);
+  assert.equal(abilityEffectOptions(historical).some(row=>row.name===name),false,`${historicalPolicy} remains unchanged`);
+  deny(historical,command('ABILITY_EXECUTE',{name,targetId:'npc_001'}),'ABILITY_EFFECT_UNSUPPORTED');
+ }
+ const s=await enabled(policy),sourceAbility=source.abilities[name];
+ const effect=abilityEffectOptions(s).find(row=>row.name===name)?.effect;
+ assert.equal(sourceAbility.bonus,14);assert.equal(sourceAbility.cooldown,7);
+ assert.deepEqual(sourceAbility.requirements,[{type:'skill',amount:14,variable:'Hammer Art'},{type:'attribute',amount:12,variable:'body'},{type:'resource',amount:40,variable:'Qi'}]);
+ assert.ok(effect);assert.equal(effect.kind,'strike');assert.equal(effect.target,'enemy');
+ assert.equal(effect.bonus,14);assert.equal(effect.damageType,'physical');assert.equal(effect.masterySkill,'Hammer Art');
+ assert.equal(effect.duration,0);assert.equal(effect.hit,0);
+ assert.equal(effect.scope,'One local target: one normally rolled physical hammer strike');
+ assert.ok(effect.limits.includes('No earthquake, area knockdown, or ground-traveling shockwave is modeled'));
+ assert.ok(effect.limits.includes('No aerial-defense bypass or region-wide sound effect is modeled'));
+ const cast=act(s,'ABILITY_EXECUTE',{name,targetId:'npc_001'},20);
+ assert.deepEqual(cast.gate.costs,{Qi:40});
+ assert.equal(cast.state.actors.pc_001.qi,s.actors.pc_001.qi-40);
+ assert.ok(cast.state.actors.npc_001.hp<s.actors.npc_001.hp);
+ assert.deepEqual(abilityCombatModifiers(cast.state,'npc_001','pc_001'),{hit:0,defense:0});
+ assert.equal(cast.state.abilityEffects.active.weaken,undefined);
+ assert.equal(cast.state.sourceSystems.lastUsed[name],cast.state.logicalTick);
+});
+
+test('AC1-144 Fist Art - Qi Shockwave Punch v35 resolves one bounded local Qi strike',async()=>{
+ const name='Fist Art - Qi Shockwave Punch',policy=ABILITY_EFFECTS_POLICY_V35;
+ for(const historicalPolicy of [ABILITY_EFFECTS_POLICY,ABILITY_EFFECTS_POLICY_V2,ABILITY_EFFECTS_POLICY_V3,ABILITY_EFFECTS_POLICY_V4,ABILITY_EFFECTS_POLICY_V5,ABILITY_EFFECTS_POLICY_V6,ABILITY_EFFECTS_POLICY_V7,ABILITY_EFFECTS_POLICY_V8,ABILITY_EFFECTS_POLICY_V9,ABILITY_EFFECTS_POLICY_V10,ABILITY_EFFECTS_POLICY_V11,ABILITY_EFFECTS_POLICY_V12,ABILITY_EFFECTS_POLICY_V13,ABILITY_EFFECTS_POLICY_V14,ABILITY_EFFECTS_POLICY_V15,ABILITY_EFFECTS_POLICY_V16,ABILITY_EFFECTS_POLICY_V17,ABILITY_EFFECTS_POLICY_V18,ABILITY_EFFECTS_POLICY_V19,ABILITY_EFFECTS_POLICY_V20,ABILITY_EFFECTS_POLICY_V21,ABILITY_EFFECTS_POLICY_V22,ABILITY_EFFECTS_POLICY_V23,ABILITY_EFFECTS_POLICY_V24,ABILITY_EFFECTS_POLICY_V25,ABILITY_EFFECTS_POLICY_V26,ABILITY_EFFECTS_POLICY_V27,ABILITY_EFFECTS_POLICY_V28,ABILITY_EFFECTS_POLICY_V29,ABILITY_EFFECTS_POLICY_V30,ABILITY_EFFECTS_POLICY_V31,ABILITY_EFFECTS_POLICY_V32,ABILITY_EFFECTS_POLICY_V33,ABILITY_EFFECTS_POLICY_V34]){
+  const historical=await enabled(historicalPolicy);
+  assert.equal(abilityEffectOptions(historical).some(row=>row.name===name),false,`${historicalPolicy} remains unchanged`);
+  deny(historical,command('ABILITY_EXECUTE',{name,targetId:'npc_001'}),'ABILITY_EFFECT_UNSUPPORTED');
+ }
+ const s=await enabled(policy),sourceAbility=source.abilities[name];
+ const effect=abilityEffectOptions(s).find(row=>row.name===name)?.effect;
+ assert.equal(sourceAbility.bonus,16);assert.equal(sourceAbility.cooldown,8);
+ assert.deepEqual(sourceAbility.requirements,[{type:'skill',amount:20,variable:'Fist Technique'},{type:'attribute',amount:14,variable:'body'},{type:'resource',amount:60,variable:'Qi'}]);
+ assert.ok(effect);assert.equal(effect.kind,'strike');assert.equal(effect.target,'enemy');
+ assert.equal(effect.bonus,16);assert.equal(effect.damageType,'qi');assert.equal(effect.masterySkill,'Fist Technique');
+ assert.equal(effect.duration,0);assert.equal(effect.hit,0);
+ assert.equal(effect.scope,'One local target: one normally rolled Qi fist strike');
+ assert.ok(effect.limits.includes('No spherical shockwave or multi-target area effect is modeled'));
+ assert.ok(effect.limits.includes('No solid-object penetration is modeled'));
+ assert.ok(effect.limits.includes('Arm distortion and meridian-recoil injury are not simulated'));
+ const cast=act(s,'ABILITY_EXECUTE',{name,targetId:'npc_001'},20);
+ assert.deepEqual(cast.gate.costs,{Qi:60});
+ assert.equal(cast.state.actors.pc_001.qi,s.actors.pc_001.qi-60);
+ assert.ok(cast.state.actors.npc_001.hp<s.actors.npc_001.hp);
+ assert.deepEqual(abilityCombatModifiers(cast.state,'npc_001','pc_001'),{hit:0,defense:0});
+ assert.equal(cast.state.abilityEffects.active.weaken,undefined);
+ assert.equal(cast.state.sourceSystems.lastUsed[name],cast.state.logicalTick);
+});
+
+test('AC1-145 Whirlpool Spear - Vortex Pull Thrust v36 resolves one local spear thrust',async()=>{
+ const name='Whirlpool Spear - Vortex Pull Thrust',policy=ABILITY_EFFECTS_POLICY_V36;
+ for(const historicalPolicy of [ABILITY_EFFECTS_POLICY,ABILITY_EFFECTS_POLICY_V2,ABILITY_EFFECTS_POLICY_V3,ABILITY_EFFECTS_POLICY_V4,ABILITY_EFFECTS_POLICY_V5,ABILITY_EFFECTS_POLICY_V6,ABILITY_EFFECTS_POLICY_V7,ABILITY_EFFECTS_POLICY_V8,ABILITY_EFFECTS_POLICY_V9,ABILITY_EFFECTS_POLICY_V10,ABILITY_EFFECTS_POLICY_V11,ABILITY_EFFECTS_POLICY_V12,ABILITY_EFFECTS_POLICY_V13,ABILITY_EFFECTS_POLICY_V14,ABILITY_EFFECTS_POLICY_V15,ABILITY_EFFECTS_POLICY_V16,ABILITY_EFFECTS_POLICY_V17,ABILITY_EFFECTS_POLICY_V18,ABILITY_EFFECTS_POLICY_V19,ABILITY_EFFECTS_POLICY_V20,ABILITY_EFFECTS_POLICY_V21,ABILITY_EFFECTS_POLICY_V22,ABILITY_EFFECTS_POLICY_V23,ABILITY_EFFECTS_POLICY_V24,ABILITY_EFFECTS_POLICY_V25,ABILITY_EFFECTS_POLICY_V26,ABILITY_EFFECTS_POLICY_V27,ABILITY_EFFECTS_POLICY_V28,ABILITY_EFFECTS_POLICY_V29,ABILITY_EFFECTS_POLICY_V30,ABILITY_EFFECTS_POLICY_V31,ABILITY_EFFECTS_POLICY_V32,ABILITY_EFFECTS_POLICY_V33,ABILITY_EFFECTS_POLICY_V34,ABILITY_EFFECTS_POLICY_V35]){
+  const historical=await enabled(historicalPolicy);
+  assert.equal(abilityEffectOptions(historical).some(row=>row.name===name),false,`${historicalPolicy} remains unchanged`);
+  deny(historical,command('ABILITY_EXECUTE',{name,targetId:'npc_001'}),'ABILITY_EFFECT_UNSUPPORTED');
+ }
+ const s=await enabled(policy),sourceAbility=source.abilities[name];
+ const effect=abilityEffectOptions(s).find(row=>row.name===name)?.effect;
+ assert.equal(sourceAbility.bonus,10);assert.equal(sourceAbility.cooldown,4);
+ assert.deepEqual(sourceAbility.requirements,[{type:'skill',amount:10,variable:'Spear Art'},{type:'resource',amount:25,variable:'Qi'}]);
+ assert.ok(effect);assert.equal(effect.kind,'strike');assert.equal(effect.target,'enemy');
+ assert.equal(effect.bonus,10);assert.equal(effect.damageType,'physical');assert.equal(effect.masterySkill,'Spear Art');
+ assert.equal(effect.duration,0);assert.equal(effect.hit,0);
+ assert.equal(effect.scope,'One local target: one normally rolled physical spear thrust');
+ assert.ok(effect.limits.includes('No vacuum pull, forced movement, or strength-based escape is modeled'));
+ assert.ok(effect.limits.includes('Only one already-local target is modeled'));
+ const cast=act(s,'ABILITY_EXECUTE',{name,targetId:'npc_001'},20);
+ assert.deepEqual(cast.gate.costs,{Qi:25});
+ assert.equal(cast.state.actors.pc_001.qi,s.actors.pc_001.qi-25);
+ assert.ok(cast.state.actors.npc_001.hp<s.actors.npc_001.hp);
+ assert.deepEqual(abilityCombatModifiers(cast.state,'npc_001','pc_001'),{hit:0,defense:0});
+ assert.equal(cast.state.abilityEffects.active.weaken,undefined);
+ assert.equal(cast.state.sourceSystems.lastUsed[name],cast.state.logicalTick);
+});
+
+test('AC1-146 Hammer Art - Earthsplitter Geyser v37 resolves one local Qi-classified impact',async()=>{
+ const name='Hammer Art - Earthsplitter Geyser',policy=ABILITY_EFFECTS_POLICY_V37;
+ for(const historicalPolicy of [ABILITY_EFFECTS_POLICY,ABILITY_EFFECTS_POLICY_V2,ABILITY_EFFECTS_POLICY_V3,ABILITY_EFFECTS_POLICY_V4,ABILITY_EFFECTS_POLICY_V5,ABILITY_EFFECTS_POLICY_V6,ABILITY_EFFECTS_POLICY_V7,ABILITY_EFFECTS_POLICY_V8,ABILITY_EFFECTS_POLICY_V9,ABILITY_EFFECTS_POLICY_V10,ABILITY_EFFECTS_POLICY_V11,ABILITY_EFFECTS_POLICY_V12,ABILITY_EFFECTS_POLICY_V13,ABILITY_EFFECTS_POLICY_V14,ABILITY_EFFECTS_POLICY_V15,ABILITY_EFFECTS_POLICY_V16,ABILITY_EFFECTS_POLICY_V17,ABILITY_EFFECTS_POLICY_V18,ABILITY_EFFECTS_POLICY_V19,ABILITY_EFFECTS_POLICY_V20,ABILITY_EFFECTS_POLICY_V21,ABILITY_EFFECTS_POLICY_V22,ABILITY_EFFECTS_POLICY_V23,ABILITY_EFFECTS_POLICY_V24,ABILITY_EFFECTS_POLICY_V25,ABILITY_EFFECTS_POLICY_V26,ABILITY_EFFECTS_POLICY_V27,ABILITY_EFFECTS_POLICY_V28,ABILITY_EFFECTS_POLICY_V29,ABILITY_EFFECTS_POLICY_V30,ABILITY_EFFECTS_POLICY_V31,ABILITY_EFFECTS_POLICY_V32,ABILITY_EFFECTS_POLICY_V33,ABILITY_EFFECTS_POLICY_V34,ABILITY_EFFECTS_POLICY_V35,ABILITY_EFFECTS_POLICY_V36]){
+  const historical=await enabled(historicalPolicy);
+  assert.equal(abilityEffectOptions(historical).some(row=>row.name===name),false,`${historicalPolicy} remains unchanged`);
+  deny(historical,command('ABILITY_EXECUTE',{name,targetId:'npc_001'}),'ABILITY_EFFECT_UNSUPPORTED');
+ }
+ const s=await enabled(policy),sourceAbility=source.abilities[name];
+ const effect=abilityEffectOptions(s).find(row=>row.name===name)?.effect;
+ assert.equal(sourceAbility.bonus,13);assert.equal(sourceAbility.cooldown,6);
+ assert.deepEqual(sourceAbility.requirements,[{type:'skill',amount:14,variable:'Hammer Art'},{type:'resource',amount:35,variable:'Qi'}]);
+ assert.ok(effect);assert.equal(effect.kind,'strike');assert.equal(effect.target,'enemy');
+ assert.equal(effect.bonus,13);assert.equal(effect.damageType,'qi');assert.equal(effect.masterySkill,'Hammer Art');
+ assert.equal(effect.duration,0);assert.equal(effect.hit,0);
+ assert.equal(effect.scope,'One local target: one normally rolled Qi-classified hammer impact');
+ assert.ok(effect.limits.includes('No ground eruption, stone geyser, or terrain damage is modeled'));
+ assert.ok(effect.limits.includes('No 50-meter range or obstacle bypass is modeled; the target must already be local'));
+ const cast=act(s,'ABILITY_EXECUTE',{name,targetId:'npc_001'},20);
+ assert.deepEqual(cast.gate.costs,{Qi:35});
+ assert.equal(cast.state.actors.pc_001.qi,s.actors.pc_001.qi-35);
+ assert.ok(cast.state.actors.npc_001.hp<s.actors.npc_001.hp);
+ assert.deepEqual(abilityCombatModifiers(cast.state,'npc_001','pc_001'),{hit:0,defense:0});
+ assert.equal(cast.state.abilityEffects.active.weaken,undefined);
+ assert.equal(cast.state.sourceSystems.lastUsed[name],cast.state.logicalTick);
+});
+
+test('AC1-147 Thunder Dash v38 resolves one local lightning-classified strike',async()=>{
+ const name='Thunder Dash',policy=ABILITY_EFFECTS_POLICY_V38;
+ for(const historicalPolicy of [ABILITY_EFFECTS_POLICY,ABILITY_EFFECTS_POLICY_V2,ABILITY_EFFECTS_POLICY_V3,ABILITY_EFFECTS_POLICY_V4,ABILITY_EFFECTS_POLICY_V5,ABILITY_EFFECTS_POLICY_V6,ABILITY_EFFECTS_POLICY_V7,ABILITY_EFFECTS_POLICY_V8,ABILITY_EFFECTS_POLICY_V9,ABILITY_EFFECTS_POLICY_V10,ABILITY_EFFECTS_POLICY_V11,ABILITY_EFFECTS_POLICY_V12,ABILITY_EFFECTS_POLICY_V13,ABILITY_EFFECTS_POLICY_V14,ABILITY_EFFECTS_POLICY_V15,ABILITY_EFFECTS_POLICY_V16,ABILITY_EFFECTS_POLICY_V17,ABILITY_EFFECTS_POLICY_V18,ABILITY_EFFECTS_POLICY_V19,ABILITY_EFFECTS_POLICY_V20,ABILITY_EFFECTS_POLICY_V21,ABILITY_EFFECTS_POLICY_V22,ABILITY_EFFECTS_POLICY_V23,ABILITY_EFFECTS_POLICY_V24,ABILITY_EFFECTS_POLICY_V25,ABILITY_EFFECTS_POLICY_V26,ABILITY_EFFECTS_POLICY_V27,ABILITY_EFFECTS_POLICY_V28,ABILITY_EFFECTS_POLICY_V29,ABILITY_EFFECTS_POLICY_V30,ABILITY_EFFECTS_POLICY_V31,ABILITY_EFFECTS_POLICY_V32,ABILITY_EFFECTS_POLICY_V33,ABILITY_EFFECTS_POLICY_V34,ABILITY_EFFECTS_POLICY_V35,ABILITY_EFFECTS_POLICY_V36,ABILITY_EFFECTS_POLICY_V37]){
+  const historical=await enabled(historicalPolicy);
+  assert.equal(abilityEffectOptions(historical).some(row=>row.name===name),false,`${historicalPolicy} remains unchanged`);
+  deny(historical,command('ABILITY_EXECUTE',{name,targetId:'npc_001'}),'ABILITY_EFFECT_UNSUPPORTED');
+ }
+ const s=await enabled(policy),sourceAbility=source.abilities[name];
+ const effect=abilityEffectOptions(s).find(row=>row.name===name)?.effect;
+ assert.equal(sourceAbility.bonus,9);assert.equal(sourceAbility.cooldown,4);
+ assert.deepEqual(sourceAbility.requirements,[{type:'skill',amount:14,variable:'Movement Art'},{type:'attribute',amount:10,variable:'agility'},{type:'resource',amount:30,variable:'Qi'}]);
+ assert.ok(effect);assert.equal(effect.kind,'strike');assert.equal(effect.target,'enemy');
+ assert.equal(effect.bonus,9);assert.equal(effect.damageType,'lightning');assert.equal(effect.masterySkill,'Movement Art');
+ assert.equal(effect.duration,0);assert.equal(effect.hit,0);
+ assert.equal(effect.scope,'One local target: one normally rolled lightning-classified Movement Art strike');
+ assert.ok(effect.limits.includes('No committed forward dash or straight-line path is modeled'));
+ assert.ok(effect.limits.includes('Only one already-local target is modeled; path-wide hits are unsupported'));
+ const cast=act(s,'ABILITY_EXECUTE',{name,targetId:'npc_001'},20);
+ assert.deepEqual(cast.gate.costs,{Qi:30});
+ assert.equal(cast.state.actors.pc_001.qi,s.actors.pc_001.qi-30);
+ assert.ok(cast.state.actors.npc_001.hp<s.actors.npc_001.hp);
+ assert.deepEqual(abilityCombatModifiers(cast.state,'npc_001','pc_001'),{hit:0,defense:0});
+ assert.equal(cast.state.abilityEffects.active.weaken,undefined);
+ assert.equal(cast.state.sourceSystems.lastUsed[name],cast.state.logicalTick);
+});
+
+test('AC1-148 Thousand Pound Gravity Stance v39 briefly roots the caster',async()=>{
+ const name='Thousand Pound Gravity Stance',policy=ABILITY_EFFECTS_POLICY_V39;
+ for(const historicalPolicy of [ABILITY_EFFECTS_POLICY,ABILITY_EFFECTS_POLICY_V2,ABILITY_EFFECTS_POLICY_V3,ABILITY_EFFECTS_POLICY_V4,ABILITY_EFFECTS_POLICY_V5,ABILITY_EFFECTS_POLICY_V6,ABILITY_EFFECTS_POLICY_V7,ABILITY_EFFECTS_POLICY_V8,ABILITY_EFFECTS_POLICY_V9,ABILITY_EFFECTS_POLICY_V10,ABILITY_EFFECTS_POLICY_V11,ABILITY_EFFECTS_POLICY_V12,ABILITY_EFFECTS_POLICY_V13,ABILITY_EFFECTS_POLICY_V14,ABILITY_EFFECTS_POLICY_V15,ABILITY_EFFECTS_POLICY_V16,ABILITY_EFFECTS_POLICY_V17,ABILITY_EFFECTS_POLICY_V18,ABILITY_EFFECTS_POLICY_V19,ABILITY_EFFECTS_POLICY_V20,ABILITY_EFFECTS_POLICY_V21,ABILITY_EFFECTS_POLICY_V22,ABILITY_EFFECTS_POLICY_V23,ABILITY_EFFECTS_POLICY_V24,ABILITY_EFFECTS_POLICY_V25,ABILITY_EFFECTS_POLICY_V26,ABILITY_EFFECTS_POLICY_V27,ABILITY_EFFECTS_POLICY_V28,ABILITY_EFFECTS_POLICY_V29,ABILITY_EFFECTS_POLICY_V30,ABILITY_EFFECTS_POLICY_V31,ABILITY_EFFECTS_POLICY_V32,ABILITY_EFFECTS_POLICY_V33,ABILITY_EFFECTS_POLICY_V34,ABILITY_EFFECTS_POLICY_V35,ABILITY_EFFECTS_POLICY_V36,ABILITY_EFFECTS_POLICY_V37,ABILITY_EFFECTS_POLICY_V38]){
+  const historical=await enabled(historicalPolicy);
+  assert.equal(abilityEffectOptions(historical).some(row=>row.name===name),false,`${historicalPolicy} remains unchanged`);
+  deny(historical,command('ABILITY_EXECUTE',{name}),'ABILITY_EFFECT_UNSUPPORTED');
+ }
+ const s=await enabled(policy),sourceAbility=source.abilities[name];
+ const effect=abilityEffectOptions(s).find(row=>row.name===name)?.effect;
+ assert.equal(sourceAbility.bonus,9);assert.equal(sourceAbility.cooldown,6);
+ assert.deepEqual(sourceAbility.requirements,[{type:'skill',amount:12,variable:'Fist Technique'},{type:'attribute',amount:12,variable:'body'},{type:'resource',amount:35,variable:'Qi'}]);
+ assert.ok(effect);assert.equal(effect.kind,'resistance');assert.equal(effect.target,'self');
+ assert.equal(effect.amount,0);assert.equal(effect.duration,1);
+ assert.equal(effect.rooted,true);assert.equal(effect.masterySkill,'Fist Technique');
+ assert.equal(effect.scope,'Self: anchored stance blocks voluntary movement for 1 tick');
+ assert.ok(effect.limits.includes('No forced displacement, push, or knockdown immunity is modeled'));
+ assert.ok(effect.limits.includes('No ongoing Qi drain is modeled; the source cast still costs 35 Qi'));
+ assert.ok(effect.limits.includes('One-tick duration is a local bound because the source gives no duration'));
+ const cast=act(s,'ABILITY_EXECUTE',{name});
+ assert.deepEqual(cast.gate.costs,{Qi:35});
+ assert.equal(cast.state.actors.pc_001.qi,s.actors.pc_001.qi-35);
+ assert.equal(abilityMovementBlocked(cast.state,'pc_001'),true);
+ const expired=clone(cast.state);expired.logicalTick=cast.state.logicalTick+effect.duration;
+ advanceAbilityEffects(cast.state,expired);
+ assert.equal(abilityMovementBlocked(expired,'pc_001'),false);
+ assert.equal(expired.abilityEffects.active.resistance,undefined);
+ assert.equal(expired.sourceSystems.lastUsed[name],cast.state.logicalTick);
+ assertAbilityEffects(expired);
+});
+
+test('AC1-149 Saber Art - Cleaving Horizon v40 resolves one local physical saber strike',async()=>{
+ const name='Saber Art - Cleaving Horizon',policy=ABILITY_EFFECTS_POLICY_V40;
+ for(const historicalPolicy of [ABILITY_EFFECTS_POLICY,ABILITY_EFFECTS_POLICY_V2,ABILITY_EFFECTS_POLICY_V3,ABILITY_EFFECTS_POLICY_V4,ABILITY_EFFECTS_POLICY_V5,ABILITY_EFFECTS_POLICY_V6,ABILITY_EFFECTS_POLICY_V7,ABILITY_EFFECTS_POLICY_V8,ABILITY_EFFECTS_POLICY_V9,ABILITY_EFFECTS_POLICY_V10,ABILITY_EFFECTS_POLICY_V11,ABILITY_EFFECTS_POLICY_V12,ABILITY_EFFECTS_POLICY_V13,ABILITY_EFFECTS_POLICY_V14,ABILITY_EFFECTS_POLICY_V15,ABILITY_EFFECTS_POLICY_V16,ABILITY_EFFECTS_POLICY_V17,ABILITY_EFFECTS_POLICY_V18,ABILITY_EFFECTS_POLICY_V19,ABILITY_EFFECTS_POLICY_V20,ABILITY_EFFECTS_POLICY_V21,ABILITY_EFFECTS_POLICY_V22,ABILITY_EFFECTS_POLICY_V23,ABILITY_EFFECTS_POLICY_V24,ABILITY_EFFECTS_POLICY_V25,ABILITY_EFFECTS_POLICY_V26,ABILITY_EFFECTS_POLICY_V27,ABILITY_EFFECTS_POLICY_V28,ABILITY_EFFECTS_POLICY_V29,ABILITY_EFFECTS_POLICY_V30,ABILITY_EFFECTS_POLICY_V31,ABILITY_EFFECTS_POLICY_V32,ABILITY_EFFECTS_POLICY_V33,ABILITY_EFFECTS_POLICY_V34,ABILITY_EFFECTS_POLICY_V35,ABILITY_EFFECTS_POLICY_V36,ABILITY_EFFECTS_POLICY_V37,ABILITY_EFFECTS_POLICY_V38,ABILITY_EFFECTS_POLICY_V39]){
+  const historical=await enabled(historicalPolicy);
+  assert.equal(abilityEffectOptions(historical).some(row=>row.name===name),false,`${historicalPolicy} remains unchanged`);
+  deny(historical,command('ABILITY_EXECUTE',{name,targetId:'npc_001'}),'ABILITY_EFFECT_UNSUPPORTED');
+ }
+ const s=await enabled(policy),sourceAbility=source.abilities[name];
+ const effect=abilityEffectOptions(s).find(row=>row.name===name)?.effect;
+ assert.equal(sourceAbility.bonus,3);assert.equal(sourceAbility.cooldown,2);
+ assert.deepEqual(sourceAbility.requirements,[{type:'skill',amount:2,variable:'Saber Art'}]);
+ assert.ok(effect);assert.equal(effect.kind,'strike');assert.equal(effect.target,'enemy');
+ assert.equal(effect.bonus,3);assert.equal(effect.damageType,'physical');assert.equal(effect.masterySkill,'Saber Art');
+ assert.equal(effect.duration,0);assert.equal(effect.hit,0);
+ assert.equal(effect.scope,'One local target: one normally rolled physical saber arc');
+ assert.ok(effect.limits.includes('Only one already-local target is modeled; multi-target area coverage is unsupported'));
+ assert.ok(effect.limits.includes('No Qi discharge or burning trail is modeled'));
+ const cast=act(s,'ABILITY_EXECUTE',{name,targetId:'npc_001'},20);
+ assert.deepEqual(cast.gate.costs,{});
+ assert.equal(cast.state.actors.pc_001.qi,s.actors.pc_001.qi);
+ assert.ok(cast.state.actors.npc_001.hp<s.actors.npc_001.hp);
+ assert.deepEqual(abilityCombatModifiers(cast.state,'npc_001','pc_001'),{hit:0,defense:0});
+ assert.equal(cast.state.abilityEffects.active.weaken,undefined);
+ assert.equal(cast.state.sourceSystems.lastUsed[name],cast.state.logicalTick);
+});
+
+test('AC1-150 Qi Vein Tap v41 grants one bounded self Qi recovery',async()=>{
+ const name='Qi Vein Tap',policy=ABILITY_EFFECTS_POLICY_V41;
+ for(const historicalPolicy of Array.from({length:40},(_,index)=>`jianghu-ability-components-v${index+1}`)){
+  const historical=await enabled(historicalPolicy);
+  assert.equal(abilityEffectOptions(historical).some(row=>row.name===name),false,`${historicalPolicy} remains unchanged`);
+  deny(historical,command('ABILITY_EXECUTE',{name}),'ABILITY_EFFECT_UNSUPPORTED');
+ }
+ const s=await enabled(policy),sourceAbility=source.abilities[name];
+ s.actors.pc_001.qi=800;
+ const effect=abilityEffectOptions(s).find(row=>row.name===name)?.effect;
+ assert.equal(sourceAbility.bonus,7);assert.equal(sourceAbility.cooldown,5);
+ assert.deepEqual(sourceAbility.requirements,[{type:'skill',amount:12,variable:'Qi Circulation'},{type:'resource',amount:10,variable:'Qi'}]);
+ assert.ok(effect);assert.equal(effect.kind,'restore');assert.equal(effect.target,'self');
+ assert.equal(effect.amount,0);assert.equal(effect.qi,7);
+ assert.equal(effect.scope,'Self: restores up to 7 Qi once from ambient Qi');
+ assert.ok(effect.limits.includes('7 Qi is a local recovery cap derived from source bonus; source gives no recovery amount'));
+ assert.ok(effect.limits.includes('No spirit-vein or Qi-density location requirement is modeled'));
+ assert.ok(effect.limits.includes('No sustained or effectively infinite Qi supply is modeled'));
+ assert.ok(effect.limits.includes('A blocked or capped no-op restoration is rejected by the normal restore gate before the 10 Qi cost is paid'));
+ const cast=act(s,'ABILITY_EXECUTE',{name});
+ assert.deepEqual(cast.gate.costs,{Qi:10});
+ assert.equal(cast.state.actors.pc_001.qi,s.actors.pc_001.qi-10+7);
+ assert.equal(cast.state.sourceSystems.lastUsed[name],cast.state.logicalTick);
+ assert.equal(cast.state.abilityEffects.active.restore,undefined);
+ assertAbilityEffects(cast.state);
+});
+
 test('AC1-76 Beast Bond Shared Vitality transfers bounded HP to one living target at a higher Vitality cost',async()=>{
- const name='Beast Bond Shared Vitality',sourceAbility=source.abilities[name],effect=ABILITY_EFFECTS[name];
+ const name='Beast Bond Shared Vitality',sourceAbility=source.abilities[name],s=await enabled(ABILITY_EFFECTS_POLICY),
+  effect=abilityEffectOptions(s).find(row=>row.name===name).effect;
  assert.equal(sourceAbility.bonus,12);assert.equal(sourceAbility.cooldown,10);
  assert.deepEqual(sourceAbility.requirements,[{type:'skill',amount:14,variable:'Beast Taming'},{type:'resource',amount:30,variable:'Vitality'}]);
  assert.ok(effect,name);assert.equal(effect.kind,'restore');assert.equal(effect.target,'living');
@@ -2057,7 +3191,7 @@ test('AC1-76 Beast Bond Shared Vitality transfers bounded HP to one living targe
  assert.ok(effect.limits.includes('The 30 Vitality cost exceeds the local restore cap, preserving donor weakening'));
  assert.ok(effect.limits.includes('No bonded-companion validation or reciprocal beast-to-tamer transfer is modeled'));
  assert.ok(effect.limits.includes('Any living local target is eligible; no bond/faction distinction is enforced'));
- const payload={name,targetId:'npc_001'},s=await enabled(),noTaming=clone(s);
+  const payload={name,targetId:'npc_001'},noTaming=clone(s);
  noTaming.sourceSystems.selectedSkills=noTaming.sourceSystems.selectedSkills.filter(skill=>skill!=='Beast Taming');
  deny(noTaming,command('ABILITY_EXECUTE',payload),'ABILITY_REQUIREMENT_UNMET');
  const poor=clone(s);poor.actors.pc_001.hp=29;
@@ -2158,7 +3292,8 @@ test('AC1-79 Axe Art - Timberfall Guillotine resolves one descending axe hit wit
  });
 
 test('AC1-80 Beast Bond Strike resolves one synchronized local hit without a separate beast action',async()=>{
- const name='Beast Bond Strike',sourceAbility=source.abilities[name],effect=ABILITY_EFFECTS[name];
+ const name='Beast Bond Strike',sourceAbility=source.abilities[name],s=await enabled(ABILITY_EFFECTS_POLICY_V4),
+  effect=abilityEffectOptions(s).find(row=>row.name===name).effect;
  assert.equal(sourceAbility.bonus,3);assert.equal(sourceAbility.cooldown,6);
  assert.deepEqual(sourceAbility.requirements,[{type:'skill',amount:3,variable:'Beast Taming'}]);
  assert.ok(effect,name);assert.equal(effect.kind,'strike');assert.equal(effect.target,'enemy');
@@ -2167,7 +3302,7 @@ test('AC1-80 Beast Bond Strike resolves one synchronized local hit without a sep
  assert.equal(effect.scope,'One local target: synchronized tamer-and-beast strike');
  assert.ok(effect.limits.includes('One normally resolved hit only; no separate beast actor or follow-up strike'));
  assert.ok(effect.limits.includes('No bonded-companion validation or bond-strength scaling is modeled'));
- const s=await enabled(),payload={name,targetId:'npc_001'},noTaming=clone(s);
+  const payload={name,targetId:'npc_001'},noTaming=clone(s);
  noTaming.sourceSystems.selectedSkills=noTaming.sourceSystems.selectedSkills.filter(skill=>skill!=='Beast Taming');
  deny(noTaming,command('ABILITY_EXECUTE',payload),'ABILITY_REQUIREMENT_UNMET');
  const qi=s.actors.pc_001.qi,hit=act(s,'ABILITY_EXECUTE',payload,20);
@@ -2227,7 +3362,42 @@ test('AC1-82 Beast Riding - Spirit Charge resolves one combined local Qi impact'
  assert.ok(hit.state.actors.npc_001.hp<s.actors.npc_001.hp);
  assert.match(hit.summary,/combined rider-and-mount Qi charge impact/);
  const guarded=await enabled();guarded.actors.npc_001.defenseRating=100000;
- const miss=act(guarded,'ABILITY_EXECUTE',payload,1);
- assert.match(miss.summary,/missed/);assert.equal(miss.state.actors.npc_001.hp,guarded.actors.npc_001.hp);
- assert.equal(miss.state.actors.pc_001.qi,guarded.actors.pc_001.qi-2);
- });
+  const miss=act(guarded,'ABILITY_EXECUTE',payload,1);
+  assert.match(miss.summary,/missed/);assert.equal(miss.state.actors.npc_001.hp,guarded.actors.npc_001.hp);
+  assert.equal(miss.state.actors.pc_001.qi,guarded.actors.pc_001.qi-2);
+  });
+
+test('AC1-111 Qi Pulse Heal restores bounded Qi only after explicit replay-safe policy upgrades',async()=>{
+ const name='Qi Pulse Heal',legacy=act(await fixture(),'ABILITY_EFFECTS_ENABLE').state;
+ assert.equal(legacy.abilityEffects.policy,'jianghu-ability-components-v1');
+ deny(legacy,command('ABILITY_EFFECTS_UPGRADE',{policy:'unsupported-policy'}),'ABILITY_EFFECTS_POLICY_INVALID');
+ legacy.actors.pc_001.hp=legacy.actors.pc_001.maxHp-8;
+ legacy.actors.pc_001.qi=500;
+ const legacyCast=act(legacy,'ABILITY_EXECUTE',{name,targetId:'pc_001'});
+ assert.equal(legacyCast.state.actors.pc_001.hp,legacy.actors.pc_001.hp+5);
+ assert.equal(legacyCast.state.actors.pc_001.qi,480,'legacy cast pays its source cost without silently adding Qi recovery');
+
+ const v2=act(legacy,'ABILITY_EFFECTS_UPGRADE',{policy:ABILITY_EFFECTS_POLICY_V2}).state;
+ assert.equal(v2.abilityEffects.policy,ABILITY_EFFECTS_POLICY_V2);
+ assert.equal(v2.logicalTick,legacy.logicalTick,'policy upgrade is an explicit no-time migration');
+ const upgraded=act(v2,'ABILITY_EFFECTS_UPGRADE',{policy:ABILITY_EFFECTS_POLICY_V3}).state;
+ assert.equal(upgraded.abilityEffects.policy,ABILITY_EFFECTS_POLICY_V3);
+ assert.equal(upgraded.logicalTick,legacy.logicalTick,'v2-to-v3 upgrade also leaves gameplay time unchanged');
+ deny(upgraded,command('ABILITY_EFFECTS_UPGRADE',{policy:ABILITY_EFFECTS_POLICY_V2}),'ABILITY_EFFECTS_POLICY_ALREADY_CURRENT');
+ const ready=clone(upgraded);ready.actors.pc_001.hp=ready.actors.pc_001.maxHp-8;ready.actors.pc_001.qi=500;
+ const cast=act(ready,'ABILITY_EXECUTE',{name,targetId:'pc_001'});
+ assert.equal(cast.state.actors.pc_001.hp,ready.actors.pc_001.hp+5);
+ assert.equal(cast.state.actors.pc_001.qi,485,'Qi Pulse Heal restores at most 5 Qi after paying its source cost');
+ assert.equal(cast.gate.effect.qi,5);
+ assert.match(cast.gate.effect.scope,/5 Qi/);
+ assert.ok(cast.gate.effect.limits.some(limit=>/5 Qi.*local cap/.test(limit)));
+
+  const blocked=act(await enabled(ABILITY_EFFECTS_POLICY_V2),'ABILITY_EXECUTE',{name:'Sealing Formation Bind',targetId:'npc_001'}).state;
+ blocked.actors.npc_001.hp-=8;blocked.actors.npc_001.qi=100;
+ const blockedCast=act(blocked,'ABILITY_EXECUTE',{name,targetId:'npc_001'});
+ assert.equal(blockedCast.state.actors.npc_001.hp,blocked.actors.npc_001.hp+5);
+ assert.equal(blockedCast.state.actors.npc_001.qi,100,'a target recovery seal blocks only the Qi component');
+
+  const full=await enabled(ABILITY_EFFECTS_POLICY_V2);full.actors.pc_001.hp=full.actors.pc_001.maxHp;full.actors.pc_001.qi=full.actors.pc_001.maxQi;
+ deny(full,command('ABILITY_EXECUTE',{name,targetId:'pc_001'}),'ABILITY_RESTORE_AT_CAP');
+});

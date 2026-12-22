@@ -5,12 +5,17 @@ import{initialState}from'../src/core/rulesets.js';
 const load=name=>JSON.parse(fs.readFileSync(new URL(name,import.meta.url),'utf8'));
 test('G0-T01 manifest install contract is frontend only',()=>{
  const m=load('../manifest.json');assert.equal(m.js,'src/index.js');assert.ok(m.generate_interceptor);
+ assert.equal(m.hooks.activate,'activate');
  assert.ok(fs.existsSync(new URL('../src/ui/style.css',import.meta.url)));
 });
 test('G0-T02 host capability probe falls back safely',()=>{
  assert.equal(capabilities({}).platform,'unavailable');
  const st={SillyTavern:{getContext:()=>({chatMetadata:{},saveMetadata(){}})}};assert.equal(capabilities(st).platform,'sillytavern');
  const tt={__TAURITAVERN__:{api:{chat:{current:{handle(){}}}}}};assert.equal(capabilities(tt).platform,'tauritavern');
+});
+test('G0-T23 legacy SillyTavern event_types enables host prompt capability',()=>{
+ const st={SillyTavern:{getContext:()=>({eventSource:{on(){}},event_types:{GENERATION_STARTED:'start',GENERATION_ENDED:'end'},setExtensionPrompt(){}})}};
+ assert.equal(capabilities(st).promptReady,true);
 });
 test('G0-T05 ST metadata is namespaced and rollback on failure',async()=>{
  const c={chatMetadata:{other:'safe'},async saveMetadata(){}};const s=new SillyStorage(c,{allowUnverifiedTestStorage:true});

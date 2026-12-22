@@ -1,6 +1,6 @@
 # Jianghu × Sealed Heaven — Progress and Handoff
 
-**Updated:** 2026-12-18
+**Updated:** 2026-12-22
 **Workspace:** `D:\projek\Jianghu-wuxia-xianxia_ekstension-multihog-jianghu`
 **Branch:** `multihog-jianghu` (local branch created from `main`)
 **Remote:** `origin` → `https://github.com/PaKu211/Jianghu-wuxia-xianxia_ekstension.git`; `multihog-jianghu` tracks `origin/multihog-jianghu`.
@@ -12,6 +12,582 @@ Make the user-supplied Sealed Heaven world playable through the existing Jianghu
 The supplied archive catalog is byte-identical to the target `worldpack/New World.json` (SHA-256 `c5990bafbc0f76fedc5594219d5c7dbe612f011f4d07cecb6d9e16b45b6e0072`), so a new importer is not needed. The existing White Jade first-lesson path is already playable; build on it rather than duplicating it. Source JS / inline trigger scripts are untrusted data and must never be evaluated or executed.
 
 Fresh-session navigation: start at the repository-root [`AGENTS.md`](../AGENTS.md). This handoff is the canonical live implementation, verification, blocker, and next-slice record. The broader [full-assimilation roadmap](jianghu-multihog-full-assimilation.md#current-status-addendum) retains its original phases; its dated addendum supersedes only the stale workspace/progress snapshot.
+
+## Latest development slice — 2026-12-22 — Qi Vein Tap policy v41
+
+- Added `jianghu-ability-components-v41` for Qi Vein Tap. Fresh manual opt-ins select v41; v1–v40 ledgers can explicitly upgrade through journaled, no-gameplay-time events. V41 preserves earlier policy snapshots and restores up to 7 Qi to the caster once.
+- Source Qi Circulation 12 requirement, 10 Qi cost, bonus 7, and 5-tick cooldown remain. Seven Qi is a local cap derived from source bonus because the source gives no recovery amount. Spirit-vein/Qi-density checks and effectively infinite or sustained supply are omitted; a Qi-recovery seal blocks only the recovery while the cast cost remains paid.
+- AC1-150 was RED at `ABILITY_EFFECTS_POLICY_INVALID`, then passed **1/1**. Full ability suite passed **150/150**, integration/replay/save **20/20**, GM V3 **11/11**, and audit reported **159 bounded + 17 legacy + 456 unsupported** effects from 632 abilities. UI passed at 390px and 1280px with zero page errors/overflow; full typecheck and repository-wide tests passed (**2,124/2,124**). Boundary typecheck passed all contracts with only the nonblocking Node `[DEP0190]` warning.
+- Verification commands:
+  ```text
+  node --test --test-reporter=spec --test-name-pattern="AC1-150 Qi Vein Tap v41" tests/ability-catalog-v1.test.js (passed 1/1)
+  node --test --test-reporter=spec --test-name-pattern="ACINT-20 direct v1 and v40-to-v41" tests/ability-catalog-integration.test.js (passed 1/1)
+  node --test --test-reporter=spec tests/ability-catalog-v1.test.js (passed 150/150)
+  node --test --test-reporter=spec tests/ability-catalog-integration.test.js (passed 20/20)
+  node --test --test-reporter=spec tests/gm-v3.test.js (passed 11/11)
+  npm.cmd run audit:implementation (159 bounded + 17 legacy + 456 unsupported)
+  python3 tests/rpg-adventure-ui.py (passed at 390px and 1280px; zero page errors/overflow)
+  python3 tests/npc-group-ui-offline.py (passed at 390px and 1280px; replay/import matched, no overflow/page errors)
+  npm.cmd run typecheck:boundaries (passed all boundary contracts; nonblocking Node [DEP0190] warning)
+  npm.cmd run typecheck:full (passed)
+  npm.cmd test (passed 2,124/2,124)
+  git diff --check
+  ```
+- This slice did not change Journey crosswalks, quest-audit counts, or `worldpack/New World.json`. Live SillyTavern acceptance is **NOT RUN**.
+- V41 full and boundary typechecks and repository-wide tests passed; UI passed at 390px and 1280px with zero page errors/overflow. Preserve v1–v41 replay behavior and the explicit unsupported tally; this bounded adaptation does not establish full source parity.
+
+## Previous development slice — 2026-12-22 — Saber Art - Cleaving Horizon policy v40
+
+- Added `jianghu-ability-components-v40` for Saber Art - Cleaving Horizon: one normally rolled physical saber arc against one already-local target. Source Saber Art 2, no resource cost, bonus 3, and cooldown 2 remained; multi-target area coverage and the Qi-discharge burning trail were omitted.
+- AC1-149 passed after RED. Full ability suite passed **149/149**, integration **19/19**, GM V3 **11/11**, and UI at 390px and 1280px. Audit reported **158 bounded + 17 legacy + 457 unsupported**. Full and boundary typechecks passed with only the nonblocking Node `[DEP0190]` warning.
+- This slice preserved earlier policies and did not change Journey mappings or `worldpack/New World.json`. Its local changes remain uncommitted pending the requested full-worktree review/commit/push.
+
+## Previous development slice — 2026-12-22 — Thousand Pound Gravity Stance policy v39
+
+- Added `jianghu-ability-components-v39` for Thousand Pound Gravity Stance: a one-tick rooted resistance blocking voluntary movement. Source Fist Technique 12, body 12, 35 Qi, bonus 9, and cooldown 6 remained; forced displacement, pushes, knockdown immunity, and ongoing Qi drain were omitted.
+- AC1-148 passed after RED. Full ability suite passed **148/148**, integration **18/18**, GM V3 **11/11**, and UI at 390px and 1280px. Audit reported **157 bounded + 17 legacy + 458 unsupported**. Full typecheck passed; boundary typecheck passed all contracts with only the nonblocking Node `[DEP0190]` warning.
+- This slice preserved earlier policies and did not change Journey mappings or `worldpack/New World.json`; no commit or push was made.
+
+## Previous development slice — 2026-12-22 — Thunder Dash policy v38
+
+- Added `jianghu-ability-components-v38` for Thunder Dash: one normally rolled lightning-classified strike against one already-local target. Source Movement Art 14, agility 10, 30 Qi, bonus 9, and cooldown 4 remained; lightning classification was a local runtime choice, and dash movement/path-wide hits were omitted.
+- AC1-147 passed after RED. Full ability suite passed **147/147**, integration **17/17**, GM V3 **11/11**, and UI at 390px and 1280px. Audit reported **156 bounded + 17 legacy + 459 unsupported**. Full typecheck passed; boundary typecheck passed all contracts with only the nonblocking Node `[DEP0190]` warning.
+- This slice preserved earlier policies and did not change Journey mappings or `worldpack/New World.json`; no commit or push was made.
+
+## Previous development slice — 2026-12-22 — Hammer Art - Earthsplitter Geyser policy v37
+
+- Added `jianghu-ability-components-v37` for Hammer Art - Earthsplitter Geyser: one normally rolled Qi-classified hammer impact against one already-local target. Source Hammer Art 14, 35 Qi, bonus 13, and cooldown 6 remained; ground eruption, stone geyser, terrain damage, 50-meter range, and obstacle bypass were omitted.
+- AC1-146 passed after RED. Full ability suite passed **146/146**, integration **16/16**, GM V3 **11/11**, and UI at 390px and 1280px. Audit reported **155 bounded + 17 legacy + 460 unsupported**. Boundary and full typechecks passed.
+- This slice preserved earlier policies and did not change Journey mappings or `worldpack/New World.json`; no commit or push was made.
+
+## Previous development slice — 2026-12-22 — Whirlpool Spear - Vortex Pull Thrust policy v36
+
+- Added `jianghu-ability-components-v36` for Whirlpool Spear - Vortex Pull Thrust: one normally rolled physical spear thrust against one already-local target. Source Spear Art 10, 25 Qi, bonus 10, and cooldown 4 remained; vacuum pull, forced movement, strength-based escape, and area targeting were omitted.
+- AC1-145 passed after RED. Full ability suite passed **145/145**, v1–v35 integration **15/15**, GM V3 **11/11**, and UI at 390px and 1280px. Audit reported **154 bounded + 17 legacy + 461 unsupported**. Boundary and full typechecks passed.
+- This slice preserved earlier policies and did not change Journey mappings or `worldpack/New World.json`; no commit or push was made.
+
+## Previous development slice — 2026-12-22 — Fist Art - Qi Shockwave Punch policy v35
+
+- Added `jianghu-ability-components-v35` for Fist Art - Qi Shockwave Punch: one normally rolled local Qi fist strike. Source Fist Technique 20, body 14, 60 Qi, bonus 16, and cooldown 8 remained; shockwave area, solid-object penetration, and arm/meridian recoil were omitted.
+- AC1-144 passed after RED. Full ability suite passed **144/144**, v1–v34 integration **14/14**, GM V3 **11/11**, and UI at 390px and 1280px. Audit reported **153 bounded + 17 legacy + 462 unsupported**. Boundary and full typechecks passed.
+- This slice preserved earlier policies and did not change Journey mappings or `worldpack/New World.json`; no commit or push was made.
+
+## Previous development slice — 2026-12-21 — Hammer Art - Thunder Quake Slam policy v34
+
+- Added `jianghu-ability-components-v34` for Hammer Art - Thunder Quake Slam. Fresh manual opt-ins select v34; v1–v33 ledgers can explicitly upgrade through journaled, no-gameplay-time events. V34 preserves historical policy snapshots and adds one normally rolled physical hammer strike against one already-local target.
+- Source Hammer Art 14 and body 12 requirements, 40 Qi cost, bonus 14, and 7-tick cooldown remain. Earthquake, area knockdown, ground-traveling shockwave, aerial-defense bypass, and region-wide sound are omitted; no recoil or persistent injury is simulated.
+- AC1-143 was RED at `ABILITY_EFFECTS_POLICY_INVALID`, then passed **1/1**. Full ability suite passed **143/143**, v1–v33 upgrade/replay/save integration **13/13**, GM V3 **11/11**, and UI passed at 390px and 1280px with the v34 scope assertion, zero page errors, and zero overflow. Audit reported **152 bounded + 17 legacy + 463 unsupported** effects from 632 abilities.
+- Verification commands:
+  ```text
+  node --test --test-reporter=spec --test-name-pattern="AC1-143 Hammer Art - Thunder Quake Slam" tests/ability-catalog-v1.test.js (passed 1/1)
+  node --test --test-reporter=spec tests/ability-catalog-v1.test.js (passed 143/143)
+  node --test --test-reporter=spec --test-name-pattern="ACINT-13 direct v1 and v33-to-v34" tests/ability-catalog-integration.test.js (passed 1/1)
+  node --test --test-reporter=spec tests/ability-catalog-integration.test.js (passed 13/13)
+  node --test --test-reporter=spec tests/gm-v3.test.js (passed 11/11)
+  python3 tests/rpg-adventure-ui.py (390px and 1280px passed)
+  npm.cmd run audit:implementation (152 bounded + 17 legacy + 463 unsupported)
+  npm.cmd run typecheck:boundaries (passed all boundary contracts; nonblocking Node [DEP0190] warning)
+  npm.cmd run typecheck:full (fresh v34 run; passed)
+  git diff --check
+  ```
+- This slice did not change Journey crosswalks, quest-audit counts, or `worldpack/New World.json`. Live SillyTavern acceptance is **NOT RUN**. No commit or push; pre-existing staged, unstaged, and untracked work remains preserved.
+- The earlier v34 boundary typecheck was cancelled by a server restart; the rerun passed all contracts with only a nonblocking Node `[DEP0190]` warning. The old full typecheck from v26 was no longer present after restart, so a fresh v34 `npm.cmd run typecheck:full` was run and passed.
+- Next: screen another genuinely unsupported runtime-compatible candidate. Preserve v1–v34 replay behavior and the explicit unsupported tally; this bounded adaptation does not establish full source parity.
+
+## Previous development slice — 2026-12-21 — Axe Art - Thundersplit policy v33
+
+- Added `jianghu-ability-components-v33` for Axe Art - Thundersplit. One normally rolled local lightning strike with a one-tick -2 hit stagger; source Axe Art 5, Lightning Qi Cultivation 1, bonus 4, and cooldown 3 remained, with no source resource cost. Ground discharge line, path coverage, and multi-target stun were omitted.
+- AC1-142 was RED, then passed **1/1**. Full ability suite passed **142/142**, v1–v32 integration **12/12**, GM V3 **11/11**, and UI passed at 390px and 1280px. Audit reported **151 bounded + 17 legacy + 464 unsupported**. Boundary typecheck passed with only the nonblocking Node `[DEP0190]` warning.
+- This slice preserved earlier policies and did not change Journey mappings or `worldpack/New World.json`; no commit or push was made.
+
+## Previous development slice — 2026-12-21 — Shield-Spear Combination policy v32
+
+- Added `jianghu-ability-components-v32` for Shield-Spear Combination. Fresh manual opt-ins selected v32; v1–v31 ledgers could explicitly upgrade through journaled, no-gameplay-time events. V32 preserved historical policy snapshots and added one normally rolled physical strike with a one-tick -2 hit stagger.
+- Source Formation Tactics 6, 8 Qi, bonus 5, and cooldown 6 remained. One local strike stood in for the shield bash and spear thrust; the distinct second hit, formation synchronization, and multi-soldier resonance scaling were omitted.
+- AC1-141 was RED at `ABILITY_EFFECTS_POLICY_INVALID`, then passed **1/1**. Full ability suite passed **141/141**, v1–v31 integration **11/11**, GM V3 **11/11**, and UI passed at 390px and 1280px. Audit reported **150 bounded + 17 legacy + 465 unsupported**. Boundary typecheck passed with only the nonblocking Node `[DEP0190]` warning.
+- This slice did not change Journey crosswalks, quest-audit counts, or `worldpack/New World.json`. Live SillyTavern acceptance was not run; no commit or push was made.
+
+## Previous development slice — 2026-12-21 — Blade Catch policy v31
+
+- Added `jianghu-ability-components-v31` for Blade Catch. Fresh manual opt-ins selected v31; v1–v30 ledgers could explicitly upgrade through journaled, no-gameplay-time events. V31 preserved historical policy snapshots and added a one-tick self ward absorbing up to 6 damage from one hit.
+- Source Fist Technique 8 and agility 10 requirements, 15 Qi cost, bonus 6, and 2-tick cooldown remained. The ward could not distinguish bladed-weapon attacks from other damage, so any damage type could consume it. Weapon disarm and attacker momentum/counterattack remained unsupported; duration and cap were local bounds.
+- AC1-140 was RED, then passed **1/1**. Full ability suite passed **140/140**, v1–v30 integration **10/10**, GM V3 **11/11**, and UI passed at 390px and 1280px. Audit reported **149 bounded + 17 legacy + 466 unsupported**. Boundary typecheck passed all contracts with only the nonblocking Node `[DEP0190]` warning.
+- This slice did not change Journey crosswalks, quest-audit counts, or `worldpack/New World.json`. Live SillyTavern acceptance was not run; no commit or push was made.
+
+## Previous development slice — 2026-12-21 — God-Cleaving Sword Intent policy v30
+
+- Added `jianghu-ability-components-v30` for God-Cleaving Sword Intent. Fresh manual opt-ins selected v30; v1–v29 ledgers could explicitly upgrade through journaled, no-gameplay-time events. V30 preserved historical policy snapshots and added one normally rolled Qi sword strike against one already-local target.
+- Source Sword Art 30 and spirit 20 requirements, 100 Qi cost, bonus 20, and 25-tick cooldown remained. Realm-boundary or divine Qi severing, god-manifestation damage, and the claim that the stroke cannot be blocked were omitted; ordinary strike rolls and mitigation continued to apply.
+- AC1-139 was RED at `ABILITY_EFFECTS_POLICY_INVALID`, then passed **1/1**. Full ability suite passed **139/139**, v1–v29 upgrade/replay/save integration **9/9**, GM V3 **11/11**, and UI passed at 390px and 1280px. Audit reported **148 bounded + 17 legacy + 467 unsupported**. Boundary typecheck passed all contracts with only the nonblocking Node `[DEP0190]` warning.
+- This slice did not change Journey crosswalks, quest-audit counts, or `worldpack/New World.json`. Live SillyTavern acceptance was not run; no commit or push was made.
+
+## Previous development slice — 2026-12-21 — Wind Dao - Severing Calm policy v29
+
+- Added `jianghu-ability-components-v29` for Wind Dao - Severing Calm. Fresh manual opt-ins selected v29; v1–v28 ledgers could explicitly upgrade through journaled, no-gameplay-time events. V29 preserved historical policy snapshots and added one normally rolled Qi blade strike against one already-local target.
+- Source Wind Qi Cultivation 18 and comprehension 14 requirements, 45 Qi cost, bonus 13, and 10-tick cooldown remained. Wind-specific damage was represented as ordinary Qi-classified damage. Charge-up waiting, variable cutting power, guaranteed cut-through, and defense bypass remained unsupported.
+- AC1-138 was RED at `ABILITY_EFFECTS_POLICY_INVALID`, then passed **1/1**. Full ability suite passed **138/138**, v1–v28 upgrade/replay/save integration **8/8**, GM V3 **11/11**, and UI passed at 390px and 1280px with zero page errors and zero overflow. Audit reported **147 bounded + 17 legacy + 468 unsupported** effects from 632 abilities. Boundary typecheck passed all contracts with only the nonblocking Node `[DEP0190]` warning.
+- This slice did not change Journey crosswalks, quest-audit counts, or `worldpack/New World.json`. Live SillyTavern acceptance was not run; no commit or push was made.
+
+## Previous development slice — 2026-12-21 — Shaolin Mountain Does Not Move policy v28
+
+- Added `jianghu-ability-components-v28` for Shaolin Mountain Does Not Move. Fresh manual opt-ins selected v28; v1–v27 ledgers could explicitly upgrade through journaled, no-gameplay-time events. V28 preserved historical snapshots and added a rooted, one-hit self ward.
+- The existing ward resolver absorbed up to 22 damage from one hit for one tick; the user was rooted while the ward was active, and consuming it released the stance. Source Fist Technique 20 and Earth Qi Cultivation 15 requirements, 60 Qi cost, bonus 22, and 10-tick cooldown remained. The one-tick duration and 22 absorption cap were local bounds; below-Earth-Realm immovability, knockdown prevention, and invulnerability remained unsupported.
+- AC1-137 was RED at `ABILITY_EFFECTS_POLICY_INVALID`, then passed **1/1**. Full ability suite passed **137/137**, v1–v27 upgrade/replay/save integration **7/7**, GM V3 **11/11**, and UI passed at 390px and 1280px with the v28 effect-scope assertion, zero page errors, and zero overflow. Audit reported **146 bounded + 17 legacy + 469 unsupported** effects from 632 abilities. Boundary typecheck passed all contracts with only a nonblocking Node `[DEP0190]` warning.
+- This slice did not change Journey crosswalks, quest-audit counts, or `worldpack/New World.json`. No commit or push was made; pre-existing staged, unstaged, and untracked work remained preserved.
+
+## Previous development slice — 2026-12-21 — Hundred Meridian Shield policy v27
+
+- Added `jianghu-ability-components-v27` for Hundred Meridian Shield. Fresh manual opt-ins selected v27; v1–v26 ledgers could explicitly upgrade through journaled, no-gameplay-time events. V27 preserved historical snapshots and added one one-hit, Qi-filtered self ward.
+- The existing ward resolver absorbed up to 12 Qi-classified damage from one hit for one tick. Source Qi Circulation 18 and endurance 14 requirements, 50 Qi cost, bonus 12, and 10-tick cooldown remained. The runtime cannot isolate meridian-targeting techniques from other Qi-classified damage; complete meridian-network coverage and overlapping shields remained unsupported.
+- AC1-136 was RED at `ABILITY_EFFECTS_POLICY_INVALID`, then passed **1/1**. Full ability suite passed **136/136**, v1–v26 upgrade/replay/save integration **7/7**, GM V3 **11/11**, and UI passed at 390px and 1280px with the v27 effect-scope assertion, zero page errors, and zero overflow. Audit reported **145 bounded + 17 legacy + 470 unsupported** effects from 632 abilities. The v27 boundary typecheck passed with the nonblocking Node `[DEP0190]` warning.
+- This slice did not change Journey crosswalks, quest-audit counts, or `worldpack/New World.json`. No commit or push was made; pre-existing staged, unstaged, and untracked work remained preserved.
+
+## Previous development slice — 2026-12-21 — Water Flow Deflection policy v26
+
+- Added `jianghu-ability-components-v26` for Water Flow Deflection. Fresh manual opt-ins selected v26; v1–v25 ledgers could explicitly upgrade through journaled, no-gameplay-time events. V26 preserved historical snapshots and added only one one-hit self ward.
+- The existing ward resolver absorbed up to 5 damage from one incoming hit for one tick. Source Water Qi Cultivation 10 and Movement Art 8 requirements, 15 Qi cost, bonus 5, and 2-tick cooldown remained. Guaranteed deflection/evasion, physical-only filtering, and pre-strike intent reading remained unsupported.
+- AC1-135 was RED at `ABILITY_EFFECTS_POLICY_INVALID`, then passed **1/1**. Full ability suite passed **135/135**, v1–v25 replay/save integration **7/7**, GM V3 **11/11**, UI passed at 390px and 1280px with the v26 effect-scope assertion, zero page errors, and zero overflow. Audit reported **144 bounded + 17 legacy + 471 unsupported** effects from 632 abilities. Boundary typecheck passed with only the nonblocking Node `[DEP0190]` warning; its full typecheck was pending when v27 work began.
+- This slice did not change Journey crosswalks, quest-audit counts, or `worldpack/New World.json`. No commit or push was made; pre-existing staged, unstaged, and untracked work remained preserved.
+
+## Previous development slice — 2026-12-21 — Spear Art - Skyfall policy v25
+
+- Added `jianghu-ability-components-v25` for Spear Art - Skyfall. Fresh manual opt-ins selected v25; v1–v24 ledgers could explicitly upgrade through journaled, no-gameplay-time events. V25 preserved historical snapshots and added only one normally rolled local Qi spear strike.
+- The existing strike runtime resolved one already-local target. Source Spear Art 16 and body 14 requirements, 40 Qi cost, bonus 11, and 6-tick cooldown remained. The crater, clear-sky condition, and guaranteed-lethality claim remained unsupported.
+- AC1-134 was RED at `ABILITY_EFFECTS_POLICY_INVALID`, then passed **1/1**. Full ability suite passed **134/134**, v1–v24 upgrade/replay/save integration **7/7**, GM V3 **11/11**, UI passed at 390px and 1280px with zero page errors or overflow, and audit reported **143 bounded + 17 legacy + 472 unsupported** effects from 632 abilities. Full typecheck passed; boundary typecheck passed with only the nonblocking Node `[DEP0190]` warning.
+- This slice did not change Journey crosswalks, quest-audit counts, or `worldpack/New World.json`. No commit or push was made; pre-existing staged, unstaged, and untracked work remained preserved.
+
+## Previous development slice — 2026-12-21 — Dream Walking - Dream Strike policy v24
+
+- Added `jianghu-ability-components-v24` for Dream Walking - Dream Strike. Fresh manual opt-ins selected v24; v1–v23 ledgers could explicitly upgrade through journaled, no-gameplay-time events. V24 preserved historical snapshots and added only one normally rolled local Qi-disruption strike.
+- The existing strike runtime resolved one already-local target. Source Dream Walking 5, 3 Qi cost, bonus 4, and 3-tick cooldown remain. Dream-space reach, Willpower damage, and mental status effects remain unsupported.
+- AC1-133 was RED at `ABILITY_EFFECTS_POLICY_INVALID`, then passed **1/1**. Full ability suite passed **133/133**, v1–v23 upgrade/replay/save integration **7/7**, GM V3 **11/11**, UI passed at 390px and 1280px with zero page errors or overflow, and audit reported **142 bounded + 17 legacy + 473 unsupported** effects from 632 abilities. Full and boundary typechecks passed; boundary contract fixtures emitted only a nonblocking Node `[DEP0190]` warning.
+- This slice did not change Journey crosswalks, quest-audit counts, or `worldpack/New World.json`. No commit or push was made; pre-existing staged, unstaged, and untracked work remained preserved.
+
+## Previous development slice — 2026-12-21 — Fate Whip - Destined Strike policy v23
+
+- Added `jianghu-ability-components-v23` for Fate Whip - Destined Strike. Fresh manual opt-ins select v23; v1–v22 ledgers can explicitly upgrade through journaled, no-gameplay-time events. V23 preserves historical snapshots and adds only one normally rolled local Qi-infused strike.
+- The existing strike runtime resolves one already-local target. Source Whip Art 14 and spirit 10 requirements, 40 Qi cost, bonus 13, and 6-tick cooldown remain. Fate-line reach, obstacle bypass, and guaranteed accuracy remain unsupported.
+- AC1-132 was RED at `ABILITY_EFFECTS_POLICY_INVALID`, then passed **1/1**. Full ability suite passed **132/132**, v1–v22 upgrade/replay/save integration **7/7**, GM V3 **11/11**, UI passed at 390px and 1280px with zero page errors or overflow, and audit reported **141 bounded + 17 legacy + 474 unsupported** effects from 632 abilities. Full and boundary typechecks passed; boundary fixtures emitted only a nonblocking Node `[DEP0190]` warning.
+- This slice did not change Journey crosswalks, quest-audit counts, or `worldpack/New World.json`. No commit or push was made; pre-existing staged, unstaged, and untracked work remained preserved.
+
+## Previous development slice — 2026-12-21 — Qi Combustion policy v22
+
+- Added `jianghu-ability-components-v22` for Qi Combustion. Fresh manual opt-ins selected v22; v1–v21 ledgers could explicitly upgrade through journaled, no-gameplay-time events. V22 preserved historical snapshots and added only one normally rolled local fire-aspected Qi strike.
+- The existing strike runtime resolves one local target. Source Fire Qi Cultivation 14, 40 Qi cost, bonus 12, and 10-tick cooldown remain. Dynamic per-point Qi burn scaling, post-use Qi exhaustion, and guaranteed fight-ending damage remain unsupported.
+- AC1-131 was RED at `ABILITY_EFFECTS_POLICY_INVALID`, then passed **1/1**. Full ability suite passed **131/131**, v1–v21 upgrade/replay/save integration **7/7**, GM V3 **11/11**, UI passed at 390px and 1280px with zero errors or overflow, and audit reported **140 bounded + 17 legacy + 475 unsupported** effects. Full and boundary typechecks passed; boundary fixtures emitted only a nonblocking Node `[DEP0190]` warning.
+- This slice did not change Journey crosswalks, quest-audit counts, or worldpack data. No commit or push was made; pre-existing staged, unstaged, and untracked work remained preserved.
+
+## Previous development slice — 2026-12-21 — Ghost Face True Assassination policy v21
+
+- Added `jianghu-ability-components-v21` for Ghost Face True Assassination. Fresh manual opt-ins selected v21; v1–v20 ledgers can explicitly upgrade through journaled, no-gameplay-time events. V21 preserves historical snapshots and adds only one normally rolled local physical strike.
+- The existing strike runtime resolves one local target. Source Stealth 4 and 35 and Movement Art 3 requirements, bonus 6, no resource cost, and 12-tick cooldown remain. Invisibility, stealth approach, guaranteed lethality, and the narrative hundred-contract/secret-ritual acquisition gate remain unsupported.
+- AC1-130 was RED at `ABILITY_EFFECTS_POLICY_INVALID`, then passed **1/1**. Full ability suite passed **130/130**, v1–v20 upgrade/replay/save integration **7/7**, GM V3 **11/11**, and UI passed at 390px and 1280px with zero errors or overflow.
+- No Journey crosswalk, quest-audit count, or worldpack data changed. No commit or push was made; pre-existing workspace changes remained preserved.
+
+## Previous development slice — 2026-12-21 — Rune of Ignition policy v20
+
+- Added `jianghu-ability-components-v20` for Rune of Ignition. Fresh manual opt-ins selected v20; v1–v19 ledgers can explicitly upgrade through journaled, no-gameplay-time events. V20 preserves historical snapshots and adds only one local fire-aspected strike.
+- The existing strike runtime resolves one normally rolled local target hit. Source Rune Carving 8, 20 Qi cost, bonus 7, and 3-tick cooldown remain. Trap deployment, step-trigger timing, invested-Qi scaling, and area blast remain unsupported.
+- AC1-129 was RED at `ABILITY_EFFECTS_POLICY_INVALID`, then passed **1/1**. Full ability suite passed **129/129**, v1–v19 upgrade/replay/save integration **7/7**, GM V3 **11/11**, and UI passed at 390px and 1280px with zero errors or overflow.
+- No Journey crosswalk, quest-audit count, or worldpack data changed. No commit or push was made; pre-existing workspace changes remained preserved.
+
+## Previous development slice — 2026-12-21 — Heavenly Seal Formation policy v19
+
+- Added `jianghu-ability-components-v19` for Heavenly Seal Formation. Fresh manual opt-ins selected v19; v1–v18 ledgers can explicitly upgrade through journaled, no-gameplay-time events. V19 preserves historical snapshots and adds only local Qi-technique suppression.
+- The existing seal runtime blocks one local target's Qi-costing techniques for three ticks without blocking Qi recovery. Source Formation Mastery 10, 50 Qi cost, bonus 10, and 15-tick cooldown remain. Three ticks is a local duration because the source gives none. Area-wide formation deployment, multiple targets, and a break-free action remain unsupported.
+- AC1-128 was RED at `ABILITY_EFFECTS_POLICY_INVALID`, then passed **1/1**. Full ability suite passed **128/128**, v1–v18 upgrade/replay/save integration **7/7**, GM V3 **11/11**, and audit reported **137 bounded + 17 legacy + 478 unsupported** effects from 632 abilities. UI passed at 390px and 1280px with zero errors or overflow. Full typecheck passed; boundary typecheck remains pending.
+- No Journey crosswalk, quest-audit count, or worldpack data changed. No commit or push was made; pre-existing workspace changes remained preserved.
+
+## Previous development slice — 2026-12-21 — Chain Art - Binding Realm policy v18
+
+- Added `jianghu-ability-components-v18` for Chain Art - Binding Realm. Fresh manual opt-ins selected v18; v1–v17 ledgers can explicitly upgrade through journaled, no-gameplay-time events. V18 preserves historical snapshots and adds only local non-damaging restraint.
+- The existing bind runtime restrains one living target already in the same local area for three ticks. Source Chain Fighting 18, Qi Circulation 14, 50 Qi cost, bonus 13, and 12-tick cooldown remain. Three ticks is a local duration because the source gives none. Area-wide chains, extra targets, chain strikes, Qi drain, and ally pass-through remain unsupported.
+- AC1-127 was RED at `ABILITY_EFFECTS_POLICY_INVALID`, then passed **1/1**. Full ability suite passed **127/127**, v1–v17 upgrade/replay/save integration **7/7**, GM V3 **11/11**, and audit reported **136 bounded + 17 legacy + 479 unsupported** effects from 632 abilities. UI passed at **390px and 1280px** with zero errors or overflow. Full typecheck passed; boundary typecheck passed all invalid-contract fixtures with a nonblocking Node `[DEP0190]` warning.
+- No Journey crosswalk, quest-audit count, or `worldpack/New World.json` data changed. No commit or push was made; pre-existing workspace changes remained preserved.
+
+## Previous development slice — 2026-12-21 — Vine Binding Field policy v17
+
+- Added `jianghu-ability-components-v17` for Vine Binding Field. Fresh manual opt-ins selected v17; v1–v16 ledgers can explicitly upgrade through journaled, no-gameplay-time events. V17 preserves historical snapshots and adds only local non-damaging restraint.
+- The existing bind runtime restrains one living target already in the same local area for three ticks. Source Spirit Farming 12, Wood Qi Cultivation 10, 25 Qi cost, bonus 7, and 5-tick cooldown remain. Three ticks is a local duration because the source gives none. Wide-area capture, multiple targets, Qi drain, and soil enrichment remain unsupported.
+- AC1-126 was RED at `ABILITY_EFFECTS_POLICY_INVALID`, then passed **1/1**. Full ability suite passed **126/126**, v1–v16 upgrade/replay/save integration **7/7**, GM V3 **11/11**, and audit reported **135 bounded + 17 legacy + 480 unsupported** effects from 632 abilities. UI passed at 390px and 1280px with zero errors or overflow. Full and boundary typechecks passed; boundary fixtures emitted a nonblocking Node `[DEP0190]` warning.
+- No Journey crosswalk, quest-audit count, or `worldpack/New World.json` data changed. No commit or push was made; pre-existing workspace changes remained preserved.
+
+## Previous development slice — 2026-12-21 — Abyssal Grasp policy v16
+
+- Added `jianghu-ability-components-v16` for Abyssal Grasp. Fresh manual opt-ins selected v16; v1–v15 ledgers can explicitly upgrade through journaled, no-gameplay-time events. V16 preserves historical snapshots and adds only local non-damaging restraint.
+- The existing bind runtime restrains one living target already in the same local area for two ticks. Source Shadow Qi Cultivation 16, Soul Cultivation 12, 40 Qi cost, and 8-tick cooldown remain; source bonus 10 is metadata and is not invented as damage. The two-tick duration is a local bound. Dimensional range, bypassing barriers/formations, crushing damage, and dragging remain unsupported.
+- AC1-125 was RED at `ABILITY_EFFECTS_POLICY_INVALID`, then passed **1/1**. Full ability suite passed **125/125**, v1–v15 upgrade/replay/save integration **7/7**, GM V3 **11/11**, and audit reported **134 bounded + 17 legacy + 481 unsupported** effects from 632 abilities. RPG Chromium mock-host UI passed at **390px and 1280px** with zero errors or horizontal overflow. Full typecheck passed; boundary typecheck passed all invalid-contract fixtures with a nonblocking Node `[DEP0190]` warning.
+- No Journey crosswalk, quest-audit count, or `worldpack/New World.json` data changed. Live SillyTavern acceptance was **NOT RUN**. No commit or push was made; pre-existing workspace changes remained preserved.
+
+## Previous development slice — 2026-12-21 — Phantom Trace policy v15
+
+- Added `jianghu-ability-components-v15` for Phantom Trace. Fresh manual opt-ins select v15; v1–v14 ledgers can explicitly upgrade through journaled, no-gameplay-time events. V15 preserves all historical policy snapshots and adds only the one-hit ward.
+- The existing ward runtime absorbs up to 7 damage from one hit during a local one-tick window. Source Movement Art 5, agility 10, 15 Qi cost, bonus 7, and 5-tick cooldown remain. Amount and lifetime are local bounds; afterimage construction, displacement, and blind-side follow-up offense remain unsupported.
+- AC1-124 was RED at `ABILITY_EFFECTS_POLICY_INVALID`, then passed **1/1**. Full ability suite passed **124/124**, v1–v14 upgrade/replay/save integration **7/7**, GM V3 **11/11**, and audit reports **133 bounded + 17 legacy + 482 unsupported** effects from 632 abilities. RPG Chromium mock-host UI passed at **390px and 1280px**, with zero page errors or horizontal overflow. Boundary typecheck passed all invalid-contract fixtures with one nonblocking Node `[DEP0190]` warning; full typecheck passed. `git diff --check` passed with only LF→CRLF warnings.
+- Verification commands:
+  ```text
+  node --test --test-reporter=spec --test-name-pattern="AC1-124 Phantom Trace" tests/ability-catalog-v1.test.js
+  node --test --test-reporter=spec tests/ability-catalog-v1.test.js
+  node --test --test-reporter=spec tests/ability-catalog-integration.test.js
+  node --test --test-reporter=spec tests/gm-v3.test.js
+  python3 tests/rpg-adventure-ui.py
+  npm.cmd run audit:implementation
+  npm.cmd run typecheck:boundaries
+  npm.cmd run typecheck:full
+  git diff --check
+  ```
+- No Journey crosswalk, quest-audit count, or `worldpack/New World.json` data changed; repository-wide verification remains unrun. Live SillyTavern acceptance is **NOT RUN**; Gate 1 remains **NOT PASS**, Gate 2 remains held, and provenance/licensing remains a separate release gate. No commit or push was made; pre-existing staged, unstaged, and untracked work remains preserved.
+- Next at that slice: continue with another runtime-compatible ability; V16 above added local Abyssal Grasp restraint.
+
+## Previous development slice — 2026-12-21 — Frost and Flame Ward policy v14
+
+- Added `jianghu-ability-components-v14` for Frost and Flame Ward. At that slice fresh manual opt-ins selected v14 (the latest UI selects v23); v1–v13 ledgers could explicitly upgrade through journaled, no-gameplay-time events. V14 preserves every historical policy snapshot and adds only this ward.
+- The existing ward resolver now supports a `fire-or-ice` filter: a self-only, one-hit ward absorbs up to 23 fire or ice damage during a local four-tick window. The source's Body Tempering 76 and endurance 25 requirements, 64 Qi cost, bonus 23, and 6-tick cooldown remain. Absorption 23 is a local cap derived from the source bonus; the lifetime is a local bound because the source gives no amount or duration. Ambient heat/cold and environmental exposure are not modeled; physical and poison damage do not consume the ward.
+- AC1-123 was RED while v14 was unsupported, then passed **1/1**. The full ability suite initially found one stale catalog-count assertion (132 actual vs 131 expected); after correcting it, the suite passed **123/123**. Integration replay/save passed **7/7**, GM V3 **11/11**, and audit reports **132 bounded + 17 legacy + 483 unsupported** effects from 632 abilities. RPG Chromium mock-host UI passed at **390px and 1280px**, with zero page errors or horizontal overflow. Boundary typecheck passed all invalid-contract fixtures with one nonblocking Node `[DEP0190]` warning; full typecheck passed.
+- Verification commands:
+  ```text
+  node --test --test-reporter=spec --test-name-pattern="AC1-123 Frost and Flame Ward" tests/ability-catalog-v1.test.js
+  node --test --test-reporter=spec tests/ability-catalog-v1.test.js
+  node --test --test-reporter=spec tests/ability-catalog-integration.test.js
+  node --test --test-reporter=spec tests/gm-v3.test.js
+  python3 tests/rpg-adventure-ui.py
+  npm.cmd run audit:implementation
+  npm.cmd run typecheck:boundaries
+  npm.cmd run typecheck:full
+  git diff --check
+  ```
+- No Journey crosswalk, quest-audit count, or `worldpack/New World.json` data changed; repository-wide verification remains unrun. Live SillyTavern acceptance is **NOT RUN**; Gate 1 remains **NOT PASS**, Gate 2 remains held, and provenance/licensing remains a separate release gate. No commit or push was made; pre-existing staged, unstaged, and untracked work remains preserved.
+- Next at that slice: continue selecting only runtime-compatible bounded abilities. V15 above adds Phantom Trace; do not imply all source abilities are implemented.
+
+## Previous development slice — 2026-12-20 — Tribulation Shield policy v13
+
+- Added `jianghu-ability-components-v13` for Tribulation Shield. At that slice fresh manual opt-ins selected v13 (the latest UI selects v23); v1–v12 ledgers could explicitly upgrade through journaled, no-gameplay-time events. V13 preserves all historical policy snapshots and adds only this ward.
+- Extended the existing ward filter with `lightning-or-qi`: a self-only, one-hit ward absorbs up to 12 lightning or Qi-classified damage during a four-tick window. Source Qi Circulation 18, endurance 14, 45 Qi cost, and 12-tick cooldown remain. Absorption 12 is a local cap derived from source bonus 12; lifetime is a local bound because the source gives no amount or duration. The runtime cannot distinguish divine Qi from other Qi damage; tribulation-breakthrough and post-survival advancement effects remain unsupported.
+- AC1-122 was RED while v13 was unsupported, then passed **1/1**; the full ability suite passed **122/122**, v1–v12 upgrade/replay/save integration **7/7**, GM V3 tests **11/11**, and audit reports 632 source abilities: 17 legacy components, 131 bounded components, and 484 unsupported effects. RPG Chromium mock-host UI passed at **390px and 1280px** with zero page errors or horizontal overflow. Changed-JavaScript syntax checks passed. V13 boundary typecheck passed all invalid-contract fixtures with one nonblocking Node `[DEP0190]` warning; full typecheck evidence for v13 is not available.
+- Verification commands:
+  ```text
+  node --test --test-reporter=spec --test-name-pattern="AC1-122 Tribulation Shield" tests/ability-catalog-v1.test.js
+  node --test --test-reporter=spec tests/ability-catalog-v1.test.js
+  node --test --test-reporter=spec tests/ability-catalog-integration.test.js
+  node --test --test-reporter=spec tests/gm-v3.test.js
+  python3 tests/rpg-adventure-ui.py
+  npm.cmd run audit:implementation
+  npm.cmd run typecheck:boundaries
+  npm.cmd run typecheck:full
+  git diff --check
+  ```
+- No Journey crosswalk, quest-audit count, or `worldpack/New World.json` data changed; `npm.cmd run verify` was not rerun. Live SillyTavern acceptance remains **NOT RUN**; Gate 1 remains **NOT PASS**, Gate 2 remains held, and provenance/licensing remains a separate release gate. No commit or push was made; pre-existing staged, unstaged, and untracked work remains preserved.
+- Next at that slice: prepare policy v14 for Frost and Flame Ward as a self-only fire/ice hit filter, explicitly omitting ambient heat/cold. AC1-123 was RED at `ABILITY_EFFECTS_POLICY_INVALID`; v1–v13 compatibility checks passed before the v14 enable was rejected. V14 is now the latest slice above.
+
+## Previous development slice — 2026-12-20 — Mercy Art policy v12
+
+- Added `jianghu-ability-components-v12` for Mercy Art - Compassionate Strike. At that slice fresh manual opt-ins selected v12 (the latest UI selects v23); v1–v11 ledgers could explicitly upgrade through journaled, no-gameplay-time events. V12 preserves every historical policy snapshot and adds only this component.
+- The existing strike resolver now supports a bounded nonlethal cap: a normally rolled local physical strike cannot reduce a target below 1 HP. The source's Mercy Art 3 requirement, bonus 2, cooldown 1, and no resource cost remain. Stabilization, bleeding prevention, and a minimum-damage calculation remain unsupported; this is not full source parity.
+- AC1-121 was RED while v12 was unsupported, then passed **1/1**; the full ability suite passed **121/121**, v1–v11 upgrade/replay/save integration **7/7**, GM V3 tests **11/11**, and the implementation audit reports 632 source abilities: 17 legacy components, 130 bounded components, and 485 unsupported effects. RPG Chromium mock-host UI passed at **390px and 1280px** with zero page errors or horizontal overflow. Changed-JavaScript syntax checks passed. V12 `npm.cmd run typecheck:boundaries` passed all invalid-contract fixtures with one nonblocking Node `[DEP0190]` warning; the full typecheck invocation predates v12 and does not verify it.
+- Verification commands:
+  ```text
+  node --test --test-reporter=spec --test-name-pattern="AC1-121 Mercy Art" tests/ability-catalog-v1.test.js
+  node --test --test-reporter=spec tests/ability-catalog-v1.test.js
+  node --test --test-reporter=spec --test-name-pattern="ACINT-07" tests/ability-catalog-integration.test.js
+  node --test --test-reporter=spec tests/ability-catalog-integration.test.js
+  node --test --test-reporter=spec tests/gm-v3.test.js
+  python3 tests/rpg-adventure-ui.py
+  npm.cmd run typecheck:full
+  npm.cmd run typecheck:boundaries
+  npm.cmd run audit:implementation
+  git diff --check
+  ```
+- No Journey crosswalk, quest-audit count, or `worldpack/New World.json` data changed; `npm.cmd run verify` was not rerun. Live SillyTavern acceptance remains **NOT RUN**; Gate 1 remains **NOT PASS**, Gate 2 remains held, and provenance/licensing remains a separate release gate. No commit or push was made; pre-existing staged, unstaged, and untracked work remains preserved.
+- Next: keep the mercy-strike adaptation limited to the nonlethal HP floor. Do not imply stabilization, bleeding control, or medical treatment without corresponding validated state and replay rules.
+
+## Previous development slice — 2026-12-20 — Corrupted Qi Drain policy v11
+
+- Added `jianghu-ability-components-v11` for Corrupted Qi Drain. At that slice fresh manual opt-ins selected v11 (the latest UI selects v23); v1–v10 ledgers could explicitly upgrade through journaled, no-gameplay-time events. V11 preserves all historical policy snapshots and adds only this component.
+- The existing strike resolver now transfers up to 3 Qi from the target after a normally rolled physical strike deals HP damage, limited by target Qi and the caster's available capacity. Source Qi Circulation 3, Corrupted Qi Cultivation 2, spirit 2, bonus 3, and cooldown 6 remain; the source declares no resource cost. The 3 Qi cap is a local choice derived from source bonus 3 because the source gives no drain amount. Misses and zero-damage hits transfer nothing. Tainted-Qi processing, personality shifts, and public demonic reputation remain unsupported.
+- AC1-120 was RED while v11 was unsupported, then passed **1/1**; the full ability suite passed **120/120**, v1–v10 upgrade/replay/save integration **7/7**, GM V3 tests **11/11**, and the implementation audit reports 632 source abilities: 17 legacy components, 129 bounded components, and 486 unsupported effects. RPG Chromium mock-host UI passed at **390px and 1280px** with zero page errors or horizontal overflow. Changed-JavaScript syntax checks passed; `git diff --check` passed with only LF→CRLF warnings. V11 boundary typecheck passed all invalid-contract fixtures with one nonblocking Node `[DEP0190]` warning; the previously launched full typecheck predates v11 and does not verify it.
+- Verification commands:
+  ```text
+  node --test --test-reporter=spec --test-name-pattern="AC1-120 Corrupted Qi Drain" tests/ability-catalog-v1.test.js
+  node --test --test-reporter=spec tests/ability-catalog-v1.test.js
+  node --test --test-reporter=spec tests/ability-catalog-integration.test.js
+  node --test --test-reporter=spec tests/gm-v3.test.js
+  python3 tests/rpg-adventure-ui.py
+  npm.cmd run typecheck:full
+  npm.cmd run typecheck:boundaries
+  npm.cmd run audit:implementation
+  git diff --check
+  ```
+- No Journey crosswalk, quest-audit count, or `worldpack/New World.json` data changed; `npm.cmd run verify` was not rerun. Live SillyTavern acceptance remains **NOT RUN**; Gate 1 remains **NOT PASS**, Gate 2 remains held, and provenance/licensing remains a separate release gate. No commit or push was made; pre-existing staged, unstaged, and untracked work remains preserved.
+- Next: keep Corrupted Qi Drain limited to the successful damaging physical strike and bounded Qi transfer. Do not add corruption processing, personality changes, or reputation consequences without their own validated state and replay rules.
+
+## Previous development slice — 2026-12-20 — Elemental Harmony policy v10
+
+- Added `jianghu-ability-components-v10` for Elemental Harmony. At that slice fresh manual opt-ins selected v10 (the latest UI selects v23); v1–v9 ledgers could explicitly upgrade through journaled, no-gameplay-time events. V10 preserves all historical policy snapshots and adds only this component.
+- Extended the existing ward resolver with an elemental damage filter. Elemental Harmony installs a self-only one-hit layer absorbing up to 8 fire, ice, or lightning damage during a four-tick window; physical and untyped Qi hits neither absorb nor consume it. Source Qi Circulation 18, comprehension 14, cost 40 Qi, and cooldown 10 remain. The absorption cap (8, derived locally from source bonus 8) and four-tick lifetime are local choices; the source specifies neither an amount nor an exact duration. Qi harmonization and environmental adaptation remain unsupported.
+- AC1-119 was RED while v10 was unsupported, then passed **1/1**; the full ability suite passed **119/119**, v1–v9 upgrade/replay/save integration **7/7**, GM V3 tests **11/11**, and the implementation audit reports 632 source abilities: 17 legacy components, 128 bounded components, and 487 unsupported effects. RPG Chromium mock-host UI passed at **390px and 1280px** with zero page errors or horizontal overflow. Changed-JavaScript syntax checks and `git diff --check` passed; Git emitted only LF→CRLF warnings. V10 `npm.cmd run typecheck:boundaries` passed all invalid-contract fixtures with one nonblocking Node `[DEP0190]` warning. The previously launched full typecheck predates v10 and does not verify it.
+- Verification commands:
+  ```text
+  node --test --test-reporter=spec --test-name-pattern="AC1-119 Elemental Harmony" tests/ability-catalog-v1.test.js
+  node --test --test-reporter=spec tests/ability-catalog-v1.test.js
+  node --test --test-reporter=spec --test-name-pattern="ACINT-07" tests/ability-catalog-integration.test.js
+  node --test --test-reporter=spec tests/ability-catalog-integration.test.js
+  node --test --test-reporter=spec tests/gm-v3.test.js
+  python3 tests/rpg-adventure-ui.py
+  npm.cmd run typecheck:full
+  npm.cmd run typecheck:boundaries
+  npm.cmd run audit:implementation
+  git diff --check
+  ```
+- No Journey crosswalk, quest-audit count, or `worldpack/New World.json` data changed; `npm.cmd run verify` was not rerun. Live SillyTavern acceptance remains **NOT RUN**; Gate 1 remains **NOT PASS**, Gate 2 remains held, and provenance/licensing remains a separate release gate. No commit or push was made; pre-existing staged, unstaged, and untracked work remains preserved.
+- Next: keep Elemental Harmony limited to one fire/ice/lightning-classified hit. Do not add Qi harmonization, environmental adaptation, or a general elemental state without their own validated runtime and replay rules.
+
+## Previous development slice — 2026-12-20 — Formation Shield policy v9
+
+- Added `jianghu-ability-components-v9` for Formation Shield. At that slice fresh manual opt-ins selected v9 (the latest UI selects v23); v1–v8 ledgers could explicitly upgrade through journaled, no-gameplay-time events. The v9 union preserves v1–v8 behavior and only adds this Qi-filtered ward.
+- Extended the existing ward resolver with an optional Qi damage-class filter. Formation Shield installs a self-only one-hit layer that absorbs up to 7 non-physical, Qi-classified damage during a four-tick window; physical attacks neither absorb nor consume it. Source Formation Mastery 8, cost 20 Qi, and 4-tick cooldown remain. The absorption cap (7, derived locally from source bonus 7) and duration (4 ticks) are local choices because source values are unspecified. Resonance adaptation, formation placement, and ally protection remain unsupported.
+- AC1-118 was RED while v9 was unsupported, then passed **1/1**; the full ability suite passed **118/118**, replay/save integration **7/7**, GM V3 allowlist tests **11/11**, and the implementation audit reports 632 source abilities: 17 legacy components, 127 bounded components, and 488 unsupported effects. RPG Chromium mock-host UI passed at **390px and 1280px** with zero page errors or horizontal overflow. Changed-JavaScript syntax checks passed; `git diff --check` passed with LF→CRLF warnings. The v9 `npm.cmd run typecheck:boundaries` passed all invalid boundary-contract fixtures with one nonblocking Node `[DEP0190]` warning. The full typecheck invocation predates v9 and is not v9 verification.
+- Verification commands:
+  ```text
+  node --test --test-reporter=spec --test-name-pattern="AC1-118 Formation Shield" tests/ability-catalog-v1.test.js
+  node --test --test-reporter=spec tests/ability-catalog-v1.test.js
+  node --test --test-reporter=spec --test-name-pattern="ACINT-07" tests/ability-catalog-integration.test.js
+  node --test --test-reporter=spec tests/ability-catalog-integration.test.js
+  node --test --test-reporter=spec tests/gm-v3.test.js
+  python3 tests/rpg-adventure-ui.py
+  npm.cmd run typecheck:full
+  npm.cmd run typecheck:boundaries
+  npm.cmd run audit:implementation
+  git diff --check
+  ```
+- No Journey crosswalk, quest-audit count, or `worldpack/New World.json` data changed; `npm.cmd run verify` was not rerun. Live SillyTavern acceptance remains **NOT RUN**; Gate 1 remains **NOT PASS**, Gate 2 remains held, and provenance/licensing remains a separate release gate. No commit or push was made; pre-existing staged, unstaged, and untracked work remains preserved.
+- Next: keep Formation Shield to Qi-classified one-hit absorption. Do not add adaptive resonance, attack-type distinctions beyond current Qi/physical classification, or ally protection without corresponding state and routing rules.
+
+## Previous development slice — 2026-12-20 — Sword Intent policy v8
+
+- Added `jianghu-ability-components-v8` for Sword Intent - Realm of One Cut. At that slice fresh manual opt-ins selected v8 (the latest UI selects v23); prior v1–v7 ledgers could explicitly upgrade through replay-safe, no-gameplay-time journal events. V8 preserves the complete v7 mapping set while leaving all older policy outcomes unchanged.
+- The adaptation preserves Sword Art 22, comprehension 16, the 60 Qi cost, source bonus 16, and 20-tick cooldown. It resolves one ordinary local strike. Physical damage classification is a local runtime choice because the source does not specify damage type. Time dilation and guaranteed lethality are not implemented; ordinary hit, damage, and realm-protection rules remain authoritative.
+- AC1-117 was RED while v8 was unsupported, then passed **1/1**. The full ability suite passed **117/117**, ability replay/save integration **7/7**, GM V3 allowlist tests **11/11**, and RPG Chromium mock-host UI passed at **390px and 1280px**, with zero page errors or horizontal overflow. Implementation audit reports 632 source abilities: 17 legacy components, 126 bounded components, and 489 unsupported effects. Boundary typecheck passed all invalid-contract fixtures with one nonblocking Node `[DEP0190]` warning; full typecheck was pending at that slice.
+- Verification commands:
+  ```text
+  node --test --test-reporter=spec --test-name-pattern="AC1-117 Sword Intent" tests/ability-catalog-v1.test.js
+  node --test --test-reporter=spec tests/ability-catalog-v1.test.js
+  node --test --test-reporter=spec --test-name-pattern="ACINT-07" tests/ability-catalog-integration.test.js
+  node --test --test-reporter=spec tests/ability-catalog-integration.test.js
+  node --test --test-reporter=spec tests/gm-v3.test.js
+  python3 tests/rpg-adventure-ui.py
+  npm.cmd run typecheck:full
+  npm.cmd run typecheck:boundaries
+  npm.cmd run audit:implementation
+  git diff --check
+  ```
+- No Journey crosswalk, quest-audit count, or `worldpack/New World.json` data changed; `npm.cmd run verify` was not rerun. Live SillyTavern acceptance remains **NOT RUN**; Gate 1 remains **NOT PASS**, Gate 2 remains held, and provenance/licensing remains a separate release gate. No commit or push was made; pre-existing staged, unstaged, and untracked work remains preserved.
+- Next: keep the v8 component to one ordinary local strike. Do not add guaranteed lethality or time manipulation without corresponding combat state and authored mechanics.
+
+## Previous development slice — 2026-12-20 — Pressure Point Strike policy v7
+
+- Added `jianghu-ability-components-v7` for Pressure Point Strike. Fresh manual UI opt-ins select v7; journaled upgrades allow v1→v2…v7 through v6→v7 without advancing gameplay time. V7 exposes the union of bounded components while preserving exact v1–v6 policy behavior.
+- Pressure Point Strike preserves Fist Technique 8, comprehension 8, the 15 Qi cost and 3-tick cooldown. After the normal local target roll succeeds, it seals that target's Qi-costing techniques for 3 ticks; this is a local bound based on “several exchanges” because source duration is unspecified. No HP damage, limb paralysis, Qi deviation, lasting injury or anatomical body-region state is modeled.
+- Preserved v1–v6 replay semantics: their older per-policy fallback mappings remain unchanged. AC1-116 checks those snapshots, while v7 explicitly combines the bounded Qi-transfer, bonded Vitality, bonded strike, grooming-Qi and pressure-point components. The v5/v6 snapshots do not inherit some earlier companion mappings in the current implementation; v7 restores their union without rewriting old outcomes.
+- AC1-116 was RED while v7 was unsupported, then passed **1/1**; the full ability suite passed **116/116**, ability replay/save integration **7/7**, and GM V3 allowlist tests **11/11**. RPG Chromium mock-host UI passed at **390px and 1280px**, with zero page errors or horizontal overflow. Implementation audit reports 632 source abilities: 17 legacy components, 125 bounded components and 490 unsupported effects. Full typecheck passed; boundary typecheck passed all invalid-contract fixtures with one nonblocking Node `[DEP0190]` warning.
+- Verification commands:
+  ```text
+  node --test --test-reporter=spec --test-name-pattern="AC1-116 Pressure Point Strike" tests/ability-catalog-v1.test.js
+  node --test --test-reporter=spec tests/ability-catalog-v1.test.js
+  node --test --test-reporter=spec --test-name-pattern="ACINT-07" tests/ability-catalog-integration.test.js
+  node --test --test-reporter=spec tests/ability-catalog-integration.test.js
+  node --test --test-reporter=spec tests/gm-v3.test.js
+  python3 tests/rpg-adventure-ui.py
+  npm.cmd run typecheck:full
+  npm.cmd run typecheck:boundaries
+  npm.cmd run audit:implementation
+  git diff --check
+  ```
+- Screened adjacent candidates: soul repair, ambient-vein Qi tapping, corruption purge, group recipes, and environmental domains require state the engine does not model. No other candidate was added.
+- No Journey crosswalk, quest-audit count, or `worldpack/New World.json` data changed. `npm.cmd run verify` was not rerun. Live SillyTavern acceptance remains **NOT RUN**; Gate 1 remains **NOT PASS**, Gate 2 remains held, and provenance/licensing remains a separate release gate. This slice remains uncommitted and unpushed; pre-existing staged, unstaged, and untracked work is preserved.
+- Next at that slice: preserve exact v1–v6 replay behavior and keep v7 pressure-point sealing single-target and temporary; do not add paralysis or deviation without an authored state model.
+
+## Previous development slice — 2026-12-20 — Beast Grooming Meditation policy v6
+
+- Added policy `jianghu-ability-components-v6` for Beast Grooming Meditation. At that slice, new manual UI opt-ins selected v6 (the latest UI selects v23); v1–v5 did not expose Grooming Meditation. V6 requires the completed voluntary Beast Hall bond receipt, its living custom persistent-party member, and same-local-area presence.
+- One cast restores up to 2 Qi to each actor, capped independently at their maxima; 2 per actor is a local cap derived from source bonus 2 because no recovery amount is specified. Beast Taming 2, cooldown 5, and no resource cost remain. A recovery seal blocks only its affected actor's component. Bond-deepening, grooming duration, and relationship progression are not modeled.
+- AC1-115 passed **1/1**; ability suite **115/115**, ability replay/save integration **7/7**, and GM V3 allowlist tests **11/11**. RPG Chromium mock-host UI passed at **390px and 1280px** with zero page errors or horizontal overflow. Implementation audit reported 124 bounded + 17 legacy + 491 unsupported effects. (The v5/v6 policy fallback behavior is now documented in the v7 slice above.)
+- No Journey crosswalk, quest-audit count, or `worldpack/New World.json` data changed. Live SillyTavern acceptance remains **NOT RUN**; work remained uncommitted and unpushed.
+
+## Previous development slice — 2026-12-20 — Beast Bond Strike policy v5
+
+- Added `jianghu-ability-components-v5`. At that slice, new manual UI opt-ins selected v5 (the latest UI selects v23); explicit journal upgrades supported v1→v2/v3/v4/v5, v2→v3/v4/v5, v3→v4/v5, and v4→v5. Historical Beast Bond Strike in v1–v4 remains the prior single local strike without bond validation; only v5 requires the real companion to be co-present.
+- V5 checks the completed voluntary Beast Hall bond receipt, the living custom persistent-party member, and same-local-area presence, then uses the existing one-hit strike against a separate local target. The source's Beast Taming 3 requirement, bonus 3, and cooldown 6 remain; it declares no resource cost. No second beast actor/action, bond-strength scaling, extra attack roll, or guaranteed combined damage is modeled. This is bounded eligibility/action coverage, not full synchronized-combat parity.
+- Focused AC1-114 was RED while v5 was unsupported, then passed **1/1**; AC1-80 legacy single-strike behavior passed **1/1**; and ACINT-07 policy-upgrade replay/save coverage passed **1/1** after extending the upgrade chain to v5. The complete ability suite passed **114/114**, ability replay/save integration **7/7**, and GM V3 allowlist tests **11/11**. RPG Chromium mock-host UI passed at **390px and 1280px**, with zero page errors or horizontal overflow. Full typecheck, boundary typecheck, implementation audit, syntax checks, and `git diff --check` passed. The boundary typecheck rejected all invalid-contract fixtures; Node emitted one nonblocking `[DEP0190]` deprecation warning.
+- Verification commands:
+  ```text
+  node --test --test-reporter=spec --test-name-pattern="AC1-114 Beast Bond Strike" tests/ability-catalog-v1.test.js
+  node --test --test-reporter=spec --test-name-pattern="AC1-80 Beast Bond Strike" tests/ability-catalog-v1.test.js
+  node --test --test-reporter=spec --test-name-pattern="ACINT-07" tests/ability-catalog-integration.test.js
+  node --test --test-reporter=spec tests/ability-catalog-v1.test.js
+  node --test --test-reporter=spec tests/ability-catalog-integration.test.js
+  node --test --test-reporter=spec tests/gm-v3.test.js
+  python3 tests/rpg-adventure-ui.py
+  npm.cmd run typecheck:full
+  npm.cmd run typecheck:boundaries
+  npm.cmd run audit:implementation
+  git diff --check
+  ```
+- No Journey crosswalk, quest-audit count, or `worldpack/New World.json` data changed. `npm.cmd run verify` was not rerun. Live SillyTavern acceptance remains **NOT RUN**; Gate 1 remains **NOT PASS**, Gate 2 remains held, and provenance/licensing remains a separate release gate. This slice remains uncommitted and unpushed; pre-existing staged, unstaged, and untracked work is preserved.
+- Next: screen only a distinct supported mechanic; do not model a separate beast attack or claim full source combat parity without an authored actor/action and damage model.
+
+## Previous development slice — 2026-12-20 — Beast Bond Shared Vitality policy v4
+
+- Added cumulative `jianghu-ability-components-v4`. At that slice, new manual UI opt-ins selected v4 (the latest UI selects v23); explicit journal upgrades supported v1→v2/v3/v4, v2→v3/v4, and v3→v4. V1/v2/v3 Beast Bond Shared Vitality retains its prior any-living-local-target HP-only behavior; only v4 binds the ability to the actual companion.
+- V4 requires the completed voluntary Beast Hall bond receipt to name a living custom persistent-party member in the same local area. The source's 30 Vitality cost and 10-tick cooldown remain. The existing runtime maps Vitality cost to caster HP and protects the last HP; the companion restores at most 12 HP, a local cap derived from bonus 12 because the source specifies no recovery amount. Only one-way tamer-to-companion HP transfer is modeled; reciprocal beast-to-tamer transfer and a separate Vitality stat remain unsupported. This is not complete source parity.
+- The focused AC1-113 behavior was RED while v4 was unsupported, then passed **1/1**. At that slice ability tests passed **113/113**, repository replay/save integration **7/7**, and GM V3 allowlist tests **11/11**. The RPG Chromium mock-host UI passed at **390px and 1280px** with zero page errors or horizontal overflow. The implementation audit, syntax checks, and `git diff --check` passed. `npm.cmd run typecheck:full` passed; `npm.cmd run typecheck:boundaries` passed all invalid-contract fixtures (one nonblocking Node `[DEP0190]` warning).
+- Verification commands:
+  ```text
+  node --test --test-reporter=spec --test-name-pattern="AC1-113 Beast Bond Shared Vitality" tests/ability-catalog-v1.test.js
+  node --test --test-reporter=spec tests/ability-catalog-v1.test.js
+  node --test --test-reporter=spec tests/ability-catalog-integration.test.js
+  node --test --test-reporter=spec tests/gm-v3.test.js
+  python3 tests/rpg-adventure-ui.py
+  npm.cmd run typecheck:full
+  npm.cmd run typecheck:boundaries
+  npm.cmd run audit:implementation
+  git diff --check
+  ```
+- No Journey crosswalk, quest-audit count, or `worldpack/New World.json` data changed. `npm.cmd run verify` was not rerun. Live SillyTavern acceptance remains **NOT RUN**; Gate 1 remains **NOT PASS**, Gate 2 remains held, and provenance/licensing remains a separate release gate. This slice is uncommitted and unpushed; pre-existing staged, unstaged, and untracked changes were preserved, and the branch remains four commits ahead.
+- Next at that slice: preserve v1/v2/v3 replay and v4's one-way boundary; do not add reciprocal transfer, broad targeting, or source-world outcomes without a supported state model.
+
+## Previous development slice — 2026-12-20 — Qi Transfer to Companion policy v3
+
+- Added cumulative `jianghu-ability-components-v3`. At that slice, new manual UI opt-ins selected v3; the latest UI selects v23. Manual journal upgrades can move v1 directly to v3, v1 to v2, or v2 to v3. Historical v1/v2 Qi Transfer to Companion remains HP-only and accepts the prior living-local target behavior; only v3 adds the bonded-companion/Qi behavior. Earlier casts are not rewritten and upgrades do not advance gameplay time.
+- V3 requires the completed voluntary Beast Hall bond receipt to name the living custom persistent-party companion. The companion must be in the same local area; dismissed, dead, unrelated, arbitrary or remote targets are rejected. The unchanged source cost is 30 Qi and cooldown 3. The companion regains at most 6 HP and 6 Qi; these are local caps derived from bonus 6 because the source specifies no restore amounts. The tamer pays the full cost, modeling dissipative loss without a donor refund. A Qi-recovery seal blocks only the companion's Qi component. This is a bounded adaptation, not complete source parity.
+- The focused AC1-112 behavior was RED while v3 was unsupported, then passed **1/1** after implementation; legacy v1/v2 transfer behavior also passed its focused replay checks. Ability component tests passed **112/112**, ability replay/save integration **6/6**, and GM V3 allowlist tests **11/11**. The RPG Chromium mock-host UI passed at **390px and 1280px** with zero page errors or horizontal overflow. `npm.cmd run audit:implementation`, syntax checks, and `git diff --check` passed. The boundary typecheck passed all invalid-contract fixtures (one nonblocking Node `[DEP0190]` warning). The full typecheck remained pending at that slice.
+- No Journey crosswalk, quest-audit count, or `worldpack/New World.json` data changed. `npm.cmd run verify` was not rerun. Live SillyTavern acceptance remains **NOT RUN**; Gate 1 remains **NOT PASS**, Gate 2 remains held, and provenance/licensing remains a separate release gate. This slice is uncommitted and unpushed; pre-existing staged, unstaged, and untracked changes were preserved, and the branch remains four commits ahead.
+- Next: retain the explicit v1/v2 replay boundary; do not infer broader bond, ally, donor-refund, or source-world semantics without additional supported mechanics.
+
+## Previous development slice — 2026-12-20 — Qi Pulse Heal versioned Qi recovery
+
+- Added `jianghu-ability-components-v2` and manual-only `ABILITY_EFFECTS_UPGRADE`. Historical `ABILITY_EFFECTS_ENABLE` events without a policy still resolve to v1, whose Qi Pulse Heal remains HP-only; at that slice, fresh RPG UI opt-ins selected v2 (the latest UI now selects v23). Upgrading an existing ledger is a journaled, revision-only change that does not advance `logicalTick` or rewrite prior casts. GM/model proposals cannot enable or upgrade the policy.
+- Under v2, Qi Pulse Heal preserves its source cost of 20 Qi and cooldown of 3, and restores up to 5 HP and 5 Qi to one living actor in the same local area, capped by each maximum. The source provides a bonus of 5 but no recovery amounts, so both values are local caps. A target Qi-recovery seal suppresses only Qi recovery; no ally/faction/bond targeting is inferred. This is bounded component coverage, not full source parity.
+- The focused AC1-111 test was RED while the upgrade command was absent, then passed **1/1**. Final ability tests passed **111/111**, ability repository/replay/save integration **5/5**, and GM V3 allowlist tests **11/11**:
+  ```text
+  node --test --test-reporter=spec --test-name-pattern="AC1-111 Qi Pulse Heal" tests/ability-catalog-v1.test.js
+  node --test --test-reporter=spec tests/ability-catalog-v1.test.js
+  node --test --test-reporter=spec tests/ability-catalog-integration.test.js
+  node --test --test-reporter=spec tests/gm-v3.test.js
+  ```
+- The RPG Chromium mock-host UI passed at **390px and 1280px**, including explicit v2 opt-in and visibility of the disabled upgrade control when already current, with zero page errors or horizontal overflow. `npm.cmd run typecheck:full`, `npm.cmd run typecheck:boundaries` (all invalid contracts rejected; one nonblocking Node `[DEP0190]` warning), and `npm.cmd run audit:implementation` passed. Audit remains 632 abilities = 17 legacy + 123 bounded components + 492 unsupported effects. Changed-JavaScript syntax checks, Python AST parsing, and `git diff --check` passed; Git emitted only LF→CRLF working-copy warnings.
+- No Journey crosswalk, source-world data, or quest-audit count changed. `npm.cmd run verify` was not rerun. Live SillyTavern acceptance remains **NOT RUN**; Gate 1 remains **NOT PASS**, Gate 2 remains held, and provenance/licensing remains a separate release gate. This slice is uncommitted and unpushed; pre-existing staged, unstaged, and untracked changes were preserved, and the branch remains four commits ahead.
+- Next: keep Qi Pulse Heal's local caps and omitted ally/bond semantics explicit; do not infer companion-only behavior or expand quest crosswalks without a dedicated supported mechanic and receipt.
+
+## Latest development slice — 2026-12-19 — Fortune Teller’s local response-choice receipt
+
+- Added manual-only `FORTUNE_TELLER_PROPHECY_CHOOSE`, available once after the paid reading. It accepts exactly one of `prevent`, `fulfill`, or `disprove`, binds the choice to the same accepted Journey chapter and reading, and records no prophecy text, source deadline, event, or resulting outcome.
+- The runtime has no campaign calendar/date/month; `logicalTick` is only action-duration accounting, and the isolated 24-tick/day value belongs to the local fermentation pilot. Therefore the local response-choice step is **not** mapped to source objective `act_on_the_prophecy`; its month-end requirement remains unsupported/unmapped. `meet_the_prophecy` also remains unsupported. The preparation chapter stays authored-story-incomplete and grants no reward.
+- The JQ-47 behavior test was RED while the local step/receipt was absent, then JQ-46/JQ-47 passed **2/2**. The complete Journey suite passed **57/57**; Journey/kernel/repository/NPC-autonomy/world-exploration integration passed **124/124**:
+  ```text
+  node --test --test-reporter=spec --test-name-pattern="JQ-4[67] Fortune Teller" tests/journey-quests-v1.test.js
+  node --test --test-reporter=spec tests/journey-quests-v1.test.js
+  node --test --test-reporter=spec tests/journey-quests-v1.test.js tests/kernel.test.js tests/repository.test.js tests/npc-autonomy.test.js tests/world-exploration-v2.test.js
+  python3 tests/rpg-adventure-ui.py
+  ```
+- `npm.cmd run typecheck:full`, `npm.cmd run typecheck:boundaries`, `npm.cmd run audit:implementation`, changed-JavaScript syntax checks, Python AST parsing, and both staged/working-tree `git diff --check` passed. All invalid boundary-contract fixtures were rejected as expected; one nonblocking Node `[DEP0190]` warning appeared. The RPG Chromium mock-host UI suite passed at **390px and 1280px**, including selection, filing, and zero page errors/overflow. The repository-wide `npm.cmd run verify` was not rerun.
+- Regenerated audit remains 188 quests / 391 objectives; J=50, 57 Journey chapters (33 preparation-scope, 24 bounded receipt-backed), 97 exact-title references, and 91 titles without exact-title references. `worldpack/New World.json` remains unchanged at SHA-256 `c5990bafbc0f76fedc5594219d5c7dbe612f011f4d07cecb6d9e16b45b6e0072`.
+- SillyTavern live acceptance remains **NOT RUN**; Gate 1 remains **NOT PASS**, Gate 2 remains held, and licensing/provenance remains a separate release gate. Work remains uncommitted and unpushed.
+- Follow-up source-objective screen: compared the remaining objective IDs on current Journey chapters with their JSON-authored requirements and the recorded receipt dispositions. No additional objective met the bar of a newly identified committed receipt proving its central source behavior; prior unsupported dispositions remain unchanged. No crosswalk, audit count, source asset, or gameplay code changed in this screen.
+- Next: wait for a genuinely new candidate or source-specific committed receipt, then screen that behavior without repeating documented boundaries. Do not infer month timing, prophecy content, an event, or an outcome without the corresponding state model and receipt.
+
+## Previous development slice — 2026-12-19 — Fortune Teller’s Prophecy paid-reading receipt
+
+- Added a preparation-scope Journey chapter mapping only `ask_jina_for_a_reading` to the dedicated manual `FORTUNE_TELLER_READING` receipt. It requires chapter acceptance, a fresh post-acceptance contact with Fortune Teller Jina, deterministic co-presence at Fortune Lane, and deducts the source-catalogued five Spirit Stones.
+- The receipt records service delivery and payment only; it stores no prophecy text/content or deadline. `act_on_the_prophecy` and `meet_the_prophecy` remain unsupported. No response choice, event, authored story completion, reward, or full source-quest parity is claimed.
+- JQ-46 was RED while the chapter definition was absent, then passed **1/1**. The complete Journey suite passed **56/56**. Journey/kernel/repository/NPC-autonomy/world-exploration integration passed **123/123**:
+  ```text
+  node --test --test-reporter=spec --test-name-pattern="JQ-46 Fortune Teller" tests/journey-quests-v1.test.js
+  node --test --test-reporter=spec tests/journey-quests-v1.test.js
+  node --test --test-reporter=tap tests/journey-quests-v1.test.js tests/kernel.test.js tests/repository.test.js tests/npc-autonomy.test.js tests/world-exploration-v2.test.js
+  ```
+- `npm.cmd run typecheck:full`, `npm.cmd run typecheck:boundaries`, and `npm.cmd run audit:implementation` passed; changed JavaScript syntax checks and Python AST parsing passed. Audit regeneration reports 188 quests / 391 objectives; J=50, 57 Journey chapters (33 preparation-scope, 24 bounded receipt-backed), 97 exact-title references, and 91 titles without exact-title references. `git diff --check` passed with only existing LF→CRLF working-copy warnings.
+- The RPG Chromium mock-host UI suite passed at **390px and 1280px**, including the paid-reading action, five-Stone debit, no-duplicate-reward filing, and unresolved authored-story assertion; both viewports reported zero page errors and horizontal overflow. The repository-wide `npm.cmd run verify` was not rerun for this slice. `worldpack/New World.json` remains unchanged at SHA-256 `c5990bafbc0f76fedc5594219d5c7dbe612f011f4d07cecb6d9e16b45b6e0072`.
+- SillyTavern live acceptance remains **NOT RUN**; Gate 1 remains **NOT PASS**, Gate 2 remains held, and licensing/provenance remains a separate release gate. Changes remain uncommitted and unpushed.
+- Next: screen only newly surfaced candidates or objectives backed by newly identified dedicated receipts. Do not repeat prior screens; keep unsupported outcomes separate from generic contact, travel, payment, combat, or narrative text.
+
+## Previous development slice — 2026-12-19 — Void Walker Evacuation refuge-needs briefing
+
+- Added an opt-in preparation-scope Journey chapter that maps only `meet_void_echo_seven`. A dedicated manual-player-only, two-tick `VOID_WALKER_REFUGE_BRIEFING` receipt requires chapter acceptance, a fresh post-acceptance meeting, the mapped Dimensional Breach Point, and Void Echo Seven's deterministic presence throughout the briefing.
+- The receipt records the source's stated facts: six of seventeen dimensions have fallen, mass evacuation would ease pressure on the pockets while worsening stress on the greater Formation, and an alternative needs dimensional stabilization/creation at refuge scale. `broker_the_exodus` remains unsupported; there is no negotiated agreement, evacuation, dimensional stabilization, authored story completion, or reward. This is a local preparation proxy, not full source-quest parity.
+- The focused test passed **1/1**:
+  ```text
+  node --test --test-reporter=spec --test-name-pattern="Void Walker Evacuation records only" tests/journey-quests-v1.test.js
+  ```
+  It checks the source data/crosswalk and audit disposition, freshness and authority gates, no credit from generic contact/wait or GM input, no asset changes, receipt tamper rejection, deterministic replay, and V1/V2 repository round-trips. The combined Journey/kernel/repository/NPC-autonomy/world-exploration integration passed **122/122**:
+  ```text
+  node --test --test-reporter=spec tests/journey-quests-v1.test.js tests/kernel.test.js tests/repository.test.js tests/npc-autonomy.test.js tests/world-exploration-v2.test.js
+  ```
+- The RPG Chromium mock-host UI suite passed at **390px and 1280px**, including a separate supported Earth-Realm campaign that completes the briefing through Journey controls; both viewports report zero page errors and horizontal overflow. This is mock-host evidence, not live SillyTavern acceptance:
+  ```text
+  python3 tests/rpg-adventure-ui.py
+  ```
+- Audit regeneration reports 188 quests / 391 objectives; J=49, 56 Journey chapters (32 preparation-scope, 24 bounded receipt-backed), 97 exact-title references, and 91 titles without exact-title references. `worldpack/New World.json` remains unchanged at SHA-256 `c5990bafbc0f76fedc5594219d5c7dbe612f011f4d07cecb6d9e16b45b6e0072`. `git diff --check` passed; only existing LF→CRLF warnings were emitted.
+- `npm.cmd run verify` completed successfully: typecheck and all boundary-contract fixtures passed (one nonblocking Node `[DEP0190]` warning); `npm test` passed **2,066/2,066** (552,122 ms); the stress suites, generated-index checks, world-expedition check (**346** public locations / **188** mapped entries / **632** links), and implementation audit (`audited-partial-semantic-coverage`, all listed checks true) passed; RPG/Creator/Studio/combat-studio stress checks passed; and browser resolver passed **10/10**. This is repository/mock evidence, not live SillyTavern acceptance. Work remains uncommitted/unpushed. SillyTavern live acceptance remains **NOT RUN**, Gate 1 remains **NOT PASS**, Gate 2 remains held, and the Multihog license/provenance decision remains a separate release gate.
+- Next: continue screening the remaining source objectives against their exact requirements and committed reducer receipts. Implement another bounded slice only when its central behavior is faithfully receipt-backed; otherwise document the unsupported outcome rather than infer credit.
+
+## Previous development slice — 2026-12-19 — Beast Bond - The First Hunt local receipts
+
+- Implemented an opt-in, preparation-scope First Hunt reducer and mapped both authored objective IDs only to bounded local evidence. `BEAST_FIRST_HUNT_TRACK` records four local ticks at Spirit Spring and binds the reserved target, Sanctuary boundary-overlay policy, accepted Journey revision, and the actual canonically bonded beast. Spirit Spring is an engine-local overlay; neither the authored map nor `worldpack/New World.json` was changed.
+- `BEAST_FIRST_HUNT_BEGIN` alone opens a dedicated deterministic one-opponent encounter with that same living, co-present party companion. Ordinary NPC or group combat cannot create either receipt; the reserved target is excluded from generic encounter candidates, creator profiles/vitals, party recruitment, and hunt loot.
+- Pair credit is committed only when that exact target is killed and both the player and same bonded companion survive the group victory. A maximum of 16 dedicated attempts is local state-bound policy. No corruption/status mechanic, authored trust stat, authored story completion, loot, reward, or full source-quest parity is claimed. Filing this preparation receipt does not change wallets or inventory.
+- The focused JQ-45 integration passed **1/1**, covering canonical bond/party prerequisites, GM rejection, dedicated versus ordinary combat, reserved-target immutability, kill/trust rules, reward exclusion, replay, tamper rejection, and V1/V2 persistence:
+  ```text
+  node --test --test-reporter=spec --test-name-pattern="JQ-45 First Hunt" tests/canonical-progression.test.js
+  ```
+- The full Journey suite passed **54/54**; the canonical progression suite passed **29/29**; NPC/combat/group/GM/actionable-story integration passed **42/42**; and new mapping/audit assertions passed **2/2**. The RPG Chromium UI suite passed at **390px and 1280px**, with zero page errors or horizontal overflow; this is mock-host UI evidence, not live SillyTavern acceptance:
+  ```text
+  node --test --test-reporter=spec tests/journey-quests-v1.test.js
+  node --test --test-reporter=spec tests/canonical-progression.test.js
+  node --test --test-reporter=spec tests/npc-party.test.js tests/npc-combat.test.js tests/npc-combat-extra.test.js tests/gm-v3.test.js tests/actionable-story.test.js
+  node --test --test-reporter=spec --test-name-pattern="First Hunt maps only|JQ-01 chapter mappings" tests/journey-quests-v1.test.js
+  python3 tests/rpg-adventure-ui.py
+  ```
+- `npm.cmd run typecheck:boundaries` passed all TypeScript boundary-contract fixtures (one nonblocking Node `[DEP0190]` warning); `npm.cmd run audit:implementation` reported `audited-partial-semantic-coverage` with all listed checks true. Changed JavaScript syntax checks passed. `git diff --check` passed; Git emitted only existing LF→CRLF working-copy warnings. The repo-wide `npm.cmd test` and `npm.cmd run verify` were not rerun for this slice; the focused and downstream domain suites above passed. The previously launched `npm.cmd run typecheck:full` remains pending; do not launch a duplicate. Audit regeneration reports 188 quests / 391 objectives; J=48, 55 Journey chapters (31 preparation-scope, 24 bounded receipt-backed), 96 exact-title references, and 92 titles without exact-title references.
+- SillyTavern live acceptance remains **NOT RUN**; Gate 1 is **NOT PASS**, Gate 2 remains held. Changes remain uncommitted and unpushed.
+
+## Previous development slice — 2026-12-19 — One-opponent companion group combat (no quest crosswalk)
+
+- Extended opt-in `NPC_GROUP_BEGIN` to support either the existing two-to-three hostile NPCs or one hostile NPC with a distinct, co-present custom companion. The single-opponent case uses `secondId: 'none'`, rejects a missing companion, retains existing deterministic turn/reply/reward semantics, and is accepted through manual or reviewed GM V3 dispatch. State validation rejects a one-opponent encounter if its companion is removed.
+- Updated the Creator Tools panel and GM V3 guidance for the bounded one-foe case; documented that generic group combat does not prove canonical beast bonding, authored hunt/tracking, or companion trust.
+- Screened `Beast Bond - The First Hunt`: its source requires tracking a corrupted beast at the Sanctuary boundary and defeating that specific beast as a pair. There is no authored corrupted-beast combatant, no mapped Sanctuary-boundary area/track receipt, and no trust-progression receipt. The new generic companion encounter therefore maps **neither** `find_corrupted_beast` nor `defeat_it_as_a_pair`; no source quest count or audit mapping changed.
+- Added a regression assertion that keeps the First Hunt uncredited without a dedicated boundary-tracking and bonded-pair receipt. It was RED against the audit's generic “no title reference” fallback; the generated audit now explains the missing target, boundary area, tracking receipt, and bonded-companion validation. The focused test passed **1/1**:
+  ```text
+  node --test --test-reporter=spec --test-name-pattern="First Hunt stays unmapped" tests/journey-quests-v1.test.js
+  ```
+  The complete Journey suite then passed **54/54** (`node --test --test-reporter=spec tests/journey-quests-v1.test.js`). Audit regeneration preserves 188 quests / 391 objectives, J=47, 54 chapters (30 preparation-scope, 24 bounded receipt-backed), 95 exact-title references, and 93 unmapped titles. `node --check scripts/build_sealed_heaven_quest_audit.mjs` and `git diff --check` passed.
+- GROUP-10 was RED before the runtime change, then passed. Focused group/combat/GM/actionable-story integration passed **42/42**:
+  ```text
+  node --test --test-reporter=spec tests/npc-party.test.js tests/npc-combat.test.js tests/npc-combat-extra.test.js tests/gm-v3.test.js tests/actionable-story.test.js
+  ```
+- The Creator Tools Chromium bridge passed at **390px and 1280px**, with no page errors, overflow, or replay/V1/V2 import mismatch:
+  ```text
+  python3 tests/npc-group-ui-offline.py
+  ```
+  This is mock/offline UI evidence, not host acceptance. `npm.cmd run typecheck:boundaries`, `npm.cmd run audit:implementation`, changed-JavaScript syntax checks, Python AST parsing, and `git diff --check` passed. The implementation audit remains 17 legacy + 123 bounded ability components + 492 unsupported ability effects; the quest audit remains 188 quests / 391 objectives and J=47.
+- The previously running `npm.cmd run verify` completed through its stress, generated-data, implementation-audit, world-expedition, RPG/Creator/Studio, and 10/10 browser-resolver stages. It was launched before this single-opponent change and is **not** acceptance evidence for this slice. `typecheck:full` was separately started and its completion is still pending; do not launch a duplicate while it runs.
+- The First Hunt objectives remain unsupported. Next: continue screening for source-specific receipts already present; any new First Hunt mechanic would need its own boundary/track and bonded-pair receipt, not a generic companion fight. Do not claim quest evidence from `NPC_GROUP_BEGIN`. SillyTavern live acceptance remains **NOT RUN**; Gate 1 is **NOT PASS**, Gate 2 remains held. All work remains uncommitted and unpushed.
+
+## Previous development slice — 2026-12-19 — Beast Bond - Shared Qi receipt
+
+- Added the preparation-scope `beast-bond-shared-qi` Journey chapter. It maps only source objective `begin_qi_drills`; `shape_combined_technique` remains unsupported and cannot be credited by changing a receipt's objective ID.
+- Acceptance requires the completed canonical voluntary Beast Hall bond and the actual living custom companion present in the player's party at the Sanctuary. Each manual-only drill additionally requires a fresh post-acceptance `MEET_NPC` receipt for Iron Bear Khen; an earlier Khen contact or unrelated contact with Stonefang is not evidence.
+- Three dedicated eight-tick receipts record synchronization sessions with that same bonded companion. The player, companion, and Khen must share a registered Sanctuary area, and deterministic Khen presence is checked at every tick through each full session. This is a local preparation proxy: no qi/stat/resource changes, combined technique, authored story completion, or reward is granted.
+- JQ-42/JQ-43/JQ-44 passed **3/3**:
+  ```text
+  node --test --test-reporter=spec --test-name-pattern="JQ-4[234]" tests/canonical-progression.test.js
+  ```
+  This covers voluntary-bond prerequisites, stale and unrelated contacts, absent party companion rejection, three ordered sessions, unsupported-objective/state tampering, unchanged assets/stats, replay, and V1/V2 repository round-trips.
+- Journey/canonical progression/NPC roster/world exploration/kernel/repository integration completed successfully:
+  ```text
+  node --test --test-reporter=dot tests/canonical-progression.test.js tests/journey-quests-v1.test.js tests/npc-roster.test.js tests/world-exploration-v2.test.js tests/kernel.test.js tests/repository.test.js
+  ```
+- `npm.cmd run typecheck:full`, `npm.cmd run typecheck:boundaries`, `npm.cmd run audit:implementation`, and the two-viewport RPG Chromium UI suite passed. The generated audit reports 188 quests / 391 objectives; J=47, 54 Journey chapters (30 preparation-scope, 24 bounded receipt-backed), 95 exact-title references, and 93 titles without exact-title references.
+- At the time of this Shared-Qi slice, `npm.cmd run verify` was still in progress; it later completed before the one-opponent combat change. See the latest slice for the verification limitation. SillyTavern live acceptance remains **NOT RUN**; Gate 1 is **NOT PASS**, Gate 2 remains held.
 
 ## Gate 1 acceptance status — 2026-12-09
 
@@ -28,6 +604,36 @@ Fresh-session navigation: start at the repository-root [`AGENTS.md`](../AGENTS.m
 - The provider-free lifecycle subset verified actual TauriTavern disable/re-enable, prompt-slot/UI cleanup, unchanged canonical state during disable, and exactly one post-enable WAIT with replay verification. No inference was requested; this is not the fault-lifecycle safety supplement and does not cover host/provider switching. Reproduce with [`accept_tauri_windows_extension_toggle.py`](../scripts/native_acceptance/accept_tauri_windows_extension_toggle.py); run `e149817a` evidence is at `C:\Users\PC_4\AppData\Local\Temp\opencode\jianghu-tauri-windows-acceptance-34634a22ca61\evidence\provider-free-extension-toggle-script\results.json`. Full scope and command are in the [2026-12-09 native acceptance addendum](../docs/GATE1_NATIVE_ACCEPTANCE_2026-12-09.md).
 - SillyTavern was not found in inspected local locations. SillyTavern acceptance and live-provider/model acceptance remain **NOT RUN**; no provider/model assets were supplied. The real-model/`llama-server` fault-lifecycle supplement and host/provider switch remain outstanding.
 - The 2026-12-08 [Gate 1 report](../docs/GATE1_VERIFIED_FOUNDATION_2026-12-08.md) and [verification matrix](../docs/GATE1_VERIFICATION_MATRIX_2026-12-08.md) retain the original local/mock evidence. Updated native TauriTavern evidence and the current scoped matrix are in the [2026-12-09 native acceptance addendum](../docs/GATE1_NATIVE_ACCEPTANCE_2026-12-09.md). The [next-stage handoff](../docs/NEXT_STAGE_HANDOFF_2026-12-08.md) remains on hold pending ST/provider acceptance.
+
+## Previous development slice — 2026-12-19 — SillyTavern event vocabulary compatibility
+
+- Added a fallback for the documented legacy `event_types` context property while retaining current `eventTypes`. Both host lifecycle subscriptions and prompt-capability detection now resolve the same vocabulary; the host context contract documents both shapes.
+- Registered the already-exported `activate` initializer in `manifest.json`, matching the official UI-extension lifecycle hook. Startup remains idempotent with the existing DOM-ready bootstrap. Updated the manifest contract assertion accordingly.
+- The legacy-event assertions were RED before the implementation (lifecycle had no prompt source; capabilities reported prompt unavailable), and the new manifest assertion was RED before registration. The complete host/lifecycle regression set passed **38/38**:
+  ```text
+  node --test --test-reporter=spec tests/host-hardening-m751.test.js tests/host-lore.test.js tests/session-g103u1.test.js
+  ```
+- `npm.cmd run typecheck:full`, `npm.cmd run audit:implementation`, changed-file syntax checks, and `npm.cmd run test:host:mock` passed. The browser smoke reports `MOCK HOST INLINE BROWSER SMOKE PASS (NOT real host acceptance)`. The repo-wide `npm.cmd run verify` already running was started before this compatibility edit, so its result will not be treated as verification of this slice.
+- API review: [ST extension documentation](https://docs.sillytavern.app/for-contributors/writing-extensions/) shows `event_types` and describes manifest lifecycle hooks; the [release context module](https://raw.githubusercontent.com/SillyTavern/SillyTavern/release/public/scripts/st-context.js) exposes both `eventTypes` and the legacy alias. A locally installed `SillyTavern-MultihogDnDFramework` also uses the same two-name fallback. This is compatibility evidence, not a live SillyTavern acceptance run.
+- No gameplay reducer, Journey mapping, prompt content, or quest-audit count changed. SillyTavern was not running; Gate 1 remains **NOT PASS**, Gate 2 remains held. Changes are not yet committed.
+
+## Previous development slice — 2026-12-19 — Core Formation preparation receipt
+
+- Added a dedicated `CORE_FORMATION_PREPARE` receipt for source objective `prepare_for_compression`. It is manual-only, requires an active `core-formation-breakthrough` Journey, a live player at Mount Zhongyue, and actual Foundation Establishment Peak (source cultivation step 3); the committed receipt records four elapsed ticks and the pre-action cultivation stage.
+- Objective ordering is enforced: a successful realm transition cannot file `form_the_core` without the earlier preparation receipt. If the player advances first, the source-ordered preparation can no longer be recorded at Foundation Establishment Peak.
+- The four-tick duration is local policy. Preparation grants no cultivation advance, resource, or reward. It records qi/dantian preparation only; explicit core compression, body/soul resistance, and authored story/reward completion remain unsupported.
+- The existing successful Foundation Establishment Peak → Core Formation transition receipt still maps `form_the_core` separately. It is a bounded realm-transition proxy, not proof of the authored compression process or the body's refusal.
+- The focused Core Formation test was RED before implementation (the crosswalk contained only `form_the_core`), then passed **1/1**:
+  ```text
+  node --test --test-reporter=tap --test-name-pattern="Core Formation Journey records bounded" tests/journey-quests-v1.test.js
+  ```
+- Journey/Nascent Soul/kernel/repository integration completed without reported failures:
+  ```text
+  node --test --test-reporter=dot tests/journey-quests-v1.test.js tests/nascent-soul-preparation.test.js tests/kernel.test.js tests/repository.test.js
+  ```
+- `npm.cmd run typecheck:full`, `npm.cmd run typecheck:boundaries`, `npm.cmd run audit:implementation`, changed-file syntax checks, and `git diff --check` passed. Boundary fixtures rejected all invalid contracts; one nonblocking Node `[DEP0190]` deprecation warning appeared. The full `npm.cmd run verify` is in progress. Audit remains 188 quests / 391 objectives, J=46 source titles across 53 Journey chapters (29 preparation-scope, 24 bounded receipt-backed), 94 exact-title references, and 94 titles without exact-title references.
+- Next: review the remaining unmapped source objectives against their exact requirements and committed event-specific receipts; add only another bounded slice with mechanically substantiated behavior, and do not repeat the reviewed preparation screens.
+- Gate 1 remains **NOT PASS**, Gate 2 remains held. Changes are uncommitted.
 
 ## Latest preparation queue review — 2026-12-19 — no untouched implicit chapter
 
@@ -1658,7 +2264,7 @@ Fresh-session navigation: start at the repository-root [`AGENTS.md`](../AGENTS.m
 - `Beast King's Domain - Survive the Alpha` is distinct from `Beast Tide - The Alpha's Plea`. The former is a territory standoff at Ridgeback Trail Hut whose supported source outcomes include escaping, bargaining, taming, or defeating the Spirit Beast Alpha. The `ALPHA_*` reducer is gated behind the completed Beast Tide Corrupted Den encounter and runs at the Spirit Beast Forest outpost with an unnamed Core Formation alpha; its committed heal/destroy plans and hearing of the Hall's objection do not model the Ridgeback Hut standoff. Neither source objective is mapped.
 - JSON-only review confirms `ask_jina_for_a_reading` requires a reading from Fortune Teller Jina at Lantern Night Market; the source catalog describes a five-Spirit-Stone price. `act_on_the_prophecy` requires choosing to prevent, fulfill, or disprove the prophecy before its deadline, and `meet_the_prophecy` requires facing the event and its consequences.
 - The engine records fresh NPC presence/contact and generic ability activation, but has no Jina reading receipt, tied payment, tea-leaf result, prophecy content/deadline, prophecy-response decision, or event-resolution reducer. Contact, paying through an unrelated economy action, activating a Divination ability, or narration cannot establish any of the three source objectives.
-- No objective is mapped for these three titles. The generated audit is unchanged at 88 exact-title references and 100 titles without exact-title references. These were documentation-only screens with no source/test changes; no tests were run. Full-suite and boundary-contract checks were not run. Gate 1 remains **NOT PASS** and Gate 2 remains held.
+- At the time of this historical screen, no Fortune Teller objective was mapped because the dedicated reading receipt did not yet exist. The audit then stood at 88 exact-title references and 100 titles without exact-title references. These were documentation-only screens with no source/test changes; no tests were run. Full-suite and boundary-contract checks were not run. Gate 1 remains **NOT PASS** and Gate 2 remains held. The later bounded reading receipt is recorded in the latest slice above; the prophecy decision and event remain unsupported.
 - The subsequent River's Warning preparation slice is recorded above.
 
 ## Previous development slice — 2026-12-11 — Manor Inheritance Competition preparation
@@ -1667,7 +2273,7 @@ Fresh-session navigation: start at the repository-root [`AGENTS.md`](../AGENTS.m
 - Source objectives `enter_the_contest` and `outlast_the_rivals` remain unmapped. The engine has no contest enrollment, cultivation/political trial sequence, or succession outcome receipt. Filing grants no reward and leaves the authored story unresolved.
 - The focused test was RED before the mapping and passed **1/1** afterward. `node --test tests/journey-quests-v1.test.js` passed **37/37**. Downstream Journey/NPC-network/NPC-autonomy/world-exploration/canonical-quest/quest-resolution/trigger/kernel/repository integration passed **154/154**. `npm.cmd run typecheck:full`, changed-file syntax checks, and audit regeneration passed.
 - Audit: 188 quests / 391 objectives; J=35 unique titles across 39 Journey chapters (17 preparation-only, 22 bounded receipt-backed), 88 exact-title references, and 100 titles without exact-title references. Full-suite and boundary-contract checks were not run. Gate 1 remains **NOT PASS** and Gate 2 remains held.
-- The subsequent Fortune Teller's Prophecy screen is recorded above; no reading/decision/event mapping was added.
+- The later Fortune Teller reopen is recorded in the latest slice above: only the paid-reading service receipt is mapped; no prophecy decision or event mapping was added.
 
 ## Previous development slice — 2026-12-11 — The Drinking Challenge preparation
 

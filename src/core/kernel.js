@@ -9,6 +9,11 @@ import {ALCHEMY_TRIAL_KINDS,assertAlchemyTrial,previewAlchemyTrial,applyAlchemyT
 import {PILL_TOWER_INITIATION_KINDS,assertPillTowerInitiation,previewPillTowerInitiation,applyPillTowerInitiation} from '../world/pill-tower-initiation.js';
 import {DRINKING_CHALLENGE_KINDS,assertDrinkingChallenge,previewDrinkingChallenge,applyDrinkingChallenge} from '../world/drinking-challenge.js';
 import {NASCENT_SOUL_CORE_PREPARATION_KINDS,assertNascentSoulPreparation,previewNascentSoulPreparation,applyNascentSoulPreparation} from '../world/nascent-soul-preparation.js';
+import {CORE_FORMATION_PREPARATION_KINDS,assertCoreFormationPreparation,previewCoreFormationPreparation,applyCoreFormationPreparation} from '../world/core-formation-preparation.js';
+import {BEAST_BOND_QI_KINDS,assertBeastBondQiDrills,previewBeastBondQiDrill,applyBeastBondQiDrill} from '../world/beast-bond-qi.js';
+import {VOID_WALKER_BRIEFING_KINDS,assertVoidWalkerBriefing,previewVoidWalkerBriefing,applyVoidWalkerBriefing} from '../world/void-walker-briefing.js';
+import {FORTUNE_TELLER_READING_KINDS,assertFortuneTellerReading,previewFortuneTellerReading,applyFortuneTellerReading} from '../world/fortune-teller-reading.js';
+import {FORTUNE_TELLER_PROPHECY_KINDS,assertFortuneTellerProphecyChoice,previewFortuneTellerProphecyChoice,applyFortuneTellerProphecyChoice} from '../world/fortune-teller-prophecy-choice.js';
 import {FIRST_DEPLOYMENT_KINDS,assertFirstDeployment,previewFirstDeployment,applyFirstDeployment} from '../world/first-deployment.js';
 import {FADING_SOIL_KINDS,assertFadingSoil,previewFadingSoil,applyFadingSoil} from '../world/fading-soil.js';
 import {PROGRESSION_KINDS,assertCanonicalProgression,previewCanonicalProgression,applyCanonicalProgression,advanceCanonicalProgression} from '../world/canonical-progression.js';
@@ -94,11 +99,21 @@ for(const kind of ALCHEMY_TRIAL_KINDS)COMMANDS.add(kind);
 for(const kind of PILL_TOWER_INITIATION_KINDS)COMMANDS.add(kind);
 for(const kind of DRINKING_CHALLENGE_KINDS)COMMANDS.add(kind);
 for(const kind of NASCENT_SOUL_CORE_PREPARATION_KINDS)COMMANDS.add(kind);
+for(const kind of CORE_FORMATION_PREPARATION_KINDS)COMMANDS.add(kind);
+for(const kind of BEAST_BOND_QI_KINDS)COMMANDS.add(kind);
+for(const kind of VOID_WALKER_BRIEFING_KINDS)COMMANDS.add(kind);
+for(const kind of FORTUNE_TELLER_READING_KINDS)COMMANDS.add(kind);
+for(const kind of FORTUNE_TELLER_PROPHECY_KINDS)COMMANDS.add(kind);
 const OWNED_PATHS = new Set(['huaCultivation','huaResponse','sealField','cleansing','alphaPlea','corruptedDen','firstWave','firstDeployment','eventProgression','proceduralStory','regionalMarket','regionalAgriculture','questResolution','antidoteCase','localQuestWork','triggerQuests','authoredEventRuntime','worldOpportunities','npcCombat','creatorTools','questStudio','worldStudio','worldWork','worldExploration','gameMode','resourceRecovery','higherCultivation','rpgProgression','skillCurriculum','abilityEffects','journeyQuests','exploration','characterStart','characterJourney','restRecovery','trainingSpar','worldWalking','skillLearning','firstLesson','actors','wallets','inventories','logicalTick','worldPulse','npcMemory','economyLedger','factionPatronage','socialEvidence','informationEvidence','negotiationEvidence','sourceSystems','sourceCombat','sourceConsumables','sourceAcquisition','sourceCultivation','sourcePower','sourceStatuses','worldLife','worldTravel','worldContracts','sourceShopRestock','canonicalQuest','ambientEvents','narrativeAdjudication','npcRelationships','productionEconomy','factionTreasury']);
 OWNED_PATHS.add('alchemyTrial');
 OWNED_PATHS.add('pillTowerInitiation');
 OWNED_PATHS.add('drinkingChallenge');
 OWNED_PATHS.add('nascentSoulPreparation');
+OWNED_PATHS.add('coreFormationPreparation');
+OWNED_PATHS.add('beastBondQiDrills');
+OWNED_PATHS.add('voidWalkerBriefing');
+OWNED_PATHS.add('fortuneTellerReading');
+OWNED_PATHS.add('fortuneTellerProphecy');
 for(const kind of FADING_SOIL_KINDS)COMMANDS.add(kind);
 OWNED_PATHS.add('fadingSoil');
 for(const kind of FIRST_HARVEST_KINDS)COMMANDS.add(kind);
@@ -123,7 +138,7 @@ function ensureActor(state, id) { const a=Object.hasOwn(state.actors,id)?state.a
 /** @param {import('./event-contracts.js').InventoryState} inv */
 function itemsCount(inv) {return Object.values(inv.items).reduce((a,v)=>safeAdd(a,number(v)),0);}
 /** Combined state projection for the engine's validated ledgers.
-  * @typedef {import('../ai/gm-contracts.js').GMState & import('../source-systems/gameplay-contracts.js').StatusState & import('../source-systems/gameplay-contracts.js').ConsumableState & import('../source-systems/acquisition.js').ShopState & import('../world/training-spar.js').TrainingSparState & import('../world/walking.js').WalkingState & import('../world/first-lesson.js').FirstLessonState & {huaCultivation?:import('../world/mount-hua-cultivation.js').HuaCultivationLedger,huaResponse?:import('../world/mount-hua-response.js').HuaResponseLedger,sealField?:import('../world/seal-field.js').SealFieldLedger,cleansing?:import('../world/cleansing.js').CleansingLedger,alphaPlea?:import('../world/alpha-plea.js').AlphaLedger,corruptedDen?:import('../world/corrupted-den.js').DenLedger,firstWave?:import('../world/first-wave.js').FirstWaveLedger,firstDeployment?:import('../world/first-deployment.js').FirstDeploymentLedger,fadingSoil?:import('../world/fading-soil.js').FadingSoilLedger,firstHarvest?:import('../world/first-harvest.js').FirstHarvestLedger,firstFerment?:import('../world/first-ferment.js').FirstFermentLedger,spiritGardenSurvey?:import('../world/spirit-garden-survey.js').SpiritGardenSurveyLedger,spiritGardenGrowth?:import('../world/spirit-garden-growth.js').SpiritGardenGrowthLedger,qiParasiteCase?:import('../world/spirit-farming-parasite.js').SpiritFarmingParasiteLedger,pillTowerInitiation?:import('../world/pill-tower-initiation.js').PillTowerInitiationLedger,drinkingChallenge?:import('../world/drinking-challenge.js').DrinkingChallengeLedger,nascentSoulPreparation?:import('../world/nascent-soul-preparation.js').NascentSoulPreparationLedger,eventProgression?:import('../world/canonical-progression.js').ProgressionLedger,proceduralStory?:import('../world/procedural-story.js').StoryLedger,regionalMarket?:import('../world/regional-market.js').MarketLedger,regionalAgriculture?:import('../world/regional-agriculture.js').AgricultureLedger,questResolution?:import('../world/quest-resolution.js').ResolutionLedger,antidoteCase?:import('../world/quest-resolution.js').AntidoteCase,localQuestWork?:import('../world/quest-resolution.js').LocalWorkLedger,triggerQuests?:import('../world/trigger-quests.js').TriggerQuestLedger,characterStart?:import('../source-systems/character-creation.js').CharacterStartReceipt,characterJourney?:import('../world/character-journey.js').CharacterJourneyReceipt}} KernelState */
+  * @typedef {import('../ai/gm-contracts.js').GMState & import('../source-systems/gameplay-contracts.js').StatusState & import('../source-systems/gameplay-contracts.js').ConsumableState & import('../source-systems/acquisition.js').ShopState & import('../world/training-spar.js').TrainingSparState & import('../world/walking.js').WalkingState & import('../world/first-lesson.js').FirstLessonState & {huaCultivation?:import('../world/mount-hua-cultivation.js').HuaCultivationLedger,huaResponse?:import('../world/mount-hua-response.js').HuaResponseLedger,sealField?:import('../world/seal-field.js').SealFieldLedger,cleansing?:import('../world/cleansing.js').CleansingLedger,alphaPlea?:import('../world/alpha-plea.js').AlphaLedger,corruptedDen?:import('../world/corrupted-den.js').DenLedger,firstWave?:import('../world/first-wave.js').FirstWaveLedger,firstDeployment?:import('../world/first-deployment.js').FirstDeploymentLedger,fadingSoil?:import('../world/fading-soil.js').FadingSoilLedger,firstHarvest?:import('../world/first-harvest.js').FirstHarvestLedger,firstFerment?:import('../world/first-ferment.js').FirstFermentLedger,spiritGardenSurvey?:import('../world/spirit-garden-survey.js').SpiritGardenSurveyLedger,spiritGardenGrowth?:import('../world/spirit-garden-growth.js').SpiritGardenGrowthLedger,qiParasiteCase?:import('../world/spirit-farming-parasite.js').SpiritFarmingParasiteLedger,pillTowerInitiation?:import('../world/pill-tower-initiation.js').PillTowerInitiationLedger,drinkingChallenge?:import('../world/drinking-challenge.js').DrinkingChallengeLedger,nascentSoulPreparation?:import('../world/nascent-soul-preparation.js').NascentSoulPreparationLedger,coreFormationPreparation?:import('../world/core-formation-preparation.js').CoreFormationPreparationLedger,beastBondQiDrills?:import('../world/beast-bond-qi.js').BeastBondQiLedger,voidWalkerBriefing?:import('../world/void-walker-briefing.js').VoidWalkerBriefingLedger,fortuneTellerReading?:import('../world/fortune-teller-reading.js').FortuneTellerReadingLedger,eventProgression?:import('../world/canonical-progression.js').ProgressionLedger,proceduralStory?:import('../world/procedural-story.js').StoryLedger,regionalMarket?:import('../world/regional-market.js').MarketLedger,regionalAgriculture?:import('../world/regional-agriculture.js').AgricultureLedger,questResolution?:import('../world/quest-resolution.js').ResolutionLedger,antidoteCase?:import('../world/quest-resolution.js').AntidoteCase,localQuestWork?:import('../world/quest-resolution.js').LocalWorkLedger,triggerQuests?:import('../world/trigger-quests.js').TriggerQuestLedger,characterStart?:import('../source-systems/character-creation.js').CharacterStartReceipt,characterJourney?:import('../world/character-journey.js').CharacterJourneyReceipt}} KernelState */
 /** @typedef {import('./event-contracts.js').GameCommand} GameCommand */
 /** @param {KernelState} state */
 export function assertState(state) {
@@ -154,6 +169,11 @@ export function assertState(state) {
   assertPillTowerInitiation(state);
   assertDrinkingChallenge(state);
   assertNascentSoulPreparation(state);
+  assertCoreFormationPreparation(state);
+    assertBeastBondQiDrills(state);
+    assertVoidWalkerBriefing(state);
+    assertFortuneTellerReading(state);
+    assertFortuneTellerProphecyChoice(state);
   assertSourceState(state);
   assertRpgProgression(state);
   assertResourceRecovery(state);
@@ -260,11 +280,16 @@ export function preview(state, command){
     if(HIGHER_CULTIVATION_KINDS.includes(command.kind))previewHigherCultivation(state,command);
     if(CURRICULUM_KINDS.includes(command.kind)){const gate=previewSkillCurriculum(state,command);if(gate.qi>0&&abilityQiBlocked(state,command.actorId))throw Error('ABILITY_QI_BLOCKED');}
     if(ABILITY_KINDS.includes(command.kind))previewAbilityEffect(state,command);
-    if(JOURNEY_QUEST_KINDS.includes(command.kind))previewJourneyQuest(state,command);
+     if(JOURNEY_QUEST_KINDS.includes(command.kind))previewJourneyQuest(state,command);
+     if(VOID_WALKER_BRIEFING_KINDS.includes(command.kind))previewVoidWalkerBriefing(state,command);
+      if(FORTUNE_TELLER_READING_KINDS.includes(command.kind))previewFortuneTellerReading(state,command);
+      if(FORTUNE_TELLER_PROPHECY_KINDS.includes(command.kind))previewFortuneTellerProphecyChoice(state,command);
     if(ALCHEMY_TRIAL_KINDS.includes(command.kind))previewAlchemyTrial(state,command);
      if(PILL_TOWER_INITIATION_KINDS.includes(command.kind))previewPillTowerInitiation(state,command);
      if(DRINKING_CHALLENGE_KINDS.includes(command.kind))previewDrinkingChallenge(state,command);
      if(NASCENT_SOUL_CORE_PREPARATION_KINDS.includes(command.kind))previewNascentSoulPreparation(state,command);
+      if(CORE_FORMATION_PREPARATION_KINDS.includes(command.kind))previewCoreFormationPreparation(state,command);
+      if(BEAST_BOND_QI_KINDS.includes(command.kind))previewBeastBondQiDrill(state,command);
     if(FIRST_HARVEST_KINDS.includes(command.kind))previewFirstHarvest(state,command);
     if(FIRST_FERMENT_KINDS.includes(command.kind))previewFirstFerment(state,command);
     if(SPIRIT_GARDEN_KINDS.includes(command.kind))previewSpiritGardenSurvey(state,command);
@@ -427,11 +452,16 @@ export async function apply(state,command){
       summary=applyHigherCultivation(draft,command,previewHigherCultivation(state,command),dice);
     }
     else if(CURRICULUM_KINDS.includes(command.kind)){summary=applySkillCurriculum(draft,command,previewSkillCurriculum(state,command));}
-    else if(JOURNEY_QUEST_KINDS.includes(command.kind)){summary=applyJourneyQuest(draft,command,previewJourneyQuest(state,command));}
+        else if(JOURNEY_QUEST_KINDS.includes(command.kind)){summary=applyJourneyQuest(draft,command,previewJourneyQuest(state,command));}
+        else if(VOID_WALKER_BRIEFING_KINDS.includes(command.kind)){summary=applyVoidWalkerBriefing(draft,command,previewVoidWalkerBriefing(state,command));}
+         else if(FORTUNE_TELLER_READING_KINDS.includes(command.kind)){summary=applyFortuneTellerReading(draft,command,previewFortuneTellerReading(state,command));}
+         else if(FORTUNE_TELLER_PROPHECY_KINDS.includes(command.kind)){summary=applyFortuneTellerProphecyChoice(draft,command,previewFortuneTellerProphecyChoice(state,command));}
      else if(ALCHEMY_TRIAL_KINDS.includes(command.kind)){summary=applyAlchemyTrial(draft,command);}
       else if(PILL_TOWER_INITIATION_KINDS.includes(command.kind)){summary=applyPillTowerInitiation(draft,command,previewPillTowerInitiation(state,command));}
        else if(DRINKING_CHALLENGE_KINDS.includes(command.kind)){summary=applyDrinkingChallenge(draft,command,previewDrinkingChallenge(state,command));}
        else if(NASCENT_SOUL_CORE_PREPARATION_KINDS.includes(command.kind)){summary=applyNascentSoulPreparation(draft,command,previewNascentSoulPreparation(state,command));}
+        else if(CORE_FORMATION_PREPARATION_KINDS.includes(command.kind)){summary=applyCoreFormationPreparation(draft,command,previewCoreFormationPreparation(state,command));}
+        else if(BEAST_BOND_QI_KINDS.includes(command.kind)){summary=applyBeastBondQiDrill(draft,command,previewBeastBondQiDrill(state,command));}
     else if(FIRST_HARVEST_KINDS.includes(command.kind)){summary=applyFirstHarvest(draft,command);}
     else if(FIRST_FERMENT_KINDS.includes(command.kind)){summary=applyFirstFerment(draft,command);}
     else if(SPIRIT_GARDEN_KINDS.includes(command.kind)){summary=applySpiritGardenSurvey(draft,command);}

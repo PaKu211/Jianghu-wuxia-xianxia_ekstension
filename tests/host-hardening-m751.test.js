@@ -92,7 +92,7 @@ test('H03 generation modes are explicit and unknown modes fail closed',()=>{
 });
 test('H09 manifest, package and UI release version agree',()=>{
  const json=p=>JSON.parse(fs.readFileSync(new URL(p,import.meta.url),'utf8'));
- assert.equal(json('../manifest.json').version,RELEASE_VERSION);assert.equal(json('../package.json').version,RELEASE_VERSION);assert.deepEqual(json('../manifest.json').hooks,{enable:'enable',disable:'disable'});
+  assert.equal(json('../manifest.json').version,RELEASE_VERSION);assert.equal(json('../package.json').version,RELEASE_VERSION);assert.deepEqual(json('../manifest.json').hooks,{activate:'activate',enable:'enable',disable:'disable'});
 });
 test('H05-06 direct adapter without verified readback refuses production write',async()=>{
  const {SillyStorage}=await import('../src/host/adapters.js');const ctx={chatId:'a',chatMetadata:{},async saveMetadata(){}};

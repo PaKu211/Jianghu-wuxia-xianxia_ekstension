@@ -14,7 +14,8 @@ import {triggerQuestsView} from '../src/world/trigger-quests.js';
 import {WORLD_EXPEDITION_LOCATIONS as locations} from '../src/world/world-expedition-map.js';
 import {WORLD_EXPEDITION_LINKS as links} from '../src/world/world-expedition-network.js';
 import {routeWithinLocation} from '../src/world/geography.js';
-import {localScheduledNPCs} from '../src/world/npc-autonomy.js';
+import {npcCombatCandidates} from '../src/world/npc-combat.js';
+import {localScheduledNPCs,npcPositionAt} from '../src/world/npc-autonomy.js';
 import {worldDirectorView,worldDirectorHints} from '../src/world/world-director.js';
 import {composeNarratorContext} from '../src/world/context.js';
 import {parseGMJSON} from '../src/ai/gm-orchestrator.js';
@@ -33,6 +34,8 @@ async function move(f,to){const p=f.s.actors.pc_001;if(p.areaId===to)return;cons
 function route(from,to){const q=[[from]],seen=new Set([from]);while(q.length){const p=q.shift(),n=p.at(-1);if(n===to)return p;for(const e of links){const x=e.from===n?e.to:e.to===n?e.from:null;if(x&&!seen.has(x)&&locations[x].realm===locations[from].realm){seen.add(x);q.push([...p,x]);}}}throw Error('no route');}
 async function travel(f,to){for(const a of route(f.s.actors.pc_001.locationId,to).slice(1)){const entry=locations[f.s.actors.pc_001.locationId].entryArea;if(entry)await move(f,entry);await f.go('WORLD_EXPEDITION_TRAVEL',{toLocation:a});}}
 async function meet(f,name,area){await move(f,area);for(let i=0;i<64;i++){if(localScheduledNPCs(f.s,{limit:32}).some(n=>n.name===name)){await f.go('MEET_NPC',{name});return;}await wait(f,1);}throw Error('no local NPC '+name);}
+async function meetScheduled(f,name){for(let i=0;i<64;i++){const position=npcPositionAt(name,f.s.logicalTick,{seed:f.s.seed});assert.ok(position?.areaId);await move(f,position.areaId);const current=npcPositionAt(name,f.s.logicalTick,{seed:f.s.seed});if(current?.locationId===f.s.actors.pc_001.locationId&&current.areaId===f.s.actors.pc_001.areaId){await f.go('MEET_NPC',{name});return;}}throw Error('no scheduled NPC '+name);}
+async function positionForSupervisedSession(f,name,ticks){for(let i=0;i<128;i++){const position=npcPositionAt(name,f.s.logicalTick,{seed:f.s.seed});assert.ok(position?.areaId);await move(f,position.areaId);const current=npcPositionAt(name,f.s.logicalTick,{seed:f.s.seed}),end=npcPositionAt(name,f.s.logicalTick+ticks,{seed:f.s.seed});if(current?.locationId===f.s.actors.pc_001.locationId&&current.areaId===f.s.actors.pc_001.areaId&&end?.locationId===current.locationId&&end.areaId===current.areaId)return;await wait(f,1);}throw Error('no continuous supervision window '+name);}
 const context=(f,budgetTokens=2500)=>composeNarratorContext(f.s,{query:'I look around quietly',budgetTokens}).text;
 import {beastTideView,BEAST_TIDE_QUEST as Q,BEAST_SITE as SITE,BEAST_WITNESS as WITNESS,BEAST_OUTPOST as OUTPOST,FIELD_HELP} from '../src/world/quest-field-event.js';
 import {questResolutionView,PERMAFROST_QUEST,expeditionQuestView} from '../src/world/quest-resolution.js';
@@ -49,7 +52,8 @@ async function fresh(repo=null){return prepare(await ready({repo}));}
 
 import {canonicalProgressionView,INIT_EVENT,RISING_EVENT,WAVE_EVENT,TRIAL_WINDOW,trialDraw} from '../src/world/canonical-progression.js';
 import {CANONICAL_PROGRESSION_CATALOG as C} from '../src/world/canonical-progression-catalog.js';
-import {JOURNEY_QUESTS} from '../src/world/journey-quests.js';
+import {JOURNEY_QUESTS,journeyQuestView} from '../src/world/journey-quests.js';
+import {BEAST_FIRST_HUNT_QUEST_ID,BEAST_FIRST_HUNT_TARGET_ID,BEAST_FIRST_HUNT_ARENA,BEAST_FIRST_HUNT_AREA,previewBeastFirstHunt} from '../src/world/beast-bond-first-hunt.js';
 const prog=(f,id=INIT_EVENT)=>f.s.eventProgression?.records.find(r=>r.eventId===id),cv=f=>canonicalProgressionView(f.s),act=(f,kind,id=INIT_EVENT,extra={})=>f.go('CANON_PROGRESSION_'+kind,{eventId:id,...extra});
 async function open({repo=null,withRoster=true,enableFirst=true,seedValue=seed,grantScroll=true}={}){const f=await fixture({story:'Iron Body Acolyte',repo,seedValue});for(const k of ['WORLD_EXPEDITION_ENABLE','NPC_NETWORK_ENABLE','TRIGGER_QUESTS_EXPAND','TRIGGER_QUESTS_EXPEDITIONS','TRIGGER_QUESTS_FIELD_EVENTS'])await f.go(k);if(enableFirst)await f.go('CANON_PROGRESSION_ENABLE');if(withRoster){for(const k of ['COMBAT_POWER_ENABLE','STUDIO_ENABLE','NPC_COMBAT_ENABLE','NPC_TACTICS_ENABLE','NPC_GROUP_ENABLE','NPC_PARTY_ENABLE'])await f.go(k);if(grantScroll)await f.go('CREATOR_ITEM',{itemId:C.scroll,operation:'add',quantity:1});for(const slot of Object.keys(f.s.sourceSystems.equipped))await f.go('SOURCE_UNEQUIP',{slot});}await travel(f,SITE);return f;}
 async function start(f){await act(f,'ACCEPT');await meet(f,'Yeou-Bi',OUTPOST);await act(f,'TRIAL_START');await move(f,C.rookery);return f;}
@@ -103,7 +107,171 @@ test('JQ-29 the Beast Hall Initiation Journey consumes the voluntary approach an
  assert.throws(()=>assertState(forged),/JOURNEY_QUEST_STATE_INVALID/);
  const beforeClaim=clone(f.s);await f.go('JOURNEY_QUEST_CLAIM',{questId:'beast-hall-initiation'});
  assert.deepEqual(f.s.wallets,beforeClaim.wallets);assert.deepEqual(f.s.sourceSystems,beforeClaim.sourceSystems);
+  assert.deepEqual(await replay(f.genesis,f.events),f.s);
+ });
+test('JQ-42 Beast Bond shared-Qi Journey maps only begin_qi_drills',()=>{
+ const source=JSON.parse(readFileSync(new URL('../worldpack/New World.json',import.meta.url),'utf8'));
+ const quest=source.quests['Beast Bond - Shared Qi'],def=JOURNEY_QUESTS['beast-bond-shared-qi'];
+ assert.ok(def);
+ assert.equal(def.sourceQuest,quest.name);
+  assert.equal(def.scope,'preparation');
+  assert.deepEqual(def.sourceObjectiveIds,['begin_qi_drills']);
+  assert.deepEqual(Object.keys(quest.objectives),['begin_qi_drills','shape_combined_technique']);
+  assert.ok(!def.objectives.some(objective=>objective.id==='shape_combined_technique'));
+  assert.match(def.label,/combined technique remains unsupported/);
+});
+test('JQ-43 shared-Qi chapter cannot be accepted without an actual voluntary bond',async()=>{
+ const f=await open();await f.go('JOURNEY_QUESTS_ENABLE');await travel(f,'Spirit Beast Sanctuary');
+ await deny(f.s,'JOURNEY_QUEST_ACCEPT',{questId:'beast-bond-shared-qi'},'JOURNEY_QUEST_BEAST_BOND_REQUIRED');
+});
+test('JQ-44 shared-Qi drills require fresh supervised contact and three real companion sessions',async()=>{
+ const repo=new CampaignRepository(new MemoryStorage()),f=await open({repo});
+ await f.go('JOURNEY_QUESTS_ENABLE');await f.go('JOURNEY_QUEST_ACCEPT',{questId:'beast-hall-initiation'});
+ await start(f);assert.ok(await until(f,'approach'),'no voluntary beast approach');
+ const companionId=prog(f).trial.attempts.at(-1).npcId;await act(f,'RESPOND',INIT_EVENT,{choice:'bond'});
+ assert.equal(prog(f).terminal.reason,'bonded');
+ await travel(f,'Spirit Beast Sanctuary');
+ assert.equal(f.s.actors[companionId].locationId,'Spirit Beast Sanctuary');
+ assert.equal(f.s.actors[companionId].areaId,f.s.actors.pc_001.areaId);
+ await meetScheduled(f,'Iron Bear Khen');
+  await f.go('JOURNEY_QUEST_ACCEPT',{questId:'beast-bond-shared-qi'});
+  await deny(f.s,'BEAST_BOND_QI_DRILL',{},'BEAST_BOND_QI_MENTOR_CONTACT_REQUIRED');
+  await meetScheduled(f,'Stonefang');
+  assert.deepEqual(f.s.journeyQuests.records['beast-bond-shared-qi'].evidence,[]);
+  await deny(f.s,'BEAST_BOND_QI_DRILL',{},'BEAST_BOND_QI_MENTOR_CONTACT_REQUIRED');
+  await meetScheduled(f,'Iron Bear Khen');
+ const accepted=f.s.journeyQuests.records['beast-bond-shared-qi'];
+  assert.equal(accepted.evidence[0].objectiveId,'meet_iron_bear_khen');
+  assert.ok(accepted.evidence[0].revision>accepted.acceptedRevision);
+  await f.go('NPC_PARTY_DISMISS',{npcId:companionId});
+  await deny(f.s,'BEAST_BOND_QI_DRILL',{},'BEAST_BOND_QI_COMPANION_REQUIRED');
+  await f.go('NPC_PARTY_RECRUIT',{npcId:companionId});
+ const assets=clone(f.s),pc={hp:f.s.actors.pc_001.hp,qi:f.s.actors.pc_001.qi,realmId:f.s.actors.pc_001.realmId,cultivationProgress:f.s.actors.pc_001.cultivationProgress};
+ for(let i=0;i<3;i++){
+  await positionForSupervisedSession(f,'Iron Bear Khen',8);
+  const beforeTick=f.s.logicalTick;
+  assert.equal(npcPositionAt('Iron Bear Khen',beforeTick,{seed:f.s.seed}).areaId,f.s.actors.pc_001.areaId);
+  assert.equal(f.s.actors[companionId].locationId,f.s.actors.pc_001.locationId);
+  assert.equal(f.s.actors[companionId].areaId,f.s.actors.pc_001.areaId);
+  await f.go('BEAST_BOND_QI_DRILL');
+  assert.equal(f.s.logicalTick,beforeTick+8);
+ }
+ const chapter=f.s.journeyQuests.records['beast-bond-shared-qi'];
+ assert.deepEqual(chapter.evidence.map(e=>[e.objectiveId,e.kind]),[
+  ['meet_iron_bear_khen','MEET_NPC'],
+  ['begin_qi_drills','BEAST_BOND_QI_DRILL'],
+  ['begin_qi_drills','BEAST_BOND_QI_DRILL'],
+  ['begin_qi_drills','BEAST_BOND_QI_DRILL']
+ ]);
+ assert.deepEqual(f.s.beastBondQiDrills.sessions.map(session=>session.synchronizationStep),[1,2,3]);
+ assert.equal(chapter.completedRevision,f.s.revision);
+ assert.equal(journeyQuestView(f.s).find(row=>row.id==='beast-bond-shared-qi').authoredStoryComplete,false);
+ assert.deepEqual({hp:f.s.actors.pc_001.hp,qi:f.s.actors.pc_001.qi,realmId:f.s.actors.pc_001.realmId,cultivationProgress:f.s.actors.pc_001.cultivationProgress},pc);
+ assert.deepEqual(f.s.wallets,assets.wallets);assert.deepEqual(f.s.sourceSystems,assets.sourceSystems);
+ const beforeClaim=clone(f.s);await f.go('JOURNEY_QUEST_CLAIM',{questId:'beast-bond-shared-qi'});
+ assert.deepEqual(f.s.wallets,beforeClaim.wallets);assert.deepEqual(f.s.sourceSystems,beforeClaim.sourceSystems);
+ await deny(f.s,'BEAST_BOND_QI_DRILL',{},'BEAST_BOND_QI_ALREADY_COMPLETE');
+  const forged=clone(f.s);forged.beastBondQiDrills.sessions[0].synchronizationStep=3;
+  assert.throws(()=>assertState(forged),/BEAST_BOND_QI_STATE_INVALID/);
+  const unsupported=clone(f.s);unsupported.journeyQuests.records['beast-bond-shared-qi'].evidence[1].objectiveId='shape_combined_technique';
+  assert.throws(()=>assertState(unsupported),/STATE_INVALID/);
  assert.deepEqual(await replay(f.genesis,f.events),f.s);
+ for(const format of ['v1','v2']){
+  const restored=new CampaignRepository(new MemoryStorage());
+  await restored.importBundle(await repo.exportBundle('branch-main',{format}));
+  assert.deepEqual((await restored.read()).state,f.s);
+  assert.equal((await restored.verifyReplay()).stateHash,(await repo.verifyReplay()).stateHash);
+ }
+});
+test('JQ-45 First Hunt requires a canonical bond and credits only its tracked target defeated with that beast',async()=>{
+ const repo=new CampaignRepository(new MemoryStorage()),f=await open({repo});
+ await f.go('JOURNEY_QUESTS_ENABLE');
+ await travel(f,'Spirit Beast Sanctuary');
+ await deny(f.s,'JOURNEY_QUEST_ACCEPT',{questId:BEAST_FIRST_HUNT_QUEST_ID},'JOURNEY_QUEST_BEAST_BOND_REQUIRED');
+
+ await travel(f,SITE);await f.go('JOURNEY_QUEST_ACCEPT',{questId:'beast-hall-initiation'});
+ await start(f);assert.ok(await until(f,'approach'),'no voluntary beast approach');
+ const companionId=prog(f).trial.attempts.at(-1).npcId;
+ await act(f,'RESPOND',INIT_EVENT,{choice:'bond'});
+ await travel(f,'Spirit Beast Sanctuary');await move(f,BEAST_FIRST_HUNT_AREA);
+ assert.equal(f.s.actors[companionId].locationId,'Spirit Beast Sanctuary');
+ assert.equal(f.s.actors[companionId].areaId,BEAST_FIRST_HUNT_AREA);
+ await f.go('JOURNEY_QUEST_ACCEPT',{questId:BEAST_FIRST_HUNT_QUEST_ID});
+ await deny(f.s,'BEAST_FIRST_HUNT_BEGIN',{},'BEAST_FIRST_HUNT_TRACK_REQUIRED');
+ await deny(f.s,'BEAST_FIRST_HUNT_TRACK',{},'BEAST_FIRST_HUNT_PLAYER_REQUIRED',{origin:'ai-gm'});
+ await f.go('BEAST_FIRST_HUNT_TRACK');
+
+ const journey=f.s.journeyQuests.records[BEAST_FIRST_HUNT_QUEST_ID],
+  hunt=f.s.npcCombat.beastFirstHunt;
+ assert.deepEqual(journey.evidence.map(e=>[e.objectiveId,e.kind]),[['find_corrupted_beast','BEAST_FIRST_HUNT_TRACK']]);
+ assert.equal(hunt.track.targetId,BEAST_FIRST_HUNT_TARGET_ID);
+  assert.equal(hunt.track.areaId,BEAST_FIRST_HUNT_AREA);
+  assert.equal(hunt.track.arenaId,BEAST_FIRST_HUNT_ARENA);
+  assert.equal(npcCombatCandidates(f.s).some(n=>n.id===BEAST_FIRST_HUNT_TARGET_ID),false);
+  await deny(f.s,'CREATOR_NPC_PROFILE',{npcId:BEAST_FIRST_HUNT_TARGET_ID,realmId:'Qi Condensation',abilities:[]},
+   'BEAST_FIRST_HUNT_TARGET_IMMUTABLE');
+  await deny(f.s,'CREATOR_NPC_VITALS',{npcId:BEAST_FIRST_HUNT_TARGET_ID,hp:1,qi:1},
+   'BEAST_FIRST_HUNT_TARGET_IMMUTABLE');
+  await deny(f.s,'NPC_PARTY_RECRUIT',{npcId:BEAST_FIRST_HUNT_TARGET_ID},
+   'BEAST_FIRST_HUNT_TARGET_IMMUTABLE');
+
+  // A real generic one-foe/one-companion encounter is not a First Hunt receipt.
+ const ordinary=npcCombatCandidates(f.s).find(n=>n.id!==companionId&&n.id!==BEAST_FIRST_HUNT_TARGET_ID);
+ if(ordinary){
+  await f.go('NPC_GROUP_BEGIN',{npcId:ordinary.id,secondId:'none',thirdId:'none',companionId});
+  await f.go('NPC_COMBAT_RETREAT');
+  assert.deepEqual(f.s.journeyQuests.records[BEAST_FIRST_HUNT_QUEST_ID].evidence.map(e=>e.objectiveId),['find_corrupted_beast']);
+ }
+ await deny(f.s,'NPC_GROUP_BEGIN',{npcId:BEAST_FIRST_HUNT_TARGET_ID,secondId:'none',thirdId:'none',companionId},'NPC_GROUP_BEGIN_INVALID');
+
+  await f.go('BEAST_FIRST_HUNT_BEGIN');
+  await f.go('NPC_COMBAT_RETREAT');
+  const firstAttempt=f.s.npcCombat.beastFirstHunt.attempts.at(-1);
+  assert.equal(firstAttempt.terminal.outcome,'retreat');
+  assert.equal(firstAttempt.trust,null);
+  assert.deepEqual(f.s.journeyQuests.records[BEAST_FIRST_HUNT_QUEST_ID].evidence.map(e=>e.objectiveId),['find_corrupted_beast']);
+  await f.go('BEAST_FIRST_HUNT_BEGIN');
+  assert.deepEqual(f.s.npcCombat.party.encounter.enemyIds,[BEAST_FIRST_HUNT_TARGET_ID]);
+ assert.equal(f.s.npcCombat.party.encounter.companionId,companionId);
+ for(let rounds=0;f.s.npcCombat.active&&rounds<40;rounds++)
+  await f.go('NPC_COMBAT_STRIKE',{targetId:BEAST_FIRST_HUNT_TARGET_ID});
+ assert.equal(f.s.npcCombat.active,null,'hunt should reach a terminal result');
+ const attempt=f.s.npcCombat.beastFirstHunt.attempts.at(-1);
+ assert.equal(attempt.terminal.outcome,'kill');
+ assert.ok(attempt.trust);
+ assert.equal(attempt.trust.companionId,companionId);
+ assert.equal(f.s.npcCombat.rewards[BEAST_FIRST_HUNT_TARGET_ID],undefined);
+ assert.equal(f.s.npcCombat.lastOutcome.rewardCreated,false);
+ const completed=f.s.journeyQuests.records[BEAST_FIRST_HUNT_QUEST_ID];
+ assert.deepEqual(completed.evidence.map(e=>[e.objectiveId,e.kind]),[
+  ['find_corrupted_beast','BEAST_FIRST_HUNT_TRACK'],
+  ['defeat_it_as_a_pair','NPC_COMBAT_STRIKE']
+ ]);
+  assert.equal(completed.completedRevision,f.s.revision);
+  const beforeClaim=clone(f.s);await f.go('JOURNEY_QUEST_CLAIM',{questId:BEAST_FIRST_HUNT_QUEST_ID});
+  assert.deepEqual(f.s.wallets,beforeClaim.wallets);assert.deepEqual(f.s.sourceSystems,beforeClaim.sourceSystems);
+  const capped=clone(f.s),cappedRow=capped.journeyQuests.records[BEAST_FIRST_HUNT_QUEST_ID];
+  cappedRow.completedRevision=null;cappedRow.completedTick=null;cappedRow.claimedRevision=null;cappedRow.claimedTick=null;
+  cappedRow.evidence.pop();
+  capped.npcCombat.beastFirstHunt.attempts=Array.from({length:16},()=>clone(attempt));
+  assert.throws(()=>previewBeastFirstHunt(capped,{kind:'BEAST_FIRST_HUNT_BEGIN',actorId:'pc_001',
+   origin:'manual-ui',payload:{}}),/BEAST_FIRST_HUNT_ATTEMPT_LIMIT/);
+  assert.deepEqual(await replay(f.genesis,f.events),f.s);
+
+ for(const mutate of [
+   x=>x.npcCombat.beastFirstHunt.track.targetId='encnpc_a_001',
+   x=>x.npcCombat.beastFirstHunt.attempts.at(-1).trust.companionId='encnpc_c_unbonded',
+   x=>x.npcCombat.beastFirstHunt.attempts=Array.from({length:17},()=>clone(attempt)),
+   x=>x.npcCombat.rewards[BEAST_FIRST_HUNT_TARGET_ID]={},
+   x=>x.journeyQuests.records[BEAST_FIRST_HUNT_QUEST_ID].evidence[1].outcome='yield'
+ ]){
+  const forged=clone(f.s);mutate(forged);assert.throws(()=>assertState(forged));
+ }
+ for(const format of ['v1','v2']){
+  const restored=new CampaignRepository(new MemoryStorage());
+  await restored.importBundle(await repo.exportBundle('branch-main',{format}));
+  assert.deepEqual((await restored.read()).state,f.s);
+ }
 });
 test('JQ-30 initiation Journey acceptance cannot credit an already started event',async()=>{
  const f=await start(await open());assert.ok(await until(f,'approach'));await f.go('JOURNEY_QUESTS_ENABLE');

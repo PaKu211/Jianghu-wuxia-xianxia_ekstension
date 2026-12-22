@@ -3,7 +3,7 @@ export const HOST_EVENTS=/** @type {const} */(['CHAT_CHANGED','MESSAGE_SWIPED','
 /** @typedef {typeof HOST_EVENTS[number]} HostEvent */
 /** @typedef {(...args:unknown[])=>void} EventHandler */
 /** @typedef {{on:(name:unknown,fn:EventHandler)=>unknown,removeListener?:(name:unknown,fn:EventHandler)=>unknown,off?:(name:unknown,fn:EventHandler)=>unknown}} EventBus */
-/** @typedef {{eventSource?:unknown,eventTypes?:Partial<Record<HostEvent,unknown>>}} EventContext */
+/** @typedef {{eventSource?:unknown,eventTypes?:Partial<Record<HostEvent,unknown>>,event_types?:Partial<Record<HostEvent,unknown>>}} EventContext */
 /** @typedef {{isLive:()=>boolean,onChatChanged:()=>void,onMessageChanged:()=>void,onGenerationChanged:(generating:boolean)=>void}} LifecycleCallbacks */
 /** @param {unknown} source @returns {source is EventBus} */
 function isBus(source){return !!source&&typeof source==='object'&&'on' in source&&typeof source.on==='function';}
@@ -20,7 +20,8 @@ export class HostLifecycle {
   unbind(){for(const off of this.cleanups.splice(0)){try{off();}catch{}}this.source=null;this.names=[];this.generating=false;}
   /** @param {EventContext|null|undefined} ctx */
   bind(ctx){
-    const source=ctx?.eventSource,names=HOST_EVENTS.map(n=>ctx?.eventTypes?.[n]);
+    const eventTypes=ctx?.eventTypes??ctx?.event_types;
+    const source=ctx?.eventSource,names=HOST_EVENTS.map(n=>eventTypes?.[n]);
     if(source===this.source&&names.every((n,i)=>n===this.names[i])&&names.length===this.names.length)return;
     this.unbind();if(!isBus(source))return;
     // Record cleanup before registration: an emitter may attach then throw.

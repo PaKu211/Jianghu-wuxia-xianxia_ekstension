@@ -24,6 +24,7 @@ import {NPC_TACTIC_PROFILES} from './npc-tactics-index.js';
 import {enableNpcTactics,assertNpcTactics,chooseNpcTactic,chooseCompanionTactic,startNpcDecision,rememberNpcOutcome,npcFactionLosses} from './npc-tactics.js';
 import {NPC_SOCIAL_KINDS,assertNpcSocial,previewNpcSocial,applyNpcSocial,recordNpcSocialOutcome} from './npc-social.js';
 import {NPC_GROUP_KINDS,NPC_GROUP_POLICY,activeGroup,pendingEnemies,groupDraw,assertNpcGroup} from './npc-party.js';
+import {BEAST_FIRST_HUNT_KINDS,BEAST_FIRST_HUNT_TARGET_ID,BEAST_FIRST_HUNT_BINDING,previewBeastFirstHunt,applyBeastFirstHunt,assertBeastFirstHunt,settleBeastFirstHunt} from './beast-bond-first-hunt.js';
 import {NPC_ROSTER_KINDS,customLevel,partyMember,assertNpcRoster,previewRoster,applyRoster,npcLoadout} from './npc-roster.js';
 import {NPC_TRAINING_KINDS,assertNpcTraining,previewNpcTraining,applyNpcTraining,npcStats as stats,trainingRealm} from './npc-cultivation.js';
 import {FRONTIER_ENEMY_ID,FRONTIER_BINDING,previewFrontierBegin,recordFrontierBegin,recordFrontierOutcome} from './quest-resolution.js';
@@ -34,7 +35,7 @@ import {sourceArmor} from '../source-systems/equipment-discipline.js';
 /** @typedef {import('../world/npc-combat-contracts.js').NpcReward} Reward */
 /** @typedef {import('../world/npc-combat-contracts.js').NpcOutcome} Outcome */
 /** @typedef {import('../world/npc-combat-contracts.js').NpcCombatLedger} Ledger */
-export const NPC_COMBAT_KINDS=Object.freeze([...NPC_STORY_KINDS,...NPC_GOAL_KINDS,...NPC_ACTIVITY_KINDS,...NPC_RESOURCE_KINDS,...NPC_TRAINING_KINDS,...NPC_ROSTER_KINDS,...NPC_GROUP_KINDS,...NPC_SOCIAL_KINDS,'QUEST_FRONTIER_BEGIN','NPC_COMBAT_ENABLE','NPC_TACTICS_ENABLE','NPC_COMBAT_BEGIN','NPC_COMBAT_STRIKE','NPC_COMBAT_RETREAT','NPC_COMBAT_YIELD','NPC_LOOT_CLAIM','CREATOR_NPC_VITALS']);
+export const NPC_COMBAT_KINDS=Object.freeze([...NPC_STORY_KINDS,...NPC_GOAL_KINDS,...NPC_ACTIVITY_KINDS,...NPC_RESOURCE_KINDS,...NPC_TRAINING_KINDS,...NPC_ROSTER_KINDS,...NPC_GROUP_KINDS,...NPC_SOCIAL_KINDS,...BEAST_FIRST_HUNT_KINDS,'QUEST_FRONTIER_BEGIN','NPC_COMBAT_ENABLE','NPC_TACTICS_ENABLE','NPC_COMBAT_BEGIN','NPC_COMBAT_STRIKE','NPC_COMBAT_RETREAT','NPC_COMBAT_YIELD','NPC_LOOT_CLAIM','CREATOR_NPC_VITALS']);
 export const NPC_COMBAT_FORMAT='jianghu-npc-combat-v1';
 const tiers=['trivial','weak','average','strong','elite','boss','mythic'];
 const grades=['mortal','spirit','earth','heaven','profound','immortal','saint'];
@@ -59,7 +60,8 @@ export const managedNpcId=id=>typeof id==='string'&&(id===FRONTIER_ENEMY_ID||/^e
 export function validateNpcVitals(p){if(!exact(p,['npcId','hp','qi'])||!p||typeof p!=='object'||!('npcId' in p)||!managedNpcId(p.npcId)||!('hp' in p)||!int(p.hp,0,1000000)||!('qi' in p)||!int(p.qi,0,1000000))fail('NPC_COMBAT_EDIT_INVALID');}
 /** @param {State} s @param {string} id @returns {Binding|null} */
 function definition(s,id){
- if(id===FRONTIER_ENEMY_ID)return s.npcCombat?.frontier?{...FRONTIER_BINDING}:null;
+  if(id===FRONTIER_ENEMY_ID)return s.npcCombat?.frontier?{...FRONTIER_BINDING}:null;
+  if(id===BEAST_FIRST_HUNT_TARGET_ID)return s.npcCombat?.beastFirstHunt?{...BEAST_FIRST_HUNT_BINDING}:null;
  const row=Object.hasOwn(PUBLIC_NPC_COMBAT,id)?PUBLIC_NPC_COMBAT[id]:null;
  if(row)return {name:row[0],kind:'authored',realmId:row[1],level:row[2],tier:row[3],multiplier:row[4],edits:0};
  const slug=id.slice('encnpc_c_'.length),n=id.startsWith('encnpc_c_')&&s.worldStudio&&Object.hasOwn(s.worldStudio.npcs,slug)?s.worldStudio.npcs[slug]:null;
@@ -72,27 +74,30 @@ export function npcCombatCandidates(s){
  const pc=s.actors.pc_001,ledger=s.npcCombat;if(!pc||!ledger)return [];
  const authored=localScheduledNPCs(s,{limit:32}).flatMap(n=>{const id=byName.get(n.name);return id?[id]:[];});
  const custom=Object.values(s.worldStudio?.npcs??{}).filter(n=>n.locationId===pc.locationId&&n.areaId===(pc.areaId??null)).map(n=>'encnpc_c_'+n.definition.npcId);
- return [...authored,...custom].filter(id=>!Object.hasOwn(ledger.bindings,id)||s.actors[id]?.alive).map(id=>{const b=ledger.bindings[id]??definition(s,id);return b?{id,name:b.name,realmId:b.realmId,level:b.level,tier:b.tier,hp:s.actors[id]?.hp??stats(b).maxHp,maxHp:stats(b).maxHp}:null;}).filter(x=>x!==null);
+  return [...authored,...custom].filter(id=>id!==BEAST_FIRST_HUNT_TARGET_ID&&(!Object.hasOwn(ledger.bindings,id)||s.actors[id]?.alive)).map(id=>{const b=ledger.bindings[id]??definition(s,id);return b?{id,name:b.name,realmId:b.realmId,level:b.level,tier:b.tier,hp:s.actors[id]?.hp??stats(b).maxHp,maxHp:stats(b).maxHp}:null;}).filter(x=>x!==null);
 }
 /** @param {import('../world/npc-combat-contracts.js').NpcCombatProjection} s @param {Record<string,number>} inventory */
 export function addClaimedNpcLoot(s,inventory){for(const r of Object.values(s.npcCombat?.rewards??{}))if(r.claimedRevision!==null){inventory[r.materialId]=safeAdd(inventory[r.materialId]??0,r.materialQuantity);if(r.itemId!==null)inventory[r.itemId]=safeAdd(inventory[r.itemId]??0,1);}}
 /** @param {State} s */
 export function assertNpcCombat(s){
  const l=s.npcCombat;if(l===undefined)return;
- if(!exact(l,['format','sourceHash','enabledRevision','bindings','active','lastOutcome','lastReply','rewards',...(Object.hasOwn(l,'frontier')?['frontier']:[]),...(Object.hasOwn(l,'tactics')?['tactics']:[]),...(Object.hasOwn(l,'social')?['social']:[]),...(Object.hasOwn(l,'party')?['party']:[]),...(Object.hasOwn(l,'roster')?['roster']:[]),...(Object.hasOwn(l,'cultivation')?['cultivation']:[]),...(Object.hasOwn(l,'resources')?['resources']:[]),...(Object.hasOwn(l,'activity')?['activity']:[]),...(Object.hasOwn(l,'goals')?['goals']:[]),...(Object.hasOwn(l,'story')?['story']:[])])||l.format!==NPC_COMBAT_FORMAT||l.sourceHash!==SOURCE_SHA256||!s.sourcePower||s.sourceSystems?.format!=='jianghu-main-source-v4'||!int(l.enabledRevision,1,s.revision)||!l.bindings||!l.rewards||Object.getPrototypeOf(l.bindings)!==Object.prototype||Object.getPrototypeOf(l.rewards)!==Object.prototype||Object.keys(l.bindings).length>(l.frontier?408:407)||Object.keys(l.rewards).length>Object.keys(l.bindings).length)fail('NPC_COMBAT_STATE_INVALID');
+  if(!exact(l,['format','sourceHash','enabledRevision','bindings','active','lastOutcome','lastReply','rewards',...(Object.hasOwn(l,'frontier')?['frontier']:[]),...(Object.hasOwn(l,'beastFirstHunt')?['beastFirstHunt']:[]),...(Object.hasOwn(l,'tactics')?['tactics']:[]),...(Object.hasOwn(l,'social')?['social']:[]),...(Object.hasOwn(l,'party')?['party']:[]),...(Object.hasOwn(l,'roster')?['roster']:[]),...(Object.hasOwn(l,'cultivation')?['cultivation']:[]),...(Object.hasOwn(l,'resources')?['resources']:[]),...(Object.hasOwn(l,'activity')?['activity']:[]),...(Object.hasOwn(l,'goals')?['goals']:[]),...(Object.hasOwn(l,'story')?['story']:[])])||l.format!==NPC_COMBAT_FORMAT||l.sourceHash!==SOURCE_SHA256||!s.sourcePower||s.sourceSystems?.format!=='jianghu-main-source-v4'||!int(l.enabledRevision,1,s.revision)||!l.bindings||!l.rewards||Object.getPrototypeOf(l.bindings)!==Object.prototype||Object.getPrototypeOf(l.rewards)!==Object.prototype||Object.keys(l.bindings).length>(407+(l.frontier?1:0)+(Object.hasOwn(l.bindings,BEAST_FIRST_HUNT_TARGET_ID)?1:0))||Object.keys(l.rewards).length>Object.keys(l.bindings).length)fail('NPC_COMBAT_STATE_INVALID');
  for(const [id,b] of Object.entries(l.bindings)){
   const a=s.actors[id],d=definition(s,id);if(!managedNpcId(id)||!d||!a||!exact(b,['name','kind','realmId','level','tier','multiplier','edits'])||b.kind!==d.kind||b.realmId!==d.realmId||b.level!==d.level||b.tier!==d.tier||b.multiplier!==d.multiplier||!int(b.edits,0,s.revision)||typeof b.name!=='string'||!b.name||b.name.length>120||b.name!==d.name||a.displayName!==b.name||a.realmId!==b.realmId)fail('NPC_COMBAT_BINDING_INVALID');
   const z=stats(b);if(a.maxHp!==z.maxHp||a.maxQi!==z.maxQi||a.attackRating!==z.attackRating||a.defenseRating!==z.defenseRating||a.armorRating!==z.armorRating||!exact(a.masteryByTechnique,['basic_sword'])||a.masteryByTechnique.basic_sword!==z.masteryByTechnique.basic_sword)fail('NPC_COMBAT_STATS_INVALID');
  }
  for(const id of Object.keys(s.actors))if(managedNpcId(id)&&!Object.hasOwn(l.bindings,id))fail('NPC_COMBAT_UNBOUND_ACTOR');
  if(l.active!==null){const a=l.active;if(!exact(a,['npcId','stakes','startedRevision','rounds'])||!Object.hasOwn(l.bindings,a.npcId)||!['duel','hostile'].includes(a.stakes)||!int(a.startedRevision,l.enabledRevision+1,s.revision)||!int(a.rounds,0,s.revision-a.startedRevision)||!s.actors.pc_001.alive||!s.actors[a.npcId]?.alive||!sameCombatArea(s.actors.pc_001,s.actors[a.npcId]))fail('NPC_COMBAT_ACTIVE_INVALID');}
- const seen=new Set();for(const [id,r] of Object.entries(l.rewards)){
-  if(!Object.hasOwn(l.bindings,id)||!exact(r,['encounterRevision','revision','tick','locationId','areaId','rarity','stones','xp','materialId','materialQuantity','itemId','claimedRevision'])||!int(r.encounterRevision,l.enabledRevision+1,s.revision)||!int(r.revision,r.encounterRevision+1,s.revision)||!int(r.tick,1,s.logicalTick)||typeof r.locationId!=='string'||!(r.areaId===null||typeof r.areaId==='string')||!int(r.rarity,1,7)||!int(r.stones,1,250000)||r.xp!==xp[tiers.indexOf(l.bindings[id].tier)]||r.materialId!==materialFor(l.bindings[id])||r.materialQuantity!==1+Math.floor(tiers.indexOf(l.bindings[id].tier)/2)||!(r.claimedRevision===null||int(r.claimedRevision,r.revision+1,s.revision))||!(r.itemId===null||(typeof r.itemId==='string'&&Object.hasOwn(REGISTRY.itemTypes,r.itemId)&&eligibleItem(l.bindings[id],r.itemId,r.rarity)&&!seen.has(r.itemId))))fail('NPC_LOOT_STATE_INVALID');
+  const seen=new Set();for(const [id,r] of Object.entries(l.rewards)){
+   if(id===BEAST_FIRST_HUNT_TARGET_ID||!Object.hasOwn(l.bindings,id)||!exact(r,['encounterRevision','revision','tick','locationId','areaId','rarity','stones','xp','materialId','materialQuantity','itemId','claimedRevision'])||!int(r.encounterRevision,l.enabledRevision+1,s.revision)||!int(r.revision,r.encounterRevision+1,s.revision)||!int(r.tick,1,s.logicalTick)||typeof r.locationId!=='string'||!(r.areaId===null||typeof r.areaId==='string')||!int(r.rarity,1,7)||!int(r.stones,1,250000)||r.xp!==xp[tiers.indexOf(l.bindings[id].tier)]||r.materialId!==materialFor(l.bindings[id])||r.materialQuantity!==1+Math.floor(tiers.indexOf(l.bindings[id].tier)/2)||!(r.claimedRevision===null||int(r.claimedRevision,r.revision+1,s.revision))||!(r.itemId===null||(typeof r.itemId==='string'&&Object.hasOwn(REGISTRY.itemTypes,r.itemId)&&eligibleItem(l.bindings[id],r.itemId,r.rarity)&&!seen.has(r.itemId))))fail('NPC_LOOT_STATE_INVALID');
   if(r.itemId!==null)seen.add(r.itemId);
  }
  const o=l.lastOutcome;if(o!==null&&(!exact(o,['npcId','encounterRevision','revision','tick','outcome','rewardCreated'])||!Object.hasOwn(l.bindings,o.npcId)||!int(o.encounterRevision,l.enabledRevision+1,s.revision)||!int(o.revision,o.encounterRevision+1,s.revision)||!int(o.tick,0,s.logicalTick)||!['kill','yield','defeat','retreat'].includes(o.outcome)||typeof o.rewardCreated!=='boolean'||(o.rewardCreated&&(o.outcome!=='kill'||l.rewards[o.npcId]?.revision!==o.revision))))fail('NPC_COMBAT_OUTCOME_INVALID');
  const r=l.lastReply;if(r!==null&&(!exact(r,['npcId','revision','roll','damage','action'])||!Object.hasOwn(l.bindings,r.npcId)||!int(r.revision,l.enabledRevision+1,s.revision)||!int(r.damage,0,Number.MAX_SAFE_INTEGER)||!['strike','blocked','none'].includes(r.action)||(r.action==='strike'?(!r.roll||(r.roll.drawIndex!==1&&(!l.party?.encounter||r.revision<=l.party.encounter.startedRevision||r.roll.drawIndex!==groupDraw(l.party.encounter,r.npcId)||!l.party.encounter.enemyIds.includes(r.npcId)))||r.roll.sides!==20||!int(r.roll.face,1,20)):r.roll!==null||r.damage!==0)))fail('NPC_COMBAT_REPLY_INVALID');
- assertNpcRoster(s);assertNpcResources(s);assertNpcActivity(s);assertNpcTraining(s);assertNpcTactics(s);assertNpcSocial(s);assertNpcGroup(s);assertNpcGoals(s);assertNpcStory(s);
+  assertNpcRoster(s);assertNpcResources(s);assertNpcActivity(s);assertNpcTraining(s);assertNpcTactics(s);assertNpcSocial(s);assertNpcGroup(s);assertBeastFirstHunt(s);assertNpcGoals(s);assertNpcStory(s);
+  if(l.roster&&(Object.hasOwn(l.roster.profiles,BEAST_FIRST_HUNT_TARGET_ID)||
+   Object.hasOwn(l.roster.members,BEAST_FIRST_HUNT_TARGET_ID)))
+   fail('NPC_COMBAT_RESERVED_TARGET_STATE_INVALID');
 }
 /** Common guard prevents attacks on a persisted proxy outside its encounter,
  * acting as the NPC, or bypassing a live encounter through travel/time skips.
@@ -115,13 +120,14 @@ export function previewNpcCombat(s,c){
  const l=s.npcCombat,p=s.actors.pc_001,d=c.payload;
  if(c.actorId!=='pc_001')fail('NPC_COMBAT_PLAYER_REQUIRED');
  if(c.kind==='QUEST_FRONTIER_BEGIN'){previewFrontierBegin(s,c);return;}
- if(c.kind==='CREATOR_NPC_PROFILE'){
-  if(!(c.origin==='manual-ui'&&!Object.hasOwn(c,'gmSchema'))&&!(reviewedV4(c)&&s.creatorTools&&s.creatorTools.agentMode!=='off'))fail('NPC_PROFILE_PERMISSION');
-  previewRoster(s,c);return;
- }
- if(c.kind==='CREATOR_NPC_VITALS'){
-  if(!(c.origin==='manual-ui'&&!Object.hasOwn(c,'gmSchema'))&&!(reviewedV4(c)&&s.creatorTools&&s.creatorTools.agentMode!=='off'))fail('NPC_COMBAT_EDIT_PERMISSION');
-  validateNpcVitals(d);if(d.npcId===FRONTIER_ENEMY_ID)fail('QUEST_FRONTIER_SCENARIO_VITALS');if(!l||!Object.hasOwn(l.bindings,d.npcId)||l.active)fail('NPC_COMBAT_EDIT_INACTIVE_REQUIRED');
+  if(c.kind==='CREATOR_NPC_PROFILE'){
+   if(!(c.origin==='manual-ui'&&!Object.hasOwn(c,'gmSchema'))&&!(reviewedV4(c)&&s.creatorTools&&s.creatorTools.agentMode!=='off'))fail('NPC_PROFILE_PERMISSION');
+   if(d.npcId===BEAST_FIRST_HUNT_TARGET_ID)fail('BEAST_FIRST_HUNT_TARGET_IMMUTABLE');
+   previewRoster(s,c);return;
+  }
+  if(c.kind==='CREATOR_NPC_VITALS'){
+   if(!(c.origin==='manual-ui'&&!Object.hasOwn(c,'gmSchema'))&&!(reviewedV4(c)&&s.creatorTools&&s.creatorTools.agentMode!=='off'))fail('NPC_COMBAT_EDIT_PERMISSION');
+   validateNpcVitals(d);if(d.npcId===FRONTIER_ENEMY_ID)fail('QUEST_FRONTIER_SCENARIO_VITALS');if(d.npcId===BEAST_FIRST_HUNT_TARGET_ID)fail('BEAST_FIRST_HUNT_TARGET_IMMUTABLE');if(!l||!Object.hasOwn(l.bindings,d.npcId)||l.active)fail('NPC_COMBAT_EDIT_INACTIVE_REQUIRED');
   const a=s.actors[d.npcId];if(d.hp>a.maxHp||d.qi>a.maxQi||(d.hp===a.hp&&d.qi===a.qi))fail('NPC_COMBAT_EDIT_INVALID');return;
  }
  if(c.kind==='NPC_COMBAT_ENABLE'){
@@ -129,21 +135,26 @@ export function previewNpcCombat(s,c){
  }
  if(c.kind==='NPC_TACTICS_ENABLE'){if(c.origin!=='manual-ui'||Object.hasOwn(c,'gmSchema')||!exact(d,[])||!l||l.active||l.tactics)fail('NPC_TACTICS_ENABLE_INVALID');return;}
  if(c.kind==='NPC_SOCIAL_ENABLE'){previewNpcSocial(s,c);return;}
- if(c.kind==='NPC_GROUP_ENABLE'){if(c.origin!=='manual-ui'||Object.hasOwn(c,'gmSchema')||!exact(d,[])||!l?.tactics||l.active||l.party)fail('NPC_GROUP_ENABLE_INVALID');return;}
- if(!manualOrReviewedV3(c)||!l)fail('NPC_COMBAT_PLAYER_REQUIRED');
+  if(c.kind==='NPC_GROUP_ENABLE'){if(c.origin!=='manual-ui'||Object.hasOwn(c,'gmSchema')||!exact(d,[])||!l?.tactics||l.active||l.party)fail('NPC_GROUP_ENABLE_INVALID');return;}
+  if(BEAST_FIRST_HUNT_KINDS.includes(c.kind)){previewBeastFirstHunt(s,c);return;}
+  if(!manualOrReviewedV3(c)||!l)fail('NPC_COMBAT_PLAYER_REQUIRED');
  if(NPC_STORY_KINDS.includes(c.kind)){previewNpcStory(s,c);return;}
  if(NPC_GOAL_KINDS.includes(c.kind)){previewNpcGoals(s,c);return;}
  if(NPC_ACTIVITY_KINDS.includes(c.kind)){previewNpcActivity(s,c);return;}
  if(NPC_RESOURCE_KINDS.includes(c.kind)){previewNpcResources(s,c);return;}
  if(NPC_TRAINING_KINDS.includes(c.kind)){previewNpcTraining(s,c);return;}
- if(NPC_ROSTER_KINDS.includes(c.kind)){previewRoster(s,c);return;}
+  if(NPC_ROSTER_KINDS.includes(c.kind)){
+   if(c.kind==='NPC_PARTY_RECRUIT'&&d.npcId===BEAST_FIRST_HUNT_TARGET_ID)
+    fail('BEAST_FIRST_HUNT_TARGET_IMMUTABLE');
+   previewRoster(s,c);return;
+  }
  if(NPC_SOCIAL_KINDS.includes(c.kind)){previewNpcSocial(s,c);return;}
  if(c.kind==='NPC_GROUP_FOCUS'){const g=activeGroup(l);if(!g||!exact(d,['targetId'])||typeof d.targetId!=='string'||!pendingEnemies(g).includes(d.targetId)||d.targetId===l.active?.npcId)fail('NPC_GROUP_FOCUS_INVALID');return;}
- if(c.kind==='NPC_GROUP_BEGIN'){
-  if(!l.party||l.active||!exact(d,['npcId','secondId','thirdId','companionId']))fail('NPC_GROUP_BEGIN_INVALID');
-  const ids=[d.npcId,d.secondId,...(d.thirdId==='none'?[]:[d.thirdId])],all=[...ids,...(d.companionId==='none'?[]:[d.companionId])];
-  const candidates=new Set(npcCombatCandidates(s).map(n=>n.id));
-  if(ids.some(id=>typeof id==='string'&&partyMember(l,id))||new Set(all).size!==all.length||all.some(id=>!managedNpcId(id)||!candidates.has(id)||(!Object.hasOwn(l.bindings,id)&&Object.hasOwn(s.actors,id))))fail('NPC_GROUP_BEGIN_INVALID');
+  if(c.kind==='NPC_GROUP_BEGIN'){
+   if(!l.party||l.active||!exact(d,['npcId','secondId','thirdId','companionId']))fail('NPC_GROUP_BEGIN_INVALID');
+   const ids=[d.npcId,...(d.secondId==='none'?[]:[d.secondId]),...(d.thirdId==='none'?[]:[d.thirdId])],all=[...ids,...(d.companionId==='none'?[]:[d.companionId])];
+   const candidates=new Set(npcCombatCandidates(s).map(n=>n.id));
+   if(ids.length>3||(ids.length<2&&d.companionId==='none')||(d.secondId==='none'&&d.thirdId!=='none')||ids.some(id=>typeof id==='string'&&partyMember(l,id))||new Set(all).size!==all.length||all.some(id=>!managedNpcId(id)||!candidates.has(id)||(!Object.hasOwn(l.bindings,id)&&Object.hasOwn(s.actors,id))))fail('NPC_GROUP_BEGIN_INVALID');
   if(d.companionId!=='none'&&(!managedNpcId(d.companionId)||!d.companionId.startsWith('encnpc_c_')||(l.roster&&!partyMember(l,d.companionId))||(l.tactics?.memory[d.companionId]?.hostile??0)>(l.social?.apologies[d.companionId]?.count??0)))fail('NPC_GROUP_COMPANION_INVALID');
   if(s.sourceCombat?.bind||s.sourceStatuses?.burn||s.sourceStatuses?.frost||Object.values(s.abilityEffects?.active??{}).some(r=>r.targetId!=='pc_001')||s.worldStudio?.combat?.weaken)fail('NPC_COMBAT_EXISTING_CONFLICT');return;
  }
@@ -190,7 +201,9 @@ function bindNpc(s,l,id){
 export function applyNpcCombat(s,c,dice){
  const l=s.npcCombat,p=s.actors.pc_001,d=c.payload,rev=safeAdd(s.revision,1);
  if(c.kind==='NPC_COMBAT_ENABLE'){s.npcCombat={format:NPC_COMBAT_FORMAT,sourceHash:SOURCE_SHA256,enabledRevision:rev,bindings:{},active:null,lastOutcome:null,lastReply:null,rewards:{}};return 'NPC combat enabled (explicit stakes, no automatic encounters or grants)';}
- if(!l)fail('NPC_COMBAT_NOT_ACTIVE');
+  if(!l)fail('NPC_COMBAT_NOT_ACTIVE');
+  if(BEAST_FIRST_HUNT_KINDS.includes(c.kind))
+   return applyBeastFirstHunt(s,c,previewBeastFirstHunt(s,c),id=>bindNpc(s,l,id));
  if(NPC_STORY_KINDS.includes(c.kind))return applyNpcStory(s,c);
  if(NPC_GOAL_KINDS.includes(c.kind))return applyNpcGoals(s,c);
  if(NPC_ACTIVITY_KINDS.includes(c.kind))return applyNpcActivity(s,c);
@@ -199,9 +212,9 @@ export function applyNpcCombat(s,c,dice){
  if(NPC_ROSTER_KINDS.includes(c.kind))return applyRoster(s,c,id=>bindNpc(s,l,id));
  if(NPC_SOCIAL_KINDS.includes(c.kind))return applyNpcSocial(s,c);
  if(c.kind==='NPC_TACTICS_ENABLE'){enableNpcTactics(s);return 'NPC tactics enabled: bounded authored abilities, downtime recovery and encounter memory';}
- if(c.kind==='NPC_GROUP_ENABLE'){l.party={policy:NPC_GROUP_POLICY,enabledRevision:rev,encounter:null};return 'Group combat enabled; no companions or resources granted';}
- if(c.kind==='NPC_GROUP_BEGIN'){
-  if(!l.party||!l.tactics)fail('NPC_GROUP_BEGIN_INVALID');const enemyIds=[String(d.npcId),String(d.secondId),...(d.thirdId==='none'?[]:[String(d.thirdId)])].sort(),companionId=d.companionId==='none'?null:String(d.companionId);
+  if(c.kind==='NPC_GROUP_ENABLE'){l.party={policy:NPC_GROUP_POLICY,enabledRevision:rev,encounter:null};return 'Group combat enabled; no companions or resources granted';}
+  if(c.kind==='NPC_GROUP_BEGIN'){
+   if(!l.party||!l.tactics)fail('NPC_GROUP_BEGIN_INVALID');const enemyIds=[String(d.npcId),...(d.secondId==='none'?[]:[String(d.secondId)]),...(d.thirdId==='none'?[]:[String(d.thirdId)])].sort(),companionId=d.companionId==='none'?null:String(d.companionId);
   for(const id of [...enemyIds,...(companionId?[companionId]:[])])bindNpc(s,l,id);
   l.party.encounter={enemyIds,companionId,startedRevision:rev,status:'active',rounds:0,outcomes:{},guards:{},lastRound:null};l.active={npcId:String(d.npcId),stakes:'hostile',startedRevision:rev,rounds:0};l.lastReply=null;l.tactics.lastDecision=null;l.tactics.guard=null;return 'Hostile group encounter started: '+enemyIds.map(id=>l.bindings[id].name).join(', ')+(companionId?'; companion '+l.bindings[companionId].name:'');
  }
@@ -292,7 +305,7 @@ async function settleGroup(before,s,c){
  /** @param {string} id @param {Outcome['outcome']} outcome */
  async function finish(id,outcome){
   if(!l||!g)fail('NPC_GROUP_ACTIVE_INVALID');
-  const earned=outcome==='kill'&&pc.alive&&!Object.hasOwn(l.rewards,id);
+   const earned=outcome==='kill'&&pc.alive&&!Object.hasOwn(l.rewards,id)&&id!==BEAST_FIRST_HUNT_TARGET_ID;
   if(earned)l.rewards[id]=await reward(s,c,id,g.startedRevision,groupDraw(g,id));
   const a={npcId:id,stakes:/** @type {const} */('hostile'),startedRevision:g.startedRevision,rounds:g.rounds};
   const o={npcId:id,encounterRevision:g.startedRevision,revision,tick:s.logicalTick,outcome,rewardCreated:earned};
@@ -344,7 +357,8 @@ async function settleGroup(before,s,c){
  }
  if(!pc.alive)for(const id of pendingEnemies(g))await finish(id,'defeat');
  const remaining=pendingEnemies(g);
- if(!remaining.length){g.status=c.kind==='NPC_COMBAT_RETREAT'?'retreat':!pc.alive?'defeat':'victory';g.guards={};l.active=null;notes.push('Group '+g.status);}
- else {l.active.npcId=remaining.includes(focus)?focus:remaining[0];l.active.rounds=g.rounds;}
- return notes.length?'; '+notes.join('; '):'';
+  if(!remaining.length){g.status=c.kind==='NPC_COMBAT_RETREAT'?'retreat':!pc.alive?'defeat':'victory';g.guards={};l.active=null;notes.push('Group '+g.status);}
+  else {l.active.npcId=remaining.includes(focus)?focus:remaining[0];l.active.rounds=g.rounds;}
+  if(g.status!=='active')settleBeastFirstHunt(s,g,revision);
+  return notes.length?'; '+notes.join('; '):'';
 }

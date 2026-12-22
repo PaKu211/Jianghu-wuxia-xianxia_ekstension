@@ -4,7 +4,7 @@
 /** @typedef {{npcId:string,encounterRevision:number,revision:number,tick:number,outcome:'kill'|'yield'|'defeat'|'retreat',rewardCreated:boolean}} NpcOutcome */
 /** @typedef {{encounterRevision:number,revision:number,tick:number,locationId:string,areaId:string|null,rarity:number,stones:number,xp:number,materialId:string,materialQuantity:number,itemId:string|null,claimedRevision:number|null}} NpcReward */
 /** @typedef {{npcId:string,revision:number,roll:import('../core/event-contracts.js').RollReceipt|null,damage:number,action:'strike'|'blocked'|'none'}} NpcReply */
-/** @typedef {{format:'jianghu-npc-combat-v1',sourceHash:string,enabledRevision:number,bindings:Record<string,NpcBinding>,active:NpcEncounter|null,lastOutcome:NpcOutcome|null,lastReply:NpcReply|null,rewards:Record<string,NpcReward>,frontier?:import('./quest-resolution.js').FrontierDefense,tactics?:NpcTacticsLedger,social?:NpcSocialLedger,party?:NpcPartyLedger,roster?:NpcRosterLedger,cultivation?:NpcCultivationLedger,resources?:NpcResourceLedger,activity?:NpcActivityLedger,goals?:NpcGoalsLedger,story?:NpcStoryLedger}} NpcCombatLedger */
+/** @typedef {{format:'jianghu-npc-combat-v1',sourceHash:string,enabledRevision:number,bindings:Record<string,NpcBinding>,active:NpcEncounter|null,lastOutcome:NpcOutcome|null,lastReply:NpcReply|null,rewards:Record<string,NpcReward>,frontier?:import('./quest-resolution.js').FrontierDefense,beastFirstHunt?:BeastFirstHuntLedger,tactics?:NpcTacticsLedger,social?:NpcSocialLedger,party?:NpcPartyLedger,roster?:NpcRosterLedger,cultivation?:NpcCultivationLedger,resources?:NpcResourceLedger,activity?:NpcActivityLedger,goals?:NpcGoalsLedger,story?:NpcStoryLedger}} NpcCombatLedger */
 /** @typedef {{npcCombat?:NpcCombatLedger}} NpcCombatProjection */
 export {};
 /** @typedef {'physical'|'qi'|'guard'|'heal'} NpcTacticKind */
@@ -15,6 +15,11 @@ export {};
 /** @typedef {{attackerId:string,targetId:string,kind:NpcTacticDecision['kind'],ability:string|null,qiCost:number,damage:number,healed:number,roll:import('../core/event-contracts.js').RollReceipt|null}} NpcGroupAction */
 /** @typedef {{enemyIds:string[],companionId:string|null,startedRevision:number,status:'active'|'victory'|'retreat'|'defeat',rounds:number,outcomes:Record<string,NpcOutcome>,guards:Record<string,NonNullable<NpcTacticsLedger['guard']>>,lastRound:{revision:number,tick:number,actions:NpcGroupAction[]}|null}} NpcGroupEncounter */
 /** @typedef {{policy:'jianghu-npc-group-v1',enabledRevision:number,encounter:NpcGroupEncounter|null}} NpcPartyLedger */
+/** @typedef {{revision:number,tick:number,fromTick:number,locationId:string,areaId:string,arenaId:string,targetId:string,companionId:string}} BeastFirstHuntTrack */
+/** @typedef {{revision:number,tick:number,outcome:'kill'|'yield'|'retreat'|'defeat',groupStatus:'victory'|'retreat'|'defeat',playerAlive:boolean,companionAlive:boolean}} BeastFirstHuntTerminal */
+/** @typedef {{revision:number,tick:number,companionId:string}} BeastFirstHuntTrust */
+/** @typedef {{startedRevision:number,companionId:string,terminal:BeastFirstHuntTerminal|null,trust:BeastFirstHuntTrust|null}} BeastFirstHuntAttempt */
+/** @typedef {{policy:'beast-bond-first-hunt-v1',sourceHash:string,mapHash:string,journeyAcceptedRevision:number,track:BeastFirstHuntTrack,attempts:BeastFirstHuntAttempt[]}} BeastFirstHuntLedger */
 
 /** @typedef {{policy:'jianghu-npc-roster-v1',enabledRevision:number,members:Record<string,{joinedRevision:number,joinedTick:number}>,profiles:Record<string,{realmId:string,abilities:string[],revision:number}>}} NpcRosterLedger */
 
