@@ -1,6 +1,6 @@
 # Jianghu × Sealed Heaven — Progress and Handoff
 
-**Updated:** 2026-12-22
+**Updated:** 2026-12-23
 **Workspace:** `D:\projek\Jianghu-wuxia-xianxia_ekstension-multihog-jianghu`
 **Branch:** `multihog-jianghu` (local branch created from `main`)
 **Remote:** `origin` → `https://github.com/PaKu211/Jianghu-wuxia-xianxia_ekstension.git`; `multihog-jianghu` tracks `origin/multihog-jianghu`.
@@ -13,7 +13,27 @@ The supplied archive catalog is byte-identical to the target `worldpack/New Worl
 
 Fresh-session navigation: start at the repository-root [`AGENTS.md`](../AGENTS.md). This handoff is the canonical live implementation, verification, blocker, and next-slice record. The broader [full-assimilation roadmap](jianghu-multihog-full-assimilation.md#current-status-addendum) retains its original phases; its dated addendum supersedes only the stale workspace/progress snapshot.
 
-## Latest development slice — 2026-12-22 — Void Qi - Hungry Palm policy v45
+## Latest development slice — 2026-12-22 — Mercy Art - Karmic Shield policy v46
+
+- Added `jianghu-ability-components-v46`. Fresh manual opt-ins select v46; v1–v45 ledgers can explicitly upgrade through journaled, no-gameplay-time events. Mercy Art - Karmic Shield installs a self-only ward that absorbs up to 3 damage from one hit within one tick.
+- Source Mercy Art 5 requirement, no declared resource cost, bonus 3, and cooldown 3 remain. The ward cap, one-hit count, and duration are local bounds. The runtime cannot test intent or genuine cause, so any incoming damage may consume the ward; damage is absorbed rather than redirected, with no counterforce or ally protection.
+- AC1-155 was RED at `ABILITY_EFFECTS_POLICY_INVALID`, then passed **1/1**. ACINT-25 direct and cumulative v46 upgrade/replay/save checks passed **1/1**. AC1-01, AC1-04, AC1-06 and AC1-155 passed **4/4**. Audit reports **164 bounded + 17 legacy + 451 unsupported** effects from 632 abilities. Full typecheck passed. UI passed at 390px and 1280px with zero page errors/overflow. Boundary typecheck passed all contracts with only the nonblocking Node `[DEP0190]` warning. The repository-wide test suite passed **2,134/2,134** (0 failures, 701,137 ms).
+- Verification commands:
+  ```text
+  node --test --test-reporter=spec --test-name-pattern="AC1-155 Mercy Art - Karmic Shield v46" tests/ability-catalog-v1.test.js (passed 1/1 after expected RED)
+  node --test --test-reporter=spec --test-name-pattern="ACINT-25 direct v1 and v45-to-v46" tests/ability-catalog-integration.test.js (passed 1/1)
+  node --test --test-reporter=spec --test-name-pattern="AC1-01|AC1-04|AC1-06|AC1-155" tests/ability-catalog-v1.test.js (passed 4/4)
+  npm.cmd run audit:implementation (164 bounded + 17 legacy + 451 unsupported)
+  python3 tests/rpg-adventure-ui.py (passed at 390px and 1280px; zero page errors/overflow)
+  npm.cmd run typecheck:full (passed)
+  npm.cmd run typecheck:boundaries (passed all contracts; nonblocking Node [DEP0190] warning)
+  npm.cmd test (passed 2,134/2,134; 0 failures; 701,137 ms)
+  git diff --check
+  ```
+- `worldpack/New World.json`, Journey crosswalks, and quest-audit counts are unchanged. Live SillyTavern acceptance is **NOT RUN**.
+- V46 preserves v1–v45 replay behavior and adds one bounded local ward; this is not full source ability parity.
+
+## Previous development slice — 2026-12-22 — Void Qi - Hungry Palm policy v45
 
 - Added `jianghu-ability-components-v45`. Fresh manual opt-ins select v45; v1–v44 ledgers can explicitly upgrade through journaled, no-gameplay-time events. Void Qi - Hungry Palm resolves one normally rolled local Qi palm strike with up to 4 armor pierce.
 - Source Void Qi Cultivation 18 requirement, 50 Qi cost, bonus 18, and cooldown 5 remain. Armor pierce 4 is a local bound; void phasing, spatial subtraction, technique suppression, and Qi-barrier bypass are omitted. Normal hit, realm, and remaining defense rules apply; misses still pay source cost and cooldown.

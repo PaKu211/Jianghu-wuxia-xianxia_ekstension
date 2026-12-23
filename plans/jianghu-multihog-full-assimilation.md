@@ -177,12 +177,16 @@ Planning research only. No source code copied, no repo history changed, no depen
 
 ## Current Status Addendum
 
-**Updated:** 2026-12-22
+**Updated:** 2026-12-23
 
 This addendum supersedes only the workspace and execution-state snapshot above. Preserve the original roadmap phases, assumptions, and release gates as historical planning context.
 
 ### Continued bounded development — 2026-12-22
 
+- Added policy `jianghu-ability-components-v46` for Mercy Art - Karmic Shield. The existing ward runtime installs a self-only one-hit ward capped at 3 damage for one tick. Source Mercy Art 5, no declared resource cost, bonus 3, and cooldown 3 remain. Ward cap/count/duration are local bounds; moral-intent and genuine-cause conditions, redirection, counterforce, and ally protection are omitted.
+- AC1-155 was RED while v46 was unknown, then passed **1/1**; ACINT-25 direct and cumulative upgrade/replay/save coverage passed **1/1**. AC1-01, AC1-04, AC1-06 and AC1-155 passed **4/4**. Audit reports **164 bounded + 17 legacy + 451 unsupported** effects from 632 abilities. Full typecheck passed and UI passed at 390px and 1280px with zero page errors/overflow. Boundary typecheck passed all contracts with only the nonblocking Node `[DEP0190]` warning. The repository-wide test suite passed **2,134/2,134** (0 failures, 701,137 ms).
+- V46 preserves v1–v45 outcomes and adds one bounded local ward. Journey mappings and worldpack data are unchanged; no full source parity is implied.
+- Next: screen another unsupported runtime-compatible ability.
 - Added policy `jianghu-ability-components-v45` for Void Qi - Hungry Palm. The existing strike runtime resolves one normally rolled local Qi palm strike with up to 4 armor pierce. Source Void Qi Cultivation 18, 50 Qi cost, bonus 18, and cooldown 5 remain; armor pierce 4 is a local bound. Void phasing, spatial subtraction, technique suppression, and Qi-barrier bypass are omitted; normal hit, realm, and remaining defense rules apply.
 - AC1-154 was RED while v45 was unknown, then passed **1/1**; ACINT-24 direct and cumulative upgrade/replay/save coverage passed **1/1**. AC1-01, AC1-06 and AC1-154 passed **3/3**. Audit reports **163 bounded + 17 legacy + 452 unsupported** effects from 632 abilities. Full typecheck passed. UI passed at 390px and 1280px with zero page errors/overflow. The repository-wide suite passed **2,132/2,132**. Boundary typecheck passed all contracts with only the nonblocking Node `[DEP0190]` warning.
 - V45 preserves v1–v44 outcomes and adds one bounded local strike. Journey mappings and worldpack data are unchanged; no full source parity is implied.

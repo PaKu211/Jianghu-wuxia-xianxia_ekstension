@@ -9,6 +9,7 @@ import {MAX_TRAINING_SESSIONS} from '../src/source-systems/training.js';
 import {CURRENT_COMBAT_ABILITIES} from '../src/source-systems/combat-effects.js';
 import {POWER_FORMAT} from '../src/source-systems/combat-power.js';
 import {ABILITY_CATALOG,ITEM_CATALOG,ABILITY_EFFECTS,ABILITY_EFFECTS_POLICY,ABILITY_EFFECTS_POLICY_V2,ABILITY_EFFECTS_POLICY_V3,ABILITY_EFFECTS_POLICY_V4,ABILITY_EFFECTS_POLICY_V5,ABILITY_EFFECTS_POLICY_V6,ABILITY_EFFECTS_POLICY_V7,ABILITY_EFFECTS_POLICY_V8,ABILITY_EFFECTS_POLICY_V9,ABILITY_EFFECTS_POLICY_V10,ABILITY_EFFECTS_POLICY_V11,ABILITY_EFFECTS_POLICY_V12,ABILITY_EFFECTS_POLICY_V13,ABILITY_EFFECTS_POLICY_V14,ABILITY_EFFECTS_POLICY_V15,ABILITY_EFFECTS_POLICY_V16,ABILITY_EFFECTS_POLICY_V17,ABILITY_EFFECTS_POLICY_V18,ABILITY_EFFECTS_POLICY_V19,ABILITY_EFFECTS_POLICY_V20,ABILITY_EFFECTS_POLICY_V21,ABILITY_EFFECTS_POLICY_V22,ABILITY_EFFECTS_POLICY_V23,ABILITY_EFFECTS_POLICY_V24,ABILITY_EFFECTS_POLICY_V25,ABILITY_EFFECTS_POLICY_V26,ABILITY_EFFECTS_POLICY_V27,ABILITY_EFFECTS_POLICY_V28,ABILITY_EFFECTS_POLICY_V29,ABILITY_EFFECTS_POLICY_V30,ABILITY_EFFECTS_POLICY_V31,ABILITY_EFFECTS_POLICY_V32,ABILITY_EFFECTS_POLICY_V33,ABILITY_EFFECTS_POLICY_V34,ABILITY_EFFECTS_POLICY_V35,ABILITY_EFFECTS_POLICY_V36,ABILITY_EFFECTS_POLICY_V37,ABILITY_EFFECTS_POLICY_V38,ABILITY_EFFECTS_POLICY_V39,ABILITY_EFFECTS_POLICY_V40,ABILITY_EFFECTS_POLICY_V41,ABILITY_EFFECTS_POLICY_V42,ABILITY_EFFECTS_POLICY_V43,ABILITY_EFFECTS_POLICY_V44,ABILITY_EFFECTS_POLICY_V45,NEW_ABILITY_NAMES,LEGACY_ABILITY_NAMES,dryRunCatalogAbility,implementationCoverage,previewAbilityEffect,applyAbilityEffect,assertAbilityEffects,advanceAbilityEffects,absorbAbilityDefense,abilityMovementBlocked,abilityQiBlocked,abilityCombatModifiers,abilityEffectOptions,abilityEffectsView} from '../src/source-systems/ability-catalog.js';
+import {ABILITY_EFFECTS_POLICY_V46} from '../src/source-systems/ability-catalog.js';
 
 const source=JSON.parse(readFileSync(new URL('../worldpack/New World.json',import.meta.url),'utf8'));
 const command=(kind,payload={})=>({kind,payload,actorId:'pc_001',origin:'manual-ui'});
@@ -40,7 +41,7 @@ test('AC1-01 all 632 requirements and 311 item bonus records match independent r
   const compiled=ABILITY_CATALOG[name];assert.equal(compiled.bonus,a.bonus,name);assert.equal(compiled.cooldown,a.cooldown,name);assert.deepEqual(compiled.requirements,a.requirements,name);assert.ok(Object.isFrozen(compiled));assert.ok(Object.isFrozen(compiled.requirements));
  }
  let bonuses=0;for(const [name,x] of Object.entries(source.itemTypes)){assert.deepEqual(ITEM_CATALOG[name].bonuses,x.bonuses,name);bonuses+=x.bonuses.length;assert.ok(Object.isFrozen(ITEM_CATALOG[name].bonuses));}
-           assert.equal(bonuses,307);assert.deepEqual(LEGACY_ABILITY_NAMES,CURRENT_COMBAT_ABILITIES);assert.equal(LEGACY_ABILITY_NAMES.length,17);assert.equal(NEW_ABILITY_NAMES.length,163);
+            assert.equal(bonuses,307);assert.deepEqual(LEGACY_ABILITY_NAMES,CURRENT_COMBAT_ABILITIES);assert.equal(LEGACY_ABILITY_NAMES.length,17);assert.equal(NEW_ABILITY_NAMES.length,164);
 });
 
 test('AC1-02 catalog compilation stays lazy on kernel import and never interprets arbitrary names',()=>{
@@ -65,7 +66,7 @@ test('AC1-03 every catalog ability has independent resource totals and exact coo
 });
 
 test('AC1-04 coverage separates catalog, prerequisite, concrete component, and full narrative semantics',()=>{
-    const c=implementationCoverage();assert.deepEqual(c.counts,{abilities:632,items:311,legacyAbilityComponents:17,newAbilityComponents:163,unsupportedAbilityEffects:452,itemBonusEntries:307,legacyConsumables:3});
+    const c=implementationCoverage();assert.deepEqual(c.counts,{abilities:632,items:311,legacyAbilityComponents:17,newAbilityComponents:164,unsupportedAbilityEffects:451,itemBonusEntries:307,legacyConsumables:3});
  assert.equal(c.abilities.filter(a=>a.fullSourceEffect).length,0);assert.equal(c.items.filter(a=>a.fullSourceEffect).length,0);
  assert.equal(c.abilities.find(a=>a.name==='Architecture - Fortress Doctrine').effectRoute,'unsupported');
  assert.equal(ITEM_CATALOG['Beast Healing Pill'].legacyConsumable,false);assert.equal(ITEM_CATALOG['Meditation Cushion'].legacyConsumable,false);
@@ -82,9 +83,9 @@ test('AC1-05 explicit opt-in is one-time and grants no resources, skills, or inv
  deny(s,command('ABILITY_EXECUTE',{name:'Bruise-Fading Breath'}),'ABILITY_EFFECTS_NOT_ENABLED');
 });
 
-test('AC1-06 each of 163 curated names has an executable state component and pays source costs',async()=>{
+test('AC1-06 each of 164 curated names has an executable state component and pays source costs',async()=>{
   for(const name of NEW_ABILITY_NAMES){
-    const s=await enabled(ABILITY_EFFECTS_POLICY_V45),p=payload(name),a=source.abilities[name],e=ABILITY_EFFECTS[name];
+    const s=await enabled(ABILITY_EFFECTS_POLICY_V46),p=payload(name),a=source.abilities[name],e=ABILITY_EFFECTS[name];
    const policyEffect=abilityEffectOptions(s).find(row=>row.name===name)?.effect;
    if(e.target==='bonded-companion'||policyEffect?.requiresBond){
     const companionId='encnpc_c_ability-suite';
@@ -3308,6 +3309,42 @@ test('AC1-154 Void Qi - Hungry Palm v45 resolves one local Qi strike with bounde
  assert.equal(miss.gate.costs.Qi,50);assert.equal(miss.state.actors.pc_001.qi,s.actors.pc_001.qi-50);
  assert.equal(miss.state.actors.npc_001.hp,s.actors.npc_001.hp);
  assert.match(miss.summary,/missed/);
+});
+
+test('AC1-155 Mercy Art - Karmic Shield v46 installs one bounded self ward',async()=>{
+ const name='Mercy Art - Karmic Shield',policy=ABILITY_EFFECTS_POLICY_V46,sourceAbility=source.abilities[name];
+ for(let version=1;version<=45;version++){
+  const historical=await enabled(`jianghu-ability-components-v${version}`);
+  assert.equal(abilityEffectOptions(historical).some(row=>row.name===name),false,`v${version} remains unchanged`);
+  deny(historical,command('ABILITY_EXECUTE',{name}),'ABILITY_EFFECT_UNSUPPORTED');
+ }
+ const s=await enabled(policy),effect=abilityEffectOptions(s).find(row=>row.name===name)?.effect;
+ assert.equal(sourceAbility.bonus,3);assert.equal(sourceAbility.cooldown,3);
+ assert.deepEqual(sourceAbility.requirements,[{type:'skill',amount:5,variable:'Mercy Art'}]);
+ assert.equal(sourceAbility.description,'Create a shield of compassionate qi that deflects attacks intended to cause unnecessary suffering. Ineffective against opponents with genuine cause.');
+ assert.ok(effect);assert.equal(effect.kind,'ward');assert.equal(effect.target,'self');
+ assert.equal(effect.amount,3);assert.equal(effect.hits,1);assert.equal(effect.duration,1);
+ assert.equal(effect.scope,'Self: one incoming hit absorbs up to 3 damage within 1 tick');
+ assert.ok(effect.limits.includes('One-hit, 3-damage cap and one-tick window are local bounds; the source gives no amount, hit count, or duration'));
+ assert.ok(effect.limits.includes('The runtime cannot test intent or genuine cause; the ward may absorb an attack from either'));
+ assert.ok(effect.limits.includes('Damage is absorbed rather than redirected; no counterforce or ally protection is modeled'));
+ const noMercy=clone(s);
+ noMercy.sourceSystems.selectedSkills=noMercy.sourceSystems.selectedSkills.filter(skill=>skill!=='Mercy Art');
+ deny(noMercy,command('ABILITY_EXECUTE',{name}),'ABILITY_REQUIREMENT_UNMET');
+ const cast=act(s,'ABILITY_EXECUTE',{name}),ward=cast.state.abilityEffects.active.ward;
+ assert.deepEqual(cast.gate.costs,{});
+ assert.equal(cast.state.actors.pc_001.qi,s.actors.pc_001.qi);
+ assert.equal(cast.state.logicalTick,s.logicalTick+1);
+ assert.equal(ward.name,name);assert.equal(ward.targetId,'pc_001');assert.equal(ward.hitsRemaining,1);
+ for(const damageType of ['physical','qi','fire','ice','lightning']){
+  const incoming=clone(cast.state),hit=absorbAbilityDefense(incoming,'pc_001',8,ward.castTick+1,damageType);
+  assert.deepEqual(hit,{damage:5,absorbed:3,reduced:0},`${damageType} is not distinguished by the bounded ward`);
+  assert.equal(incoming.abilityEffects.active.ward,undefined);
+ }
+ const expired=clone(cast.state),hit=absorbAbilityDefense(expired,'pc_001',8,ward.expiresAt+1,'physical');
+ assert.deepEqual(hit,{damage:8,absorbed:0,reduced:0});
+ expired.logicalTick=ward.expiresAt+1;advanceAbilityEffects(cast.state,expired);
+ assert.equal(expired.abilityEffects.active.ward,undefined);
 });
 
 test('AC1-76 Beast Bond Shared Vitality transfers bounded HP to one living target at a higher Vitality cost',async()=>{
