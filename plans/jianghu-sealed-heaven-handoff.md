@@ -18,8 +18,8 @@ Fresh-session navigation: start at the repository-root [`AGENTS.md`](../AGENTS.m
 - Candidate screen: Soul Ward Ritual's defense against spiritual attacks maps only to the existing filtered ward reducer. No soul, heart-demon, or mental-state subsystem is added.
 - Added `jianghu-ability-components-v50`. New manual opt-ins select v50; v1–v49 ledgers can explicitly upgrade through journaled, no-gameplay-time events. Soul Ward Ritual preserves Soul Cultivation 14, Willpower 2, Qi 30, bonus 9, and cooldown 8. It installs a self ward that absorbs up to 9 damage from one Qi-classified hit for one tick; cap and duration are local bounds.
 - Qi-classified damage is only a proxy for spiritual attacks. Mental attacks are not represented as a distinct damage type; any Qi-classified hit can consume the ward, and physical damage does not. V50 preserves v1–v49 replay behavior and adds only this bounded defense.
-- AC1-159 was RED at `ABILITY_EFFECTS_POLICY_INVALID`, then passed. The full ability unit suite passed **159/159**. ACINT-29 passed **1/1** for direct v1 and cumulative v49-to-v50 journaled upgrades, replay, repository verification, and v1/v2 save round trips. Targeted ACINT-17–29 passed **13/13**; ACINT-01–16 were reported passing before the prior repository-wide run timed out.
-- The implementation audit reports **168 bounded + 17 legacy + 447 unsupported** effects from 632 abilities. UI passed at 390px and 1280px with zero page errors or overflow. Full and boundary typechecks passed; boundary checking emitted only a nonblocking Node `[DEP0190]` warning. The repository-wide suite is still running.
+- AC1-159 was RED at `ABILITY_EFFECTS_POLICY_INVALID`, then passed. The full ability unit suite passed **159/159**. ACINT-29 passed **1/1** for direct v1 and cumulative v49-to-v50 journaled upgrades, replay, repository verification, and v1/v2 save round trips. Repository-wide `npm.cmd test` passed **2,142/2,142** (0 failures; 1,050,868 ms), including ACINT-01–29.
+- The implementation audit reports **168 bounded + 17 legacy + 447 unsupported** effects from 632 abilities. UI passed at 390px and 1280px with zero page errors or overflow. Full and boundary typechecks passed; boundary checking emitted only a nonblocking Node `[DEP0190]` warning.
 - `git diff --check` passed; Git only warned about the repository's configured LF-to-CRLF working-copy conversion.
 - Journey mappings and `worldpack/New World.json` are unchanged. Live SillyTavern acceptance is **NOT RUN**.
 - Verification completed so far:
@@ -32,7 +32,7 @@ Fresh-session navigation: start at the repository-root [`AGENTS.md`](../AGENTS.m
   python3 tests/rpg-adventure-ui.py (passed at 390px and 1280px; zero page errors/overflow)
   npm.cmd run typecheck:full (passed)
   npm.cmd run typecheck:boundaries (passed all contracts; nonblocking Node [DEP0190] warning)
-  npm.cmd test (V50 run in progress; previous V49 run timed out after ACINT-01–16)
+  npm.cmd test (passed 2,142/2,142; 0 failures; 1,050,868 ms)
   git diff --check (passed; LF-to-CRLF warnings only)
   ```
 
