@@ -1,6 +1,6 @@
 # Jianghu × Sealed Heaven — Progress and Handoff
 
-**Updated:** 2026-12-23
+**Updated:** 2026-12-24
 **Workspace:** `D:\projek\Jianghu-wuxia-xianxia_ekstension-multihog-jianghu`
 **Branch:** `multihog-jianghu` (local branch created from `main`)
 **Remote:** `origin` → `https://github.com/PaKu211/Jianghu-wuxia-xianxia_ekstension.git`; `multihog-jianghu` tracks `origin/multihog-jianghu`.
@@ -13,7 +13,93 @@ The supplied archive catalog is byte-identical to the target `worldpack/New Worl
 
 Fresh-session navigation: start at the repository-root [`AGENTS.md`](../AGENTS.md). This handoff is the canonical live implementation, verification, blocker, and next-slice record. The broader [full-assimilation roadmap](jianghu-multihog-full-assimilation.md#current-status-addendum) retains its original phases; its dated addendum supersedes only the stale workspace/progress snapshot.
 
-## Latest development slice — 2026-12-22 — Mercy Art - Karmic Shield policy v46
+## Latest development slice — 2026-12-24 — Soul Ward Ritual policy v50
+
+- Candidate screen: Soul Ward Ritual's defense against spiritual attacks maps only to the existing filtered ward reducer. No soul, heart-demon, or mental-state subsystem is added.
+- Added `jianghu-ability-components-v50`. New manual opt-ins select v50; v1–v49 ledgers can explicitly upgrade through journaled, no-gameplay-time events. Soul Ward Ritual preserves Soul Cultivation 14, Willpower 2, Qi 30, bonus 9, and cooldown 8. It installs a self ward that absorbs up to 9 damage from one Qi-classified hit for one tick; cap and duration are local bounds.
+- Qi-classified damage is only a proxy for spiritual attacks. Mental attacks are not represented as a distinct damage type; any Qi-classified hit can consume the ward, and physical damage does not. V50 preserves v1–v49 replay behavior and adds only this bounded defense.
+- AC1-159 was RED at `ABILITY_EFFECTS_POLICY_INVALID`, then passed. The full ability unit suite passed **159/159**. ACINT-29 passed **1/1** for direct v1 and cumulative v49-to-v50 journaled upgrades, replay, repository verification, and v1/v2 save round trips. Targeted ACINT-17–29 passed **13/13**; ACINT-01–16 were reported passing before the prior repository-wide run timed out.
+- The implementation audit reports **168 bounded + 17 legacy + 447 unsupported** effects from 632 abilities. UI passed at 390px and 1280px with zero page errors or overflow. Full and boundary typechecks passed; boundary checking emitted only a nonblocking Node `[DEP0190]` warning. The repository-wide suite is still running.
+- `git diff --check` passed; Git only warned about the repository's configured LF-to-CRLF working-copy conversion.
+- Journey mappings and `worldpack/New World.json` are unchanged. Live SillyTavern acceptance is **NOT RUN**.
+- Verification completed so far:
+  ```text
+  node --test --test-reporter=spec --test-name-pattern="AC1-159 Soul Ward Ritual v50" tests/ability-catalog-v1.test.js (passed 1/1 after expected RED)
+  node --test --test-reporter=spec tests/ability-catalog-v1.test.js (passed 159/159)
+  node --test --test-reporter=spec --test-name-pattern="ACINT-29 direct v1 and v49-to-v50" tests/ability-catalog-integration.test.js (passed 1/1)
+  node --test --test-reporter=spec --test-name-pattern="ACINT-(17|18|19|20|21|22|23|24|25|26|27|28)" tests/ability-catalog-integration.test.js (passed 12/12)
+  npm.cmd run audit:implementation (168 bounded + 17 legacy + 447 unsupported)
+  python3 tests/rpg-adventure-ui.py (passed at 390px and 1280px; zero page errors/overflow)
+  npm.cmd run typecheck:full (passed)
+  npm.cmd run typecheck:boundaries (passed all contracts; nonblocking Node [DEP0190] warning)
+  npm.cmd test (V50 run in progress; previous V49 run timed out after ACINT-01–16)
+  git diff --check (passed; LF-to-CRLF warnings only)
+  ```
+
+## Previous development slice — 2026-12-24 — Mirror Image Defense policy v49
+
+- Candidate screen: `Legend's Fist` was already mapped, so it was not duplicated. Mirror Image Defense's protective one-hit core fits the existing canonical ward reducer. No narrative or separate image state is introduced.
+- Added `jianghu-ability-components-v49`. New manual opt-ins select v49; v1–v48 ledgers can explicitly upgrade through journaled, no-gameplay-time events. Mirror Image Defense preserves Qi Circulation 14, Movement Art 10, 30 Qi, bonus 6, and cooldown 6. It installs a self ward that absorbs up to 6 damage from one hit for one tick; cap and duration are local bounds.
+- The ward is not an image and does not implement three constructs, attacker target-guessing, or guaranteed evasion. The ward cannot filter solid attacks, so any incoming damage can consume it; damage above the cap still lands. V49 preserves v1–v48 replay behavior and adds only this bounded defense.
+- AC1-158 was RED at `ABILITY_EFFECTS_POLICY_INVALID`, then passed. AC1-01/04/06/157/158 passed **5/5**; the full ability unit suite passed **158/158**. ACINT-28 passed **1/1** for direct v1 and cumulative v48-to-v49 journaled upgrades, replay, repository verification, and v1/v2 save round trips.
+- The implementation audit reports **167 bounded + 17 legacy + 448 unsupported** effects from 632 abilities. UI passed at 390px and 1280px with zero page errors or overflow. Full and boundary typechecks passed; boundary checking emitted only the nonblocking Node `[DEP0190]` warning. Repository-wide `npm.cmd test` hit the 600-second tool timeout and was terminated after ACINT-01 through ACINT-16 reported passing; the full suite is incomplete.
+- Journey mappings and `worldpack/New World.json` are unchanged. Live SillyTavern acceptance is **NOT RUN**.
+- Verification completed so far:
+  ```text
+  node --test --test-reporter=spec --test-name-pattern="AC1-158 Mirror Image Defense v49" tests/ability-catalog-v1.test.js (passed after expected RED)
+  node --test --test-reporter=spec --test-name-pattern="AC1-01|AC1-04|AC1-06|AC1-157|AC1-158" tests/ability-catalog-v1.test.js (passed 5/5)
+  node --test --test-reporter=spec --test-name-pattern="ACINT-28 direct v1 and v48-to-v49" tests/ability-catalog-integration.test.js (passed 1/1)
+  node --test --test-reporter=spec tests/ability-catalog-v1.test.js (passed 158/158)
+  npm.cmd run audit:implementation (167 bounded + 17 legacy + 448 unsupported)
+  python3 tests/rpg-adventure-ui.py (passed at 390px and 1280px; zero page errors/overflow)
+  npm.cmd run typecheck:full (passed)
+  npm.cmd run typecheck:boundaries (passed all contracts; nonblocking Node [DEP0190] warning)
+  npm.cmd test (timed out after 600 seconds; ACINT-01–16 reported passed; suite incomplete)
+  ```
+
+## Earlier development slice — 2026-12-24 — Vitality Conversion policy v48
+
+- Candidate screen: the existing ability runtime aliases Vitality costs to the player's current HP, preserves the final 1 HP, and supports bounded Qi recovery. The source phrase “when reserves run dry” can be guarded by the canonical Qi reserve; no narrative evidence or extra state writer is needed.
+- Added `jianghu-ability-components-v48`. New manual opt-ins select v48; v1–v47 ledgers can explicitly upgrade through journaled, no-gameplay-time events. Vitality Conversion requires Qi Circulation 12, an empty Qi reserve, and the source 3 Vitality cost; it restores up to 8 Qi, a local cap derived from source bonus 8. RPG progression must be enabled to learn an ability with this non-Qi resource requirement. The source's 0 Qi requirement remains no Qi cost.
+- The runtime maps the 3 Vitality cost to 3 HP and protects the final 1 HP. Empty reserve is exact zero; no partial-reserve conversion, permanent lifespan loss, or lasting body/meridian damage is modeled. V48 preserves v1–v47 replay behavior and adds only this bounded exchange.
+- AC1-157 was RED at `ABILITY_EFFECTS_POLICY_INVALID`, then passed **1/1**. AC1-01/04/06/155/156/157 passed **6/6**; the full ability suite passed **157/157**. ACINT-27 passed **1/1** with direct v1 and cumulative v47-to-v48 upgrades, RPG progression/resource mapping, canonical learning, empty-Qi rejection without mutation, actual Vitality payment/Qi restoration, replay, repository verification, and v1/v2 save round trips. The full ability integration suite passed **27/27**.
+- The implementation audit reports **166 bounded + 17 legacy + 449 unsupported** effects from 632 abilities. UI passed at 390px and 1280px with zero page errors or overflow. Full and boundary typechecks passed; boundary checking emitted only the nonblocking Node `[DEP0190]` warning. `git diff --check` passed with only LF-to-CRLF working-copy warnings.
+- Repository-wide `npm.cmd test` passed **2,138/2,138** tests (0 failures; 268,162 ms). Journey mappings and `worldpack/New World.json` are unchanged. Live SillyTavern acceptance is **NOT RUN**.
+- Verification completed so far:
+  ```text
+  node --test --test-reporter=spec --test-name-pattern="AC1-157 Vitality Conversion v48" tests/ability-catalog-v1.test.js (passed 1/1 after expected RED)
+  node --test --test-reporter=spec --test-name-pattern="AC1-01|AC1-04|AC1-06|AC1-155|AC1-156|AC1-157" tests/ability-catalog-v1.test.js (passed 6/6)
+  node --test --test-reporter=spec tests/ability-catalog-v1.test.js (passed 157/157)
+  node --test --test-reporter=spec --test-name-pattern="ACINT-27 direct v1 and v47-to-v48" tests/ability-catalog-integration.test.js (passed 1/1)
+  node --test --test-reporter=spec tests/ability-catalog-integration.test.js (passed 27/27)
+  npm.cmd run audit:implementation (166 bounded + 17 legacy + 449 unsupported)
+  python3 tests/rpg-adventure-ui.py (passed at 390px and 1280px; zero page errors/overflow)
+  npm.cmd run typecheck:full (passed)
+  npm.cmd run typecheck:boundaries (passed all contracts; nonblocking Node [DEP0190] warning)
+  git diff --check (passed; only LF-to-CRLF warnings)
+  npm.cmd test (passed 2,138/2,138; 0 failures; 268,162 ms)
+  ```
+
+## Previous development slice — 2026-12-23 — Victory Qi Absorption policy v47
+
+- Added `jianghu-ability-components-v47`. New manual opt-ins select v47; v1–v46 ledgers can explicitly upgrade through journaled, no-gameplay-time events. Victory Qi Absorption is executable only after a fresh, validated NPC-combat kill with no active encounter. One cast is available per kill.
+- Candidate screen: the canonical NPC-combat ledger already records the terminal outcome and logical tick, so a fresh `kill` can gate the effect without trusting narrative text or adding another state writer. The existing restore reducer supports bounded HP/meridian recovery; no residual-Qi transfer or cultivation behavior was inferred.
+- The source Qi Circulation 3, spirit 8, 10 Qi, bonus 5, and cooldown 4 remain. A successful cast pays 10 Qi and restores up to 5 HP and 5 meridian. Both recovery amounts are local caps derived from bonus 5; residual battle-Qi extraction and cultivation advancement remain unsupported. Yield, retreat, defeat, active encounters, stale victories, and repeat use of a kill are rejected.
+- AC1-156 passed **1/1** after its expected RED at `ABILITY_EFFECTS_POLICY_INVALID`. AC1-06 and AC1-156 passed **2/2**. ACINT-26 passed **1/1**, including direct and cumulative v47 policy upgrades, actual command-earned learning, a real NPC-combat kill, recovery, replay, repository verification, and v1/v2 save round trips. The implementation audit reports **165 bounded + 17 legacy + 450 unsupported** effects from 632 abilities. UI passed at 390px and 1280px with zero page errors or overflow. Full and boundary typechecks passed; boundary checking emitted only the nonblocking Node `[DEP0190]` warning. Repository-wide tests passed **2,136/2,136** (0 failures, 993,254 ms).
+- V47 preserves v1–v46 replay behavior and adds one bounded local post-victory recovery. Journey mappings and `worldpack/New World.json` are unchanged; this is not full source parity. Live SillyTavern acceptance is **NOT RUN**.
+- Verification completed:
+  ```text
+  node --test --test-reporter=spec --test-name-pattern="AC1-156 Victory Qi Absorption v47" tests/ability-catalog-v1.test.js (passed 1/1 after expected RED)
+  node --test --test-reporter=spec --test-name-pattern="AC1-06|AC1-156 Victory Qi Absorption" tests/ability-catalog-v1.test.js (passed 2/2)
+  node --test --test-reporter=spec --test-name-pattern="ACINT-26 direct v1 and v46-to-v47" tests/ability-catalog-integration.test.js (passed 1/1)
+  npm.cmd run audit:implementation (165 bounded + 17 legacy + 450 unsupported)
+  python3 tests/rpg-adventure-ui.py (passed at 390px and 1280px; zero page errors/overflow)
+  npm.cmd run typecheck:full (passed)
+  npm.cmd run typecheck:boundaries (passed all contracts; nonblocking Node [DEP0190] warning)
+  npm.cmd test (passed 2,136/2,136; 0 failures; 993,254 ms)
+  ```
+
+## Previous development slice — 2026-12-22 — Mercy Art - Karmic Shield policy v46
 
 - Added `jianghu-ability-components-v46`. Fresh manual opt-ins select v46; v1–v45 ledgers can explicitly upgrade through journaled, no-gameplay-time events. Mercy Art - Karmic Shield installs a self-only ward that absorbs up to 3 damage from one hit within one tick.
 - Source Mercy Art 5 requirement, no declared resource cost, bonus 3, and cooldown 3 remain. The ward cap, one-hit count, and duration are local bounds. The runtime cannot test intent or genuine cause, so any incoming damage may consume the ward; damage is absorbed rather than redirected, with no counterforce or ally protection.

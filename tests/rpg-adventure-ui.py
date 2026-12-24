@@ -112,7 +112,7 @@ with sync_playwright() as p:
             action(page, name)
         state = read(page)
         assert all(name in state for name in ['rpgProgression', 'skillCurriculum', 'abilityEffects', 'journeyQuests', 'exploration'])
-        assert state['abilityEffects']['policy'] == 'jianghu-ability-components-v46'
+        assert state['abilityEffects']['policy'] == 'jianghu-ability-components-v50'
         page.locator('[data-rpg-select=ability]').select_option('Qi Vein Tap')
         assert 'Self: restores up to 7 Qi once from ambient Qi' in page.locator('[data-rpg-part=ability-scope]').inner_text()
         page.locator('[data-rpg-select=ability]').select_option('Spring Recovery Soak')
@@ -123,6 +123,15 @@ with sync_playwright() as p:
         assert 'One local target: one normally rolled Void Qi palm strike that ignores up to 4 armor' in page.locator('[data-rpg-part=ability-scope]').inner_text()
         page.locator('[data-rpg-select=ability]').select_option('Mercy Art - Karmic Shield')
         assert 'Self: one incoming hit absorbs up to 3 damage within 1 tick' in page.locator('[data-rpg-part=ability-scope]').inner_text()
+        page.locator('[data-rpg-select=ability]').select_option('Victory Qi Absorption')
+        assert 'after a fresh NPC-combat kill, restores up to 5 HP and 5 meridian once' in page.locator('[data-rpg-part=ability-scope]').inner_text()
+        page.locator('[data-rpg-select=ability]').select_option('Vitality Conversion')
+        assert 'with an empty Qi reserve, spends 3 Vitality and restores up to 8 Qi' in page.locator('[data-rpg-part=ability-scope]').inner_text()
+        page.locator('[data-rpg-select=ability]').select_option('Mirror Image Defense')
+        assert 'one incoming hit absorbs up to 6 damage for 1 tick' in page.locator('[data-rpg-part=ability-scope]').inner_text()
+        page.locator('[data-rpg-select=ability]').select_option('Soul Ward Ritual')
+        assert 'one Qi-classified hit absorbs up to 9 damage for 1 tick' in page.locator('[data-rpg-part=ability-scope]').inner_text()
+        assert 'Qi-classified damage is only a proxy for spiritual attacks' in page.locator('[data-rpg-part=ability-scope]').inner_text()
         assert page.locator('[data-rpg-action=upgrade-abilities]').count() == 1
         assert not page.locator('[data-rpg-action=upgrade-abilities]').is_enabled()
         assert page.locator('[data-journey-chapter]').count() == page.evaluate('Object.keys(window.__RPG_TEST.journey.JOURNEY_QUESTS).length')

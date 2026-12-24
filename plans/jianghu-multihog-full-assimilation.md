@@ -177,9 +177,39 @@ Planning research only. No source code copied, no repo history changed, no depen
 
 ## Current Status Addendum
 
-**Updated:** 2026-12-23
+**Updated:** 2026-12-24
 
 This addendum supersedes only the workspace and execution-state snapshot above. Preserve the original roadmap phases, assumptions, and release gates as historical planning context.
+
+### Continued bounded development — 2026-12-24 — Soul Ward Ritual policy v50
+
+- Added `jianghu-ability-components-v50` for Soul Ward Ritual. Existing ward state can filter to one Qi-classified hit; it provides a conservative proxy for spiritual defense, not soul or mental-state mechanics. The source's Soul Cultivation 14, Willpower 2, Qi 30, bonus 9, and cooldown 8 are retained. Up to 9 damage from one Qi-classified hit for one tick is the local bound.
+- The ward does not identify soul or heart-demon attacks and cannot represent mental damage separately; any Qi-classified hit can consume it, while physical damage leaves it intact. New opt-ins select v50; prior v1–v49 ledgers can upgrade through no-gameplay-time journal events. Older replay remains unchanged.
+- AC1-159 passed **1/1** after RED at `ABILITY_EFFECTS_POLICY_INVALID`; the full ability unit suite passed **159/159**. ACINT-29 passed **1/1** for direct/cumulative policy upgrades, replay, repository verification, and both save formats. ACINT-17–29 passed **13/13** in targeted runs, while ACINT-01–16 had reported passing before the previous repository-wide run timed out. Audit reports **168 bounded + 17 legacy + 447 unsupported** effects from 632 abilities. UI passed at 390px and 1280px with zero page errors/overflow. Full and boundary typechecks passed; boundary checking emitted only a nonblocking Node `[DEP0190]` warning. The repository-wide suite is still underway.
+- V50 preserves v1–v49 replay and adds one bounded defensive component. Journey mappings and worldpack data are unchanged; no full source parity is implied. Live SillyTavern acceptance remains **NOT RUN**.
+- Next: finish the repository-wide test run; do not infer success from the earlier timed-out run.
+
+### Continued bounded development — 2026-12-24 — Mirror Image Defense policy v49
+
+- Added `jianghu-ability-components-v49` for Mirror Image Defense after screening out `Legend's Fist`, which was already mapped. Existing ward state supports a conservative one-hit self guard: up to 6 damage for one tick, with the source's Qi Circulation 14, Movement Art 10, 30 Qi cost, bonus 6, and cooldown 6 retained. The 6-damage cap and one-tick window are local bounds.
+- The adaptation does not create three images, cause attacker target-guessing, or guarantee evasion. It cannot distinguish solid attacks, so any damage can consume the ward and damage above the cap still lands. New opt-ins select v49; prior v1-v48 ledgers can upgrade through no-gameplay-time journal events. Older replay remains unchanged.
+- AC1-158 passed **1/1** after RED at `ABILITY_EFFECTS_POLICY_INVALID`. AC1-01/04/06/157/158 passed **5/5**; the full ability unit suite passed **158/158**. ACINT-28 passed **1/1** for direct/cumulative policy upgrades, replay, repository verification, and both save formats. Audit reports **167 bounded + 17 legacy + 448 unsupported** effects from 632 abilities. UI passed at 390px and 1280px with zero page errors/overflow. Full and boundary typechecks passed; boundary checking emitted only the nonblocking Node `[DEP0190]` warning. Repository-wide `npm.cmd test` hit the 600-second tool timeout and was terminated after ACINT-01 through ACINT-16 reported passing; the suite is incomplete.
+- V49 preserves v1-v48 replay and adds one bounded defensive component. Journey mappings and worldpack data are unchanged; no full source parity is implied. Live SillyTavern acceptance remains **NOT RUN**.
+- V49 verification completed before V50 work began; the repository-wide run timed out after ACINT-01 through ACINT-16, as recorded in the canonical handoff.
+
+### Continued bounded development — 2026-12-24 — Vitality Conversion policy v48
+
+- Added policy `jianghu-ability-components-v48` for Vitality Conversion. The existing runtime maps the source 3 Vitality cost to 3 current HP, protects the final 1 HP, and supports bounded Qi recovery. The cast requires canonical Qi to be exactly empty, following the source's “when reserves run dry” clause, and restores up to 8 Qi (a local cap derived from bonus 8). RPG progression must be enabled to learn this non-Qi-resource ability. The source's 0 Qi requirement remains no Qi cost; permanent lifespan shortening and lasting body/meridian damage remain unsupported.
+- AC1-157 was RED at `ABILITY_EFFECTS_POLICY_INVALID`, then passed **1/1**. AC1-01/04/06/155/156/157 passed **6/6**; the full ability suite passed **157/157**. ACINT-27 passed **1/1**, including direct/cumulative v48 upgrades, canonical resource-gated learning, empty-Qi rejection without mutation, resource payment, recovery, replay and both save formats. The complete ability integration suite passed **27/27**. Audit reports **166 bounded + 17 legacy + 449 unsupported** effects from 632 abilities. UI passed at 390px and 1280px with zero page errors/overflow. Full and boundary typechecks passed; boundary checking emitted only the nonblocking Node `[DEP0190]` warning. `git diff --check` passed with only LF-to-CRLF warnings.
+- V48 preserves v1–v47 replay behavior and adds one bounded self conversion. Journey mappings and worldpack data are unchanged; no full source parity is implied. Live SillyTavern acceptance remains **NOT RUN**. Repository-wide `npm.cmd test` passed **2,138/2,138** tests (0 failures; 268,162 ms).
+- Next: continue only when a candidate's core is supported by existing validated state/effects, or a demonstrated and bounded runtime capability gap is addressed. Preserve previous unsupported screens and do not imply full source parity.
+
+### Continued bounded development — 2026-12-23
+
+- Added policy `jianghu-ability-components-v47` for Victory Qi Absorption. New opt-ins select v47; prior policy ledgers can explicitly upgrade through v47 without advancing gameplay time. The ability requires a fresh validated NPC-combat kill with no active encounter and can be used once per kill. It pays the source 10 Qi, then restores up to 5 HP and 5 meridian; the caps are local values derived from source bonus 5. Residual battle-Qi extraction and cultivation advancement are omitted; yield/retreat/defeat and stale victories do not qualify.
+- AC1-156 passed **1/1** after RED; AC1-06 and AC1-156 passed **2/2**; ACINT-26 passed **1/1** with direct/cumulative policy upgrade, canonical acquisition, actual NPC kill, replay, repository verification and both save formats. Audit reports **165 bounded + 17 legacy + 450 unsupported** effects from 632 abilities. UI passed at 390px and 1280px with zero page errors/overflow. Full and boundary typechecks passed; boundary checking emitted only the nonblocking Node `[DEP0190]` warning. The repository-wide suite passed **2,136/2,136** with 0 failures (993,254 ms).
+- V47 preserves v1–v46 outcomes and adds one bounded post-victory self-restoration. Journey mappings and worldpack data are unchanged; no full source parity is implied. Live SillyTavern acceptance remains **NOT RUN**.
+- Next: continue only when a candidate's core is supported by existing validated state/effects, or a demonstrated and bounded runtime capability gap is addressed. Preserve previous unsupported screens and do not imply full source parity.
 
 ### Continued bounded development — 2026-12-22
 

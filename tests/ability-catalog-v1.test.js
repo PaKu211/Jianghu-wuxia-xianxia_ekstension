@@ -10,6 +10,9 @@ import {CURRENT_COMBAT_ABILITIES} from '../src/source-systems/combat-effects.js'
 import {POWER_FORMAT} from '../src/source-systems/combat-power.js';
 import {ABILITY_CATALOG,ITEM_CATALOG,ABILITY_EFFECTS,ABILITY_EFFECTS_POLICY,ABILITY_EFFECTS_POLICY_V2,ABILITY_EFFECTS_POLICY_V3,ABILITY_EFFECTS_POLICY_V4,ABILITY_EFFECTS_POLICY_V5,ABILITY_EFFECTS_POLICY_V6,ABILITY_EFFECTS_POLICY_V7,ABILITY_EFFECTS_POLICY_V8,ABILITY_EFFECTS_POLICY_V9,ABILITY_EFFECTS_POLICY_V10,ABILITY_EFFECTS_POLICY_V11,ABILITY_EFFECTS_POLICY_V12,ABILITY_EFFECTS_POLICY_V13,ABILITY_EFFECTS_POLICY_V14,ABILITY_EFFECTS_POLICY_V15,ABILITY_EFFECTS_POLICY_V16,ABILITY_EFFECTS_POLICY_V17,ABILITY_EFFECTS_POLICY_V18,ABILITY_EFFECTS_POLICY_V19,ABILITY_EFFECTS_POLICY_V20,ABILITY_EFFECTS_POLICY_V21,ABILITY_EFFECTS_POLICY_V22,ABILITY_EFFECTS_POLICY_V23,ABILITY_EFFECTS_POLICY_V24,ABILITY_EFFECTS_POLICY_V25,ABILITY_EFFECTS_POLICY_V26,ABILITY_EFFECTS_POLICY_V27,ABILITY_EFFECTS_POLICY_V28,ABILITY_EFFECTS_POLICY_V29,ABILITY_EFFECTS_POLICY_V30,ABILITY_EFFECTS_POLICY_V31,ABILITY_EFFECTS_POLICY_V32,ABILITY_EFFECTS_POLICY_V33,ABILITY_EFFECTS_POLICY_V34,ABILITY_EFFECTS_POLICY_V35,ABILITY_EFFECTS_POLICY_V36,ABILITY_EFFECTS_POLICY_V37,ABILITY_EFFECTS_POLICY_V38,ABILITY_EFFECTS_POLICY_V39,ABILITY_EFFECTS_POLICY_V40,ABILITY_EFFECTS_POLICY_V41,ABILITY_EFFECTS_POLICY_V42,ABILITY_EFFECTS_POLICY_V43,ABILITY_EFFECTS_POLICY_V44,ABILITY_EFFECTS_POLICY_V45,NEW_ABILITY_NAMES,LEGACY_ABILITY_NAMES,dryRunCatalogAbility,implementationCoverage,previewAbilityEffect,applyAbilityEffect,assertAbilityEffects,advanceAbilityEffects,absorbAbilityDefense,abilityMovementBlocked,abilityQiBlocked,abilityCombatModifiers,abilityEffectOptions,abilityEffectsView} from '../src/source-systems/ability-catalog.js';
 import {ABILITY_EFFECTS_POLICY_V46} from '../src/source-systems/ability-catalog.js';
+import {ABILITY_EFFECTS_POLICY_V47} from '../src/source-systems/ability-catalog.js';
+import {ABILITY_EFFECTS_POLICY_V48} from '../src/source-systems/ability-catalog.js';
+import {ABILITY_EFFECTS_POLICY_V49,ABILITY_EFFECTS_POLICY_V50} from '../src/source-systems/ability-catalog.js';
 
 const source=JSON.parse(readFileSync(new URL('../worldpack/New World.json',import.meta.url),'utf8'));
 const command=(kind,payload={})=>({kind,payload,actorId:'pc_001',origin:'manual-ui'});
@@ -41,7 +44,7 @@ test('AC1-01 all 632 requirements and 311 item bonus records match independent r
   const compiled=ABILITY_CATALOG[name];assert.equal(compiled.bonus,a.bonus,name);assert.equal(compiled.cooldown,a.cooldown,name);assert.deepEqual(compiled.requirements,a.requirements,name);assert.ok(Object.isFrozen(compiled));assert.ok(Object.isFrozen(compiled.requirements));
  }
  let bonuses=0;for(const [name,x] of Object.entries(source.itemTypes)){assert.deepEqual(ITEM_CATALOG[name].bonuses,x.bonuses,name);bonuses+=x.bonuses.length;assert.ok(Object.isFrozen(ITEM_CATALOG[name].bonuses));}
-            assert.equal(bonuses,307);assert.deepEqual(LEGACY_ABILITY_NAMES,CURRENT_COMBAT_ABILITIES);assert.equal(LEGACY_ABILITY_NAMES.length,17);assert.equal(NEW_ABILITY_NAMES.length,164);
+              assert.equal(bonuses,307);assert.deepEqual(LEGACY_ABILITY_NAMES,CURRENT_COMBAT_ABILITIES);assert.equal(LEGACY_ABILITY_NAMES.length,17);assert.equal(NEW_ABILITY_NAMES.length,168);
 });
 
 test('AC1-02 catalog compilation stays lazy on kernel import and never interprets arbitrary names',()=>{
@@ -66,7 +69,7 @@ test('AC1-03 every catalog ability has independent resource totals and exact coo
 });
 
 test('AC1-04 coverage separates catalog, prerequisite, concrete component, and full narrative semantics',()=>{
-    const c=implementationCoverage();assert.deepEqual(c.counts,{abilities:632,items:311,legacyAbilityComponents:17,newAbilityComponents:164,unsupportedAbilityEffects:451,itemBonusEntries:307,legacyConsumables:3});
+    const c=implementationCoverage();assert.deepEqual(c.counts,{abilities:632,items:311,legacyAbilityComponents:17,newAbilityComponents:168,unsupportedAbilityEffects:447,itemBonusEntries:307,legacyConsumables:3});
  assert.equal(c.abilities.filter(a=>a.fullSourceEffect).length,0);assert.equal(c.items.filter(a=>a.fullSourceEffect).length,0);
  assert.equal(c.abilities.find(a=>a.name==='Architecture - Fortress Doctrine').effectRoute,'unsupported');
  assert.equal(ITEM_CATALOG['Beast Healing Pill'].legacyConsumable,false);assert.equal(ITEM_CATALOG['Meditation Cushion'].legacyConsumable,false);
@@ -83,10 +86,11 @@ test('AC1-05 explicit opt-in is one-time and grants no resources, skills, or inv
  deny(s,command('ABILITY_EXECUTE',{name:'Bruise-Fading Breath'}),'ABILITY_EFFECTS_NOT_ENABLED');
 });
 
-test('AC1-06 each of 164 curated names has an executable state component and pays source costs',async()=>{
-  for(const name of NEW_ABILITY_NAMES){
-    const s=await enabled(ABILITY_EFFECTS_POLICY_V46),p=payload(name),a=source.abilities[name],e=ABILITY_EFFECTS[name];
-   const policyEffect=abilityEffectOptions(s).find(row=>row.name===name)?.effect;
+test('AC1-06 each of 168 curated names has an executable state component and pays source costs',async()=>{
+    for(const name of NEW_ABILITY_NAMES){
+      const s=await enabled(ABILITY_EFFECTS_POLICY_V50),p=payload(name),a=source.abilities[name],e=ABILITY_EFFECTS[name];
+    const policyEffect=abilityEffectOptions(s).find(row=>row.name===name)?.effect;
+    assert.ok(policyEffect,`${name} is available under v50`);
    if(e.target==='bonded-companion'||policyEffect?.requiresBond){
     const companionId='encnpc_c_ability-suite';
     s.actors[companionId]={...clone(s.actors.npc_001),displayName:'Ability Suite Beast',qi:500,maxQi:1000};
@@ -96,9 +100,11 @@ test('AC1-06 each of 164 curated names has an executable state component and pay
     if(e.target==='bonded-companion')p.targetId=companionId;
    }
     const readyEffect=abilityEffectOptions(s).find(row=>row.name===name)?.effect;
+    if(readyEffect?.requiresVictory)s.npcCombat={active:null,lastOutcome:{npcId:'npc_001',encounterRevision:s.revision-2,revision:s.revision-1,tick:s.logicalTick,outcome:'kill',rewardCreated:true}};
     if(a.requirements.some(q=>q.type==='resource'&&q.variable==='Willpower'))s.rpgProgression={willpower:100,earnedTraits:{}};
     if(readyEffect?.kind==='restore'&&readyEffect.amount>0&&readyEffect.target!=='self')s.actors[p.targetId].hp-=20;
-    if(readyEffect?.target==='self'&&(readyEffect.qi??0)>0)s.actors.pc_001.qi-=readyEffect.qi;
+    if(readyEffect?.requiresEmptyQi)s.actors.pc_001.qi=0;
+    else if(readyEffect?.target==='self'&&(readyEffect.qi??0)>0)s.actors.pc_001.qi-=readyEffect.qi;
     const r=act(s,'ABILITY_EXECUTE',p);
     const qiCost=a.requirements.filter(q=>q.type==='resource'&&q.variable==='Qi').reduce((n,q)=>n+q.amount,0);
     const qiRestore=e.target==='self'?Math.min(e.qi??0,s.actors.pc_001.maxQi-(s.actors.pc_001.qi-qiCost)):0,
@@ -3345,6 +3351,141 @@ test('AC1-155 Mercy Art - Karmic Shield v46 installs one bounded self ward',asyn
  assert.deepEqual(hit,{damage:8,absorbed:0,reduced:0});
  expired.logicalTick=ward.expiresAt+1;advanceAbilityEffects(cast.state,expired);
  assert.equal(expired.abilityEffects.active.ward,undefined);
+});
+
+test('AC1-156 Victory Qi Absorption v47 requires a fresh unused NPC-combat kill',async()=>{
+ const name='Victory Qi Absorption',policy=ABILITY_EFFECTS_POLICY_V47,sourceAbility=source.abilities[name];
+ for(let version=1;version<=46;version++){
+  const historical=await enabled(`jianghu-ability-components-v${version}`);
+  assert.equal(abilityEffectOptions(historical).some(row=>row.name===name),false,`v${version} remains unchanged`);
+  deny(historical,command('ABILITY_EXECUTE',{name}),'ABILITY_EFFECT_UNSUPPORTED');
+ }
+ assert.deepEqual(sourceAbility.requirements,[
+  {type:'skill',amount:3,variable:'Qi Circulation'},
+  {type:'attribute',amount:8,variable:'spirit'},
+  {type:'resource',amount:10,variable:'Qi'}
+ ]);
+ assert.equal(sourceAbility.bonus,5);assert.equal(sourceAbility.cooldown,4);
+ const s=await enabled(policy),effect=abilityEffectOptions(s).find(row=>row.name===name)?.effect;
+ assert.ok(effect);assert.equal(effect.kind,'restore');assert.equal(effect.target,'self');
+ assert.equal(effect.amount,5);assert.equal(effect.meridian,5);assert.equal(effect.requiresVictory,true);
+ assert.ok(effect.limits.includes('Requires a fresh validated NPC-combat kill; one cast is allowed per kill'));
+ assert.ok(effect.limits.includes('5 HP and 5 meridian are local recovery caps derived from source bonus 5'));
+ deny(s,command('ABILITY_EXECUTE',{name}),'ABILITY_VICTORY_REQUIRED');
+ for(const outcome of ['yield','retreat','defeat']){
+  const ended=clone(s);ended.npcCombat={active:null,lastOutcome:{npcId:'npc_001',encounterRevision:98,revision:99,tick:s.logicalTick,outcome,rewardCreated:false}};
+  deny(ended,command('ABILITY_EXECUTE',{name}),'ABILITY_VICTORY_REQUIRED');
+ }
+ const stale=clone(s);stale.npcCombat={active:null,lastOutcome:{npcId:'npc_001',encounterRevision:98,revision:99,tick:s.logicalTick-1,outcome:'kill',rewardCreated:true}};
+ deny(stale,command('ABILITY_EXECUTE',{name}),'ABILITY_VICTORY_REQUIRED');
+ const active=clone(s);active.npcCombat={active:{npcId:'npc_001',stakes:'hostile',startedRevision:99,rounds:0},lastOutcome:{npcId:'npc_001',encounterRevision:98,revision:99,tick:s.logicalTick,outcome:'kill',rewardCreated:true}};
+ deny(active,command('ABILITY_EXECUTE',{name}),'ABILITY_VICTORY_REQUIRED');
+ const victory=clone(s);victory.actors.pc_001.hp-=8;victory.actors.pc_001.meridianIntegrity-=12;
+ victory.npcCombat={active:null,lastOutcome:{npcId:'npc_001',encounterRevision:98,revision:99,tick:s.logicalTick,outcome:'kill',rewardCreated:true}};
+ const cast=act(victory,'ABILITY_EXECUTE',{name});
+ assert.deepEqual(cast.gate.costs,{Qi:10});
+ assert.equal(cast.state.actors.pc_001.hp,victory.actors.pc_001.hp+5);
+ assert.equal(cast.state.actors.pc_001.meridianIntegrity,victory.actors.pc_001.meridianIntegrity+5);
+ assert.equal(cast.state.actors.pc_001.qi,victory.actors.pc_001.qi-10);
+ assert.equal(cast.state.logicalTick,victory.logicalTick+1);
+ deny(cast.state,command('ABILITY_EXECUTE',{name}),'ABILITY_VICTORY_REQUIRED');
+ const exhausted=clone(victory);exhausted.actors.pc_001.qi=9;
+ deny(exhausted,command('ABILITY_EXECUTE',{name}),'ABILITY_REQUIREMENT_UNMET');
+ });
+
+test('AC1-157 Vitality Conversion v48 spends Vitality only when Qi is empty',async()=>{
+ const name='Vitality Conversion',policy=ABILITY_EFFECTS_POLICY_V48,sourceAbility=source.abilities[name];
+ for(let version=1;version<=47;version++){
+  const historical=await enabled(`jianghu-ability-components-v${version}`);
+  assert.equal(abilityEffectOptions(historical).some(row=>row.name===name),false,`v${version} remains unchanged`);
+  deny(historical,command('ABILITY_EXECUTE',{name}),'ABILITY_EFFECT_UNSUPPORTED');
+ }
+ assert.deepEqual(sourceAbility.requirements,[
+  {type:'skill',amount:12,variable:'Qi Circulation'},
+  {type:'resource',amount:3,variable:'Vitality'},
+  {type:'resource',amount:0,variable:'Qi'}
+ ]);
+ assert.equal(sourceAbility.bonus,8);assert.equal(sourceAbility.cooldown,10);
+ const s=await enabled(policy),effect=abilityEffectOptions(s).find(row=>row.name===name)?.effect;
+ assert.ok(effect);assert.equal(effect.kind,'restore');assert.equal(effect.target,'self');
+ assert.equal(effect.qi,8);assert.equal(effect.requiresEmptyQi,true);
+ assert.ok(effect.limits.includes('8 Qi is a local recovery cap derived from source bonus; source gives no recovery amount'));
+ assert.ok(effect.limits.includes('The source 3 Vitality cost maps to current HP; learning requires RPG progression for non-Qi resource gates, and the runtime protects the final 1 HP'));
+ assert.ok(effect.limits.includes('Requires an empty Qi reserve; no partial-reserve conversion is modeled'));
+ assert.ok(effect.limits.includes('Permanent lifespan shortening and lasting body or meridian damage are not modeled'));
+ const nonempty=clone(s);nonempty.actors.pc_001.qi=1;
+ deny(nonempty,command('ABILITY_EXECUTE',{name}),'ABILITY_QI_RESERVE_REQUIRED');
+ const unsafe=clone(s);unsafe.actors.pc_001.qi=0;unsafe.actors.pc_001.hp=3;
+ deny(unsafe,command('ABILITY_EXECUTE',{name}),'ABILITY_VITALITY_SAFETY');
+ const poor=clone(s);poor.actors.pc_001.qi=0;poor.actors.pc_001.hp=2;
+ deny(poor,command('ABILITY_EXECUTE',{name}),'ABILITY_REQUIREMENT_UNMET');
+ const empty=clone(s);empty.actors.pc_001.qi=0;empty.actors.pc_001.hp=20;
+ const cast=act(empty,'ABILITY_EXECUTE',{name});
+ assert.deepEqual(cast.gate.costs,{Vitality:3,Qi:0});
+ assert.equal(cast.state.actors.pc_001.hp,17);
+ assert.equal(cast.state.actors.pc_001.qi,8);
+ assert.equal(cast.state.logicalTick,empty.logicalTick+1);
+ assert.equal(cast.state.sourceSystems.lastUsed[name],cast.state.logicalTick);
+ const cooldown=clone(cast.state);cooldown.actors.pc_001.qi=0;
+ deny(cooldown,command('ABILITY_EXECUTE',{name}),'ABILITY_COOLDOWN');
+ });
+
+test('AC1-158 Mirror Image Defense v49 installs one bounded defensive ward',async()=>{
+ const name='Mirror Image Defense',policy=ABILITY_EFFECTS_POLICY_V49,sourceAbility=source.abilities[name];
+ for(let version=1;version<=48;version++){
+  const historical=await enabled(`jianghu-ability-components-v${version}`);
+  assert.equal(abilityEffectOptions(historical).some(row=>row.name===name),false,`v${version} remains unchanged`);
+  deny(historical,command('ABILITY_EXECUTE',{name}),'ABILITY_EFFECT_UNSUPPORTED');
+ }
+ assert.deepEqual(sourceAbility.requirements,[
+  {type:'skill',amount:14,variable:'Qi Circulation'},
+  {type:'skill',amount:10,variable:'Movement Art'},
+  {type:'resource',amount:30,variable:'Qi'}
+ ]);
+ assert.equal(sourceAbility.bonus,6);assert.equal(sourceAbility.cooldown,6);
+ const s=await enabled(policy),effect=abilityEffectOptions(s).find(row=>row.name===name)?.effect;
+ assert.ok(effect);assert.equal(effect.kind,'ward');assert.equal(effect.duration,1);assert.equal(effect.amount,6);assert.equal(effect.hits,1);
+ assert.ok(effect.limits.includes('6 damage, one hit, and one tick are local bounds derived from source bonus 6; the source gives no ward capacity or duration'));
+ assert.ok(effect.limits.includes('No images, attacker target-guessing, or guaranteed evasion are modeled'));
+ assert.ok(effect.limits.includes('The ward cannot distinguish solid attacks; any incoming damage can consume it'));
+ const cast=act(s,'ABILITY_EXECUTE',{name});
+ assert.equal(cast.gate.costs.Qi,30);assert.equal(cast.state.actors.pc_001.qi,s.actors.pc_001.qi-30);
+ assert.deepEqual(cast.state.abilityEffects.active.ward,{name,targetId:'pc_001',castTick:cast.state.logicalTick,expiresAt:cast.state.logicalTick+1,hitsRemaining:1});
+ const incoming=absorbAbilityDefense(cast.state,'pc_001',10,cast.state.logicalTick+1,'physical');
+ assert.deepEqual(incoming,{damage:4,absorbed:6,reduced:0});assert.equal(cast.state.abilityEffects.active.ward,undefined);
+ const cooldown=clone(s);cooldown.sourceSystems.lastUsed[name]=s.logicalTick+1;
+ deny(cooldown,command('ABILITY_EXECUTE',{name}),'ABILITY_COOLDOWN');
+});
+
+test('AC1-159 Soul Ward Ritual v50 filters one bounded Qi-classified hit',async()=>{
+ const name='Soul Ward Ritual',policy=ABILITY_EFFECTS_POLICY_V50,sourceAbility=source.abilities[name];
+ for(let version=1;version<=49;version++){
+  const historical=await enabled(`jianghu-ability-components-v${version}`);
+  assert.equal(abilityEffectOptions(historical).some(row=>row.name===name),false,`v${version} remains unchanged`);
+  deny(historical,command('ABILITY_EXECUTE',{name}),'ABILITY_EFFECT_UNSUPPORTED');
+ }
+ assert.deepEqual(sourceAbility.requirements,[
+  {type:'skill',amount:14,variable:'Soul Cultivation'},
+  {type:'resource',amount:2,variable:'Willpower'},
+  {type:'resource',amount:30,variable:'Qi'}
+ ]);
+ assert.equal(sourceAbility.bonus,9);assert.equal(sourceAbility.cooldown,8);
+ const s=await enabled(policy),effect=abilityEffectOptions(s).find(row=>row.name===name)?.effect;
+ assert.ok(effect);assert.equal(effect.kind,'ward');assert.equal(effect.target,'self');
+ assert.equal(effect.duration,1);assert.equal(effect.amount,9);assert.equal(effect.hits,1);assert.equal(effect.damageTypeFilter,'qi');
+ assert.ok(effect.limits.includes('9 damage, one hit, and one tick are local bounds derived from source bonus 9; the source gives no ward capacity or duration'));
+ assert.ok(effect.limits.includes('Qi-classified damage is only a proxy for spiritual attacks; mental attacks are not represented as a distinct damage type'));
+ assert.ok(effect.limits.includes('Any Qi-classified hit can consume the ward, not only soul or heart-demon techniques'));
+ s.rpgProgression={willpower:30,earnedTraits:{}};
+ const cast=act(s,'ABILITY_EXECUTE',{name});
+ assert.deepEqual(cast.gate.costs,{Willpower:2,Qi:30});
+ assert.equal(cast.state.rpgProgression.willpower,28);
+ assert.equal(cast.state.actors.pc_001.qi,s.actors.pc_001.qi-30);
+ assert.equal(cast.state.abilityEffects.active.ward.name,name);
+ assert.deepEqual(absorbAbilityDefense(cast.state,'pc_001',10,cast.state.logicalTick+1,'physical'),{damage:10,absorbed:0,reduced:0});
+ assert.equal(cast.state.abilityEffects.active.ward.name,name);
+ assert.deepEqual(absorbAbilityDefense(cast.state,'pc_001',10,cast.state.logicalTick+1,'qi'),{damage:1,absorbed:9,reduced:0});
+ assert.equal(cast.state.abilityEffects.active.ward,undefined);
 });
 
 test('AC1-76 Beast Bond Shared Vitality transfers bounded HP to one living target at a higher Vitality cost',async()=>{

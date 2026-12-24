@@ -3,8 +3,12 @@ import assert from 'node:assert/strict';
 import {CampaignRepository,MemoryStorage} from '../src/core/repository.js';
 import {apply,replay} from '../src/core/kernel.js';
 import {clone,hashObject} from '../src/core/crypto.js';
+import {sourceCharacterProgress} from '../src/source-systems/canonical-source.js';
 import {ABILITY_EFFECTS_POLICY,ABILITY_EFFECTS_POLICY_V2,ABILITY_EFFECTS_POLICY_V3,ABILITY_EFFECTS_POLICY_V4,ABILITY_EFFECTS_POLICY_V5,ABILITY_EFFECTS_POLICY_V6,ABILITY_EFFECTS_POLICY_V7,ABILITY_EFFECTS_POLICY_V8,ABILITY_EFFECTS_POLICY_V9,ABILITY_EFFECTS_POLICY_V10,ABILITY_EFFECTS_POLICY_V11,ABILITY_EFFECTS_POLICY_V12,ABILITY_EFFECTS_POLICY_V13,ABILITY_EFFECTS_POLICY_V14,ABILITY_EFFECTS_POLICY_V15,ABILITY_EFFECTS_POLICY_V16,ABILITY_EFFECTS_POLICY_V17,ABILITY_EFFECTS_POLICY_V18,ABILITY_EFFECTS_POLICY_V19,ABILITY_EFFECTS_POLICY_V20,ABILITY_EFFECTS_POLICY_V21,ABILITY_EFFECTS_POLICY_V22,ABILITY_EFFECTS_POLICY_V23,ABILITY_EFFECTS_POLICY_V24,ABILITY_EFFECTS_POLICY_V25,ABILITY_EFFECTS_POLICY_V26,ABILITY_EFFECTS_POLICY_V27,ABILITY_EFFECTS_POLICY_V28,ABILITY_EFFECTS_POLICY_V29,ABILITY_EFFECTS_POLICY_V30,ABILITY_EFFECTS_POLICY_V31,ABILITY_EFFECTS_POLICY_V32,ABILITY_EFFECTS_POLICY_V33,ABILITY_EFFECTS_POLICY_V34,ABILITY_EFFECTS_POLICY_V35,ABILITY_EFFECTS_POLICY_V36,ABILITY_EFFECTS_POLICY_V37,ABILITY_EFFECTS_POLICY_V38,ABILITY_EFFECTS_POLICY_V39,ABILITY_EFFECTS_POLICY_V40,ABILITY_EFFECTS_POLICY_V41,ABILITY_EFFECTS_POLICY_V42,ABILITY_EFFECTS_POLICY_V43,ABILITY_EFFECTS_POLICY_V44,ABILITY_EFFECTS_POLICY_V45} from '../src/source-systems/ability-catalog.js';
 import {ABILITY_EFFECTS_POLICY_V46} from '../src/source-systems/ability-catalog.js';
+import {ABILITY_EFFECTS_POLICY_V47} from '../src/source-systems/ability-catalog.js';
+import {ABILITY_EFFECTS_POLICY_V48} from '../src/source-systems/ability-catalog.js';
+import {ABILITY_EFFECTS_POLICY_V49,ABILITY_EFFECTS_POLICY_V50} from '../src/source-systems/ability-catalog.js';
 import {readyRepository,dispatch,command,hitId} from './fixtures/ability-v1.mjs';
 
 test('ACINT-01 real learned cast, deterministic replay, save V1/V2 and pre-enable fork',async()=>{
@@ -611,4 +615,183 @@ test('ACINT-25 direct v1 and v45-to-v46 upgrades are journaled, replayable and s
  assert.equal(v46.nextState.logicalTick,v45.nextState.logicalTick);
  assert.deepEqual(await replay(cumulative.state,[...v45.events,...v46.events]),v46.nextState);
  assert.equal((await cumulative.repo.verifyReplay()).stateHash,v46.stateHash);
+});
+
+test('ACINT-26 direct v1 and v46-to-v47 upgrades preserve replay; Victory Qi Absorption needs a fresh kill',async()=>{
+ const policy=ABILITY_EFFECTS_POLICY_V47,name='Victory Qi Absorption';
+ const direct=await readyRepository();
+ const directUpgrade=await dispatch(direct.repo,'ABILITY_EFFECTS_UPGRADE',{policy});
+ assert.equal(directUpgrade.nextState.abilityEffects.policy,policy);
+ assert.equal(directUpgrade.nextState.logicalTick,direct.state.logicalTick);
+ assert.deepEqual(await replay(direct.state,directUpgrade.events),directUpgrade.nextState);
+ assert.equal((await direct.repo.verifyReplay()).stateHash,directUpgrade.stateHash);
+ const cumulative=await readyRepository();
+ const v46=await dispatch(cumulative.repo,'ABILITY_EFFECTS_UPGRADE',{policy:ABILITY_EFFECTS_POLICY_V46});
+ const v47=await dispatch(cumulative.repo,'ABILITY_EFFECTS_UPGRADE',{policy});
+ assert.equal(v46.nextState.logicalTick,cumulative.state.logicalTick);
+ assert.equal(v47.nextState.abilityEffects.policy,policy);
+ assert.equal(v47.nextState.logicalTick,v46.nextState.logicalTick);
+ assert.deepEqual(await replay(cumulative.state,[...v46.events,...v47.events]),v47.nextState);
+ assert.equal((await cumulative.repo.verifyReplay()).stateHash,v47.stateHash);
+
+  const repo=direct.repo;
+  let state=(await repo.read()).state;
+  while((sourceCharacterProgress(state)?.abilityAvailable??0)<1){
+  await dispatch(repo,'SOURCE_TRAIN_SKILL',{name:'Medical Art'});
+  state=(await repo.read()).state;
+ }
+ await dispatch(repo,'SOURCE_LEARN_ABILITY',{name});
+ await dispatch(repo,'STUDIO_ENABLE');
+ await dispatch(repo,'CREATOR_DEFINE_ABILITY',{abilityId:'victory-finisher',name:'Victory finisher',description:'A bounded test strike.',effect:'damage_physical',amount:1000000,qiCost:0,cooldown:1});
+ await dispatch(repo,'NPC_COMBAT_ENABLE');
+ await dispatch(repo,'CREATOR_DEFINE_NPC',{npcId:'victory-target',name:'Victory target',role:'Wanderer',description:'A local integration-test opponent.'});
+ const npcId='encnpc_c_victory-target';
+ state=(await repo.read()).state;
+ await dispatch(repo,'CREATOR_RESOURCE',{resource:'hp',operation:'set',amount:state.actors.pc_001.maxHp-12});
+ await dispatch(repo,'NPC_COMBAT_BEGIN',{npcId,stakes:'hostile'});
+ state=(await repo.read()).state;
+ let denied=await repo.dispatch(command(state,'ABILITY_EXECUTE',{name}));
+ assert.equal(denied.ok,false);assert.equal(denied.code,'ABILITY_VICTORY_REQUIRED');
+ await dispatch(repo,'NPC_COMBAT_RETREAT');
+ state=(await repo.read()).state;
+ denied=await repo.dispatch(command(state,'ABILITY_EXECUTE',{name}));
+ assert.equal(denied.ok,false);assert.equal(denied.code,'ABILITY_VICTORY_REQUIRED');
+ await dispatch(repo,'NPC_COMBAT_BEGIN',{npcId,stakes:'hostile'});
+ state=(await repo.read()).state;
+ const finishId=await hitId(state);
+ const finish=await dispatch(repo,'STUDIO_CAST_TARGET',{abilityId:'victory-finisher',targetId:npcId},{commandId:finishId});
+ state=finish.nextState;
+ assert.equal(state.npcCombat.lastOutcome.outcome,'kill');
+ assert.equal(state.npcCombat.lastOutcome.tick,state.logicalTick);
+ assert.equal(state.npcCombat.active,null);
+ const hpBefore=state.actors.pc_001.hp,meridianBefore=state.actors.pc_001.meridianIntegrity,qiBefore=state.actors.pc_001.qi;
+ const recovered=await dispatch(repo,'ABILITY_EXECUTE',{name});
+ assert.equal(recovered.nextState.actors.pc_001.hp,Math.min(hpBefore+5,recovered.nextState.actors.pc_001.maxHp));
+ assert.equal(recovered.nextState.actors.pc_001.meridianIntegrity,Math.min(meridianBefore+5,100));
+ assert.equal(recovered.nextState.actors.pc_001.qi,qiBefore-10);
+ assert.deepEqual(await replay(state,recovered.events),recovered.nextState);
+ denied=await repo.dispatch(command(recovered.nextState,'ABILITY_EXECUTE',{name}));
+ assert.equal(denied.ok,false);assert.equal(denied.code,'ABILITY_VICTORY_REQUIRED');
+ assert.equal((await repo.verifyReplay()).stateHash,recovered.stateHash);
+  for(const format of ['v1','v2']){
+   const restored=new CampaignRepository(new MemoryStorage());
+   await restored.importBundle(await repo.exportBundle('branch-main',{format}));
+   assert.equal((await restored.read()).stateHash,recovered.stateHash);
+   assert.equal((await restored.verifyReplay()).stateHash,recovered.stateHash);
+  }
+ });
+
+test('ACINT-28 direct v1 and v48-to-v49 upgrades replay and remain save-stable',async()=>{
+ const policy=ABILITY_EFFECTS_POLICY_V49;
+ const direct=await readyRepository();
+ const directUpgrade=await dispatch(direct.repo,'ABILITY_EFFECTS_UPGRADE',{policy});
+ assert.equal(directUpgrade.nextState.abilityEffects.policy,policy);
+ assert.equal(directUpgrade.nextState.logicalTick,direct.state.logicalTick);
+ assert.deepEqual(await replay(direct.state,directUpgrade.events),directUpgrade.nextState);
+ assert.equal((await direct.repo.verifyReplay()).stateHash,directUpgrade.stateHash);
+ for(const format of ['v1','v2']){
+  const restored=new CampaignRepository(new MemoryStorage());
+  await restored.importBundle(await direct.repo.exportBundle('branch-main',{format}));
+  assert.equal((await restored.read()).stateHash,directUpgrade.stateHash);
+  assert.equal((await restored.verifyReplay()).stateHash,directUpgrade.stateHash);
+ }
+
+ const cumulative=await readyRepository();
+ const v48=await dispatch(cumulative.repo,'ABILITY_EFFECTS_UPGRADE',{policy:ABILITY_EFFECTS_POLICY_V48});
+ const v49=await dispatch(cumulative.repo,'ABILITY_EFFECTS_UPGRADE',{policy});
+ assert.equal(v49.nextState.abilityEffects.policy,policy);
+ assert.equal(v49.nextState.logicalTick,v48.nextState.logicalTick);
+ assert.deepEqual(await replay(cumulative.state,[...v48.events,...v49.events]),v49.nextState);
+ assert.equal((await cumulative.repo.verifyReplay()).stateHash,v49.stateHash);
+ for(const format of ['v1','v2']){
+  const restored=new CampaignRepository(new MemoryStorage());
+  await restored.importBundle(await cumulative.repo.exportBundle('branch-main',{format}));
+  assert.equal((await restored.read()).stateHash,v49.stateHash);
+  assert.equal((await restored.verifyReplay()).stateHash,v49.stateHash);
+ }
+ });
+
+test('ACINT-29 direct v1 and v49-to-v50 upgrades replay and remain save-stable',async()=>{
+ const policy=ABILITY_EFFECTS_POLICY_V50;
+ const direct=await readyRepository();
+ const directUpgrade=await dispatch(direct.repo,'ABILITY_EFFECTS_UPGRADE',{policy});
+ assert.equal(directUpgrade.nextState.abilityEffects.policy,policy);
+ assert.equal(directUpgrade.nextState.logicalTick,direct.state.logicalTick);
+ assert.deepEqual(await replay(direct.state,directUpgrade.events),directUpgrade.nextState);
+ assert.equal((await direct.repo.verifyReplay()).stateHash,directUpgrade.stateHash);
+ for(const format of ['v1','v2']){
+  const restored=new CampaignRepository(new MemoryStorage());
+  await restored.importBundle(await direct.repo.exportBundle('branch-main',{format}));
+  assert.equal((await restored.read()).stateHash,directUpgrade.stateHash);
+  assert.equal((await restored.verifyReplay()).stateHash,directUpgrade.stateHash);
+ }
+
+ const cumulative=await readyRepository();
+ const v49=await dispatch(cumulative.repo,'ABILITY_EFFECTS_UPGRADE',{policy:ABILITY_EFFECTS_POLICY_V49});
+ const v50=await dispatch(cumulative.repo,'ABILITY_EFFECTS_UPGRADE',{policy});
+ assert.equal(v50.nextState.abilityEffects.policy,policy);
+ assert.equal(v50.nextState.logicalTick,v49.nextState.logicalTick);
+ assert.deepEqual(await replay(cumulative.state,[...v49.events,...v50.events]),v50.nextState);
+ assert.equal((await cumulative.repo.verifyReplay()).stateHash,v50.stateHash);
+ for(const format of ['v1','v2']){
+  const restored=new CampaignRepository(new MemoryStorage());
+  await restored.importBundle(await cumulative.repo.exportBundle('branch-main',{format}));
+  assert.equal((await restored.read()).stateHash,v50.stateHash);
+  assert.equal((await restored.verifyReplay()).stateHash,v50.stateHash);
+ }
+});
+
+test('ACINT-27 direct v1 and v47-to-v48 upgrades replay; Vitality Conversion needs empty Qi',async()=>{
+ const policy=ABILITY_EFFECTS_POLICY_V48,name='Vitality Conversion';
+ const direct=await readyRepository();
+ const directUpgrade=await dispatch(direct.repo,'ABILITY_EFFECTS_UPGRADE',{policy});
+ assert.equal(directUpgrade.nextState.abilityEffects.policy,policy);
+ assert.equal(directUpgrade.nextState.logicalTick,direct.state.logicalTick);
+ assert.deepEqual(await replay(direct.state,directUpgrade.events),directUpgrade.nextState);
+ assert.equal((await direct.repo.verifyReplay()).stateHash,directUpgrade.stateHash);
+ const cumulative=await readyRepository();
+ const v47=await dispatch(cumulative.repo,'ABILITY_EFFECTS_UPGRADE',{policy:ABILITY_EFFECTS_POLICY_V47});
+ const v48=await dispatch(cumulative.repo,'ABILITY_EFFECTS_UPGRADE',{policy});
+ assert.equal(v47.nextState.logicalTick,cumulative.state.logicalTick);
+ assert.equal(v48.nextState.abilityEffects.policy,policy);
+ assert.equal(v48.nextState.logicalTick,v47.nextState.logicalTick);
+ assert.deepEqual(await replay(cumulative.state,[...v47.events,...v48.events]),v48.nextState);
+ assert.equal((await cumulative.repo.verifyReplay()).stateHash,v48.stateHash);
+
+ const repo=direct.repo;
+ let state=(await repo.read()).state;
+ const beforeRpgEnable=await repo.read();
+ const unmapped=await repo.dispatch(command(state,'SOURCE_LEARN_ABILITY',{name}));
+ assert.equal(unmapped.ok,false);assert.equal(unmapped.code,'SOURCE_UNMAPPED_RESOURCE');
+ assert.equal((await repo.read()).stateHash,beforeRpgEnable.stateHash);
+ await dispatch(repo,'RPG_ENABLE');
+ state=(await repo.read()).state;
+ while((sourceCharacterProgress(state)?.abilityAvailable??0)<1){
+  await dispatch(repo,'SOURCE_TRAIN_SKILL',{name:'Medical Art'});
+  state=(await repo.read()).state;
+ }
+ await dispatch(repo,'SOURCE_LEARN_ABILITY',{name});
+ state=(await repo.read()).state;
+ await dispatch(repo,'CREATOR_RESOURCE',{resource:'hp',operation:'set',amount:state.actors.pc_001.maxHp-12});
+ await dispatch(repo,'CREATOR_RESOURCE',{resource:'qi',operation:'set',amount:1});
+ state=(await repo.read()).state;
+ const beforeNonempty=await repo.read();
+ const nonempty=await repo.dispatch(command(state,'ABILITY_EXECUTE',{name}));
+ assert.equal(nonempty.ok,false);assert.equal(nonempty.code,'ABILITY_QI_RESERVE_REQUIRED');
+ assert.equal((await repo.read()).stateHash,beforeNonempty.stateHash);
+ await dispatch(repo,'CREATOR_RESOURCE',{resource:'qi',operation:'set',amount:0});
+ state=(await repo.read()).state;
+ const hpBefore=state.actors.pc_001.hp,cast=await dispatch(repo,'ABILITY_EXECUTE',{name});
+ assert.equal(cast.nextState.actors.pc_001.hp,hpBefore-3);
+ assert.equal(cast.nextState.actors.pc_001.qi,8);
+ assert.match(cast.receipt.summary,/spent 3 Vitality \(3 HP\) and restored 8 Qi/);
+ assert.equal(cast.nextState.sourceSystems.lastUsed[name],cast.nextState.logicalTick);
+ assert.deepEqual(await replay(state,cast.events),cast.nextState);
+ assert.equal((await repo.verifyReplay()).stateHash,cast.stateHash);
+ for(const format of ['v1','v2']){
+  const restored=new CampaignRepository(new MemoryStorage());
+  await restored.importBundle(await repo.exportBundle('branch-main',{format}));
+  assert.equal((await restored.read()).stateHash,cast.stateHash);
+  assert.equal((await restored.verifyReplay()).stateHash,cast.stateHash);
+ }
 });
