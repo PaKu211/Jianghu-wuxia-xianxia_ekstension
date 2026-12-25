@@ -10,6 +10,7 @@
   "css": "src/ui/style.css",
   "generate_interceptor": "jianghuGenerateInterceptor",
   "hooks": {
+    "activate": "activate",
     "enable": "enable",
     "disable": "disable"
   }

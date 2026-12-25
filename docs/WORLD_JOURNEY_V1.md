@@ -1,5 +1,7 @@
 # World journeys V1: evidence chapters and regional expeditions
 
+> **Historical chapter snapshot:** The eight-chapter list and limits below describe the initial V1 journal. The current opt-in Journey catalog has 15 chapters (6 preparation-only and 9 bounded receipt-backed); it preserves the same single-state/replay authority and does not establish full source-story parity. See the [Gate 1 report](GATE1_VERIFIED_FOUNDATION_2026-12-08.md) and canonical [handoff](../plans/jianghu-sealed-heaven-handoff.md).
+
 ## Scope
 
 This addition makes exploration and a journal of eight playable chapters available through explicit player activation. It preserves the behavior of a campaign that does not enable either feature. All numerical terms in this document are Jianghu gameplay policy, not a claim about formulas or roads authored in `New World.json`.

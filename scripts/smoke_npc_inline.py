@@ -4,13 +4,14 @@ Not TauriTavern device certification; screenshots are genuine UI of code under t
 """
 import hashlib,pathlib,subprocess
 from playwright.sync_api import sync_playwright
+from browser_executable import browser_artifact_path, launch_chromium
 ROOT=pathlib.Path(__file__).resolve().parents[1]
 script=subprocess.run(['node',str(ROOT/'scripts/build_inline_host_fixture.cjs')],capture_output=True,text=True,check=True).stdout
 html='''<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1"><style>'''+(ROOT/'src/ui/style.css').read_text()+'''</style></head><body><script>
 window.__JH_ST_CONTEXT={chatMetadata:{},chatId:'npc-smoke',chat:[],async saveMetadata(){},eventTypes:{},eventSource:{on(){}}};
 </script><script>'''+script+'''</script></body></html>'''
 with sync_playwright() as p:
- browser=p.chromium.launch(headless=True,executable_path='/usr/bin/chromium',args=['--no-sandbox','--disable-dev-shm-usage'])
+ browser=launch_chromium(p.chromium, headless=True,args=['--no-sandbox','--disable-dev-shm-usage'])
  for width in (390,1280):
   page=browser.new_page(viewport={'width':width,'height':840});errors=[]
   page.on('pageerror',lambda e:errors.append(str(e)))
@@ -44,7 +45,7 @@ with sync_playwright() as p:
   assert 'simulated visit' in roster,roster
   assert page.locator('#jh-local-roster button[data-npc="Ferry Captain Yoon"]').count()==0
   if width==390:
-    page.locator('#jh-npc-panel').screenshot(path='/mnt/data/JIANGHU_ENGINE_NPC_ROUTINES_PREVIEW_v0.9.png')
+    page.locator('#jh-npc-panel').screenshot(path=str(browser_artifact_path('JIANGHU_ENGINE_NPC_ROUTINES_PREVIEW_v0.9.png')))
   page.locator('#jh-local-roster button[data-npc="Brew Sister Yoon"]').click()
   page.wait_for_function("document.getElementById('jianghu-state').textContent.includes('Rev 3')",timeout=12000)
   assert 'met 1×' in page.locator('#jh-local-roster').inner_text()

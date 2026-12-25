@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
 """Actual atlas JS/graph in Chromium fixture, no native certification."""
 from playwright.sync_api import sync_playwright
+from browser_executable import launch_chromium
 from atlas_smoke_fixture import build_fixture
 html=build_fixture()
 with sync_playwright() as p:
- browser=p.chromium.launch(headless=True,executable_path='/usr/bin/chromium',args=['--no-sandbox','--disable-dev-shm-usage'])
+ browser=launch_chromium(p.chromium, headless=True,args=['--no-sandbox','--disable-dev-shm-usage'])
  for width in (390,1280):
   page=browser.new_page(viewport={'width':width,'height':850});errors=[];page.on('pageerror',lambda e:errors.append(str(e)));page.set_default_timeout(15000)
   page.route('https://thesealedheavens.pages.dev/**',lambda route:route.abort())

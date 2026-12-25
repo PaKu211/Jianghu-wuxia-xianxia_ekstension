@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
 """Genuine local inference through the official TauriTavern Rust request path."""
 import argparse,hashlib,json,pathlib,subprocess,time,urllib.request,traceback,threading
-from native_tauri_runtime import NativeTauri,BASE,HOST
+from native_tauri_runtime import NativeTauri,TARGET,MODEL_ROOT,HOST_VERSION,HOST_COMMIT,HOST_BINARY_SHA256,RUNTIME_DESCRIPTION
 
 p=argparse.ArgumentParser();p.add_argument('--output',type=pathlib.Path,required=True);p.add_argument('--package',type=pathlib.Path,required=True);a=p.parse_args();OUT=a.output.resolve();OUT.mkdir(parents=True,exist_ok=True)
-PACKAGE=a.package.resolve();TARGET=HOST/'squashfs-root/usr/bin/data/default-user/extensions/jianghu-engine';MODEL=HOST/'local_model/qwen2.5-1.5b-instruct-q5_k_m.gguf'
-R={'schema':'jianghu-native-tauri-real-provider-v1','hostVersion':'2.4.0','hostCommit':subprocess.check_output(['git','rev-parse','HEAD'],cwd=HOST/'TauriTavern',text=True).strip(),'extensionVersion':json.loads((TARGET/'manifest.json').read_text())['version'],'packageSha256':hashlib.sha256(PACKAGE.read_bytes()).hexdigest(),'hostMocked':False,'externalCredentials':False,'model':'Qwen2.5-1.5B-Instruct-Q5_K_M','modelSha256':hashlib.sha256(MODEL.read_bytes()).hexdigest(),'modelServer':'llama.cpp b12760','modelPath':'native TauriTavern generateRaw → Rust custom OpenAI-compatible request → local llama.cpp','fileHashes':{str(f.relative_to(TARGET)):hashlib.sha256(f.read_bytes()).hexdigest() for f in sorted(TARGET.rglob('*')) if f.is_file()},'gates':[]}
+PACKAGE=a.package.resolve();MODEL=MODEL_ROOT/'qwen2.5-1.5b-instruct-q5_k_m.gguf'
+R={'schema':'jianghu-native-tauri-real-provider-v1','hostVersion':HOST_VERSION,'hostCommit':HOST_COMMIT,'hostExecutableSha256':HOST_BINARY_SHA256,'extensionVersion':json.loads((TARGET/'manifest.json').read_text())['version'],'packageSha256':hashlib.sha256(PACKAGE.read_bytes()).hexdigest(),'hostMocked':False,'externalCredentials':False,'model':'Qwen2.5-1.5B-Instruct-Q5_K_M','modelSha256':hashlib.sha256(MODEL.read_bytes()).hexdigest(),'modelServer':'llama.cpp b12760','modelPath':'native TauriTavern generateRaw → Rust custom OpenAI-compatible request → local llama.cpp','runtime':RUNTIME_DESCRIPTION,'fileHashes':{str(f.relative_to(TARGET)):hashlib.sha256(f.read_bytes()).hexdigest() for f in sorted(TARGET.rglob('*')) if f.is_file()},'gates':[]}
 def save(): (OUT/'results.json').write_text(json.dumps(R,ensure_ascii=False,indent=2))
 def gate(name,**data):
  g={'name':name,'pass':True,**data};R['gates'].append(g);save();print(json.dumps(g,ensure_ascii=False),flush=True)
@@ -20,7 +20,7 @@ def settled(i):
 def verify(i):
  i.eval('document.querySelector("#jh-config-panel").open=true');i.click('#jh-verify');i.wait('document.querySelector("#jianghu-status").textContent.includes("Replay verified")',90)
 
-save();log=(OUT/'local-model.log').open('w');server=subprocess.Popen([str(HOST/'local_model/llama/llama-b12760/llama-server'),'-m',str(MODEL),'--host','127.0.0.1','--port','8128','-c','8192','-t','4','-np','1','--reasoning','off','-n','256','--alias','jianghu-local-test'],stdout=log,stderr=subprocess.STDOUT)
+save();log=(OUT/'local-model.log').open('w');server=subprocess.Popen([str(MODEL_ROOT/'llama/llama-b12760/llama-server'),'-m',str(MODEL),'--host','127.0.0.1','--port','8128','-c','8192','-t','4','-np','1','--reasoning','off','-n','256','--alias','jianghu-local-test'],stdout=log,stderr=subprocess.STDOUT)
 try:
  for _ in range(120):
   if server.poll() is not None:raise RuntimeError('Local inference server stopped')

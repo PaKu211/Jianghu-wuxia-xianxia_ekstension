@@ -6,6 +6,7 @@ set_content on about:blank to exercise actual mounted Creator UI and validator.
 from pathlib import Path
 import os,json,subprocess
 from playwright.sync_api import sync_playwright
+from browser_executable import launch_chromium
 ROOT=Path(__file__).resolve().parents[1]
 script=subprocess.check_output(['node','scripts/build_inline_host_fixture.cjs'],cwd=ROOT,text=True)
 script=script.replace("window.__JH_ENTRY=load('/src/index.js','/src/index.js');", "window.__QUEST_UI=load('/src/index.js','/src/ui/creator-tools.js');")
@@ -13,7 +14,7 @@ state=json.loads(subprocess.check_output(['node','scripts/quest_studio_ui_fixtur
 html='<!doctype html><html><head><meta charset="UTF-8"><style>'+ (ROOT/'src/ui/style.css').read_text()+'</style></head><body><div id="root"></div><script>window.__JH_ST_CONTEXT={chatMetadata:{},chatId:"quest",chat:[]};window.__QUEST_STATE='+json.dumps(state).replace('</','<\\/')+';window.__QUEST_REQUESTS=[];</script><script>'+script+'</script><script>window.__QUEST_UI.mountCreatorTools(document.querySelector("#root"),{getStatus:()=>({state:window.__QUEST_STATE,busy:false,scopeKey:"quest"}),onAction:async(k,p)=>{window.__QUEST_REQUESTS.push({kind:k,payload:p});},onAgentRequest:async t=>{window.__QUEST_REQUESTS.push({agent:t});}});</script></body></html>'
 rows=[]
 with sync_playwright() as p:
- b=p.chromium.launch(headless=True,executable_path=os.environ.get('JH_CHROMIUM','/usr/bin/chromium'),args=['--no-sandbox','--disable-dev-shm-usage'])
+ b=launch_chromium(p.chromium, headless=True,args=['--no-sandbox','--disable-dev-shm-usage'])
  for width in (390,1280):
   page=b.new_page(viewport={'width':width,'height':840});errors=[];page.on('pageerror',lambda e: errors.append(str(e)))
   page.set_content(html,wait_until='domcontentloaded')

@@ -2,13 +2,14 @@
 """M7.0 mock SillyTavern browser smoke. Not native TauriTavern acceptance."""
 import pathlib,subprocess,hashlib
 from playwright.sync_api import sync_playwright
+from browser_executable import browser_artifact_path, launch_chromium
 ROOT=pathlib.Path(__file__).resolve().parents[1]
 script=subprocess.run(['node',str(ROOT/'scripts/build_inline_host_fixture.cjs')],capture_output=True,text=True,check=True).stdout
 html='''<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1"><style>'''+(ROOT/'src/ui/style.css').read_text()+'''</style></head><body><script>
 window.__JH_ST_CONTEXT={chatMetadata:{},chatId:'m7-source-test',chat:[],async saveMetadata(){},eventTypes:{},eventSource:{on(){}}};
 </script><script>'''+script+'''</script></body></html>'''
 with sync_playwright() as p:
- browser=p.chromium.launch(headless=True,executable_path='/usr/bin/chromium',args=['--no-sandbox','--disable-dev-shm-usage'])
+ browser=launch_chromium(p.chromium, headless=True,args=['--no-sandbox','--disable-dev-shm-usage'])
  for width in (390,1280):
   page=browser.new_page(viewport={'width':width,'height':850});page.set_default_timeout(5000);errors=[]
   print('created page',flush=True)
@@ -58,8 +59,8 @@ with sync_playwright() as p:
   page.locator('#jh-verify').click()
   page.wait_for_function("document.getElementById('jianghu-status').textContent.includes('verified') || document.getElementById('jianghu-status').textContent.includes('Verified')",timeout=20000)
   assert not errors,errors
-  if width==390:page.locator('#jh-source-panel').screenshot(path='/mnt/data/JIANGHU_M7_0_SOURCE_PANEL_MOBILE.png')
-  if width==1280:page.locator('#jh-source-panel').screenshot(path='/mnt/data/JIANGHU_M7_0_SOURCE_PANEL_DESKTOP.png')
+  if width==390:page.locator('#jh-source-panel').screenshot(path=str(browser_artifact_path('JIANGHU_M7_0_SOURCE_PANEL_MOBILE.png')))
+  if width==1280:page.locator('#jh-source-panel').screenshot(path=str(browser_artifact_path('JIANGHU_M7_0_SOURCE_PANEL_DESKTOP.png')))
   print(f'PASS M7 SOURCE MAIN HOST UI {width}px: attach, equip, quest track/observe, replay; {len(script)} JS bytes')
   page.close()
  browser.close()

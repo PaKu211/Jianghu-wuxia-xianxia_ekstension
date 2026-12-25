@@ -3,11 +3,12 @@
 from pathlib import Path
 import json,os,subprocess
 from playwright.sync_api import sync_playwright
+from browser_executable import launch_chromium
 ROOT=Path(__file__).resolve().parents[1]
 script=subprocess.check_output(['node','scripts/build_inline_host_fixture.cjs'],cwd=ROOT,text=True).replace("window.__JH_ENTRY=load('/src/index.js','/src/index.js');", "window.__STUDIO_UI=load('/src/index.js','/src/ui/creator-tools.js');")
 rows=[]
 with sync_playwright() as p:
- b=p.chromium.launch(headless=True,executable_path=os.environ.get('JH_CHROMIUM','/usr/bin/chromium'),args=['--no-sandbox','--disable-dev-shm-usage'])
+ b=launch_chromium(p.chromium, headless=True,args=['--no-sandbox','--disable-dev-shm-usage'])
  for width,route in ((390,"heal-survey"),(1280,"destroy-survey"),(390,"observe-only"),(1280,"withdraw"),(390,"witness"),(1280,"no-trace"),(390,"story")):
   files={'heal-survey':'candidate-heal-trace-survey','destroy-survey':'candidate-destroy-trace-survey','observe-only':'candidate-heal-trace-survey','withdraw':'candidate-destroy-trace-survey','witness':'candidate-heal-trace-witness','no-trace':'baseline-heal-no-trace','story':'baseline-story'}
   env=dict(os.environ,JIANGHU_SEAL_FIELD_SAVE_DIR=os.environ.get('JIANGHU_HUA_PRIOR_SAVE_DIR',str(ROOT.parent/'prior/sample-saves')))

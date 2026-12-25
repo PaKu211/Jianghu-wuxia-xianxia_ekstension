@@ -6,6 +6,7 @@ import hashlib
 import pathlib
 import subprocess
 from playwright.sync_api import sync_playwright
+from browser_executable import browser_artifact_path, launch_chromium
 
 ROOT=pathlib.Path(__file__).resolve().parents[1]
 script=subprocess.run(['node',str(ROOT/'scripts/build_inline_host_fixture.cjs')],capture_output=True,text=True,check=True).stdout
@@ -13,7 +14,7 @@ html='''<!doctype html><html><head><meta name="viewport" content="width=device-w
 <script>window.__JH_ST_CONTEXT={chatMetadata:{},chatId:'faction-ui-test',chat:[],async saveMetadata(){},eventTypes:{},eventSource:{on(){}}};</script>
 <script>'''+script+'''</script></body></html>'''
 with sync_playwright() as p:
-    browser=p.chromium.launch(headless=True,executable_path='/usr/bin/chromium',args=['--no-sandbox','--disable-dev-shm-usage'])
+    browser=launch_chromium(p.chromium, headless=True,args=['--no-sandbox','--disable-dev-shm-usage'])
     for width in (390,1280):
         page=browser.new_page(viewport={'width':width,'height':860})
         errors=[]
@@ -42,7 +43,7 @@ with sync_playwright() as p:
         assert 'Celestial Pill Tower: support 2/30' in summary,summary
         assert 'Tick 1: gave 20 Spirit Stones to Noh Su-Ah' in summary,summary
         assert '230' in page.locator('#jianghu-state').inner_text()
-        if width==390:page.locator('#jh-factions-panel').screenshot(path='/mnt/data/JIANGHU_ENGINE_FACTION_ECONOMY_PREVIEW_v0.10.png')
+        if width==390:page.locator('#jh-factions-panel').screenshot(path=str(browser_artifact_path('JIANGHU_ENGINE_FACTION_ECONOMY_PREVIEW_v0.10.png')))
         page.locator('#jh-gift-recipient').select_option('Noh Su-Ah')
         page.locator('#jh-gift-stones').click()
         page.wait_for_function("document.getElementById('jianghu-status').textContent.includes('GIFT_FACTION_COOLDOWN')",timeout=10000)

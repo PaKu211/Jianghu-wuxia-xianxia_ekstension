@@ -11,7 +11,8 @@ import {getExtendedStart,requiredTraitsV2} from '../src/source-systems/extended-
 import {npcCombatCandidates} from '../src/world/npc-combat.js';
 import {NPC_TACTIC_PROFILES as profiles,NPC_TACTIC_LOADOUTS as loadouts} from '../src/world/npc-tactics-index.js';
 import {PUBLIC_NPC_COMBAT as publicNpcs} from '../src/world/npc-combat-index.js';
-import {npcFactionLosses,npcCombatGrievance} from '../src/world/npc-tactics.js';
+import {chooseNpcTactic,npcFactionLosses,npcCombatGrievance} from '../src/world/npc-tactics.js';
+import {abilityQiBlocked} from '../src/source-systems/ability-catalog.js';
 import {routeWithinLocation} from '../src/world/geography.js';
 import {parseGMJSON} from '../src/ai/gm-proposal.js';
 const seed='0123456789abcdef0123456789abcdef';
@@ -61,4 +62,16 @@ test('TACT-06 tamper and atomicity, duplicate replay, split vs bulk recovery',as
 test('TACT-07 two mixed deterministic campaigns with repeated duels, revival and loot',async()=>{
  async function run(){const f=await fixture('tact-stress',null);await f.go('CREATOR_DEFINE_ABILITY',hammer);for(let i=0;i<8;i++){const id=await custom(f,'tactic-rival-'+i);await begin(f,id);await cast(f,id);assert.equal(f.s.npcCombat.lastOutcome.outcome,'yield');await f.go('WAIT',{ticks:4});await begin(f,id,'hostile');await cast(f,id);assert.equal(f.s.npcCombat.lastOutcome.outcome,'kill');await f.go('NPC_LOOT_CLAIM',{npcId:id});await f.go('WAIT',{ticks:1});await vitals(f,id,1,0);await begin(f,id,'hostile');await cast(f,id);assert.equal(f.s.npcCombat.tactics.memory[id].hostile,2);assert.equal(f.s.npcCombat.tactics.memory[id].firstKills,1);await f.deny('NPC_LOOT_CLAIM',{npcId:id},'NPC_LOOT_ALREADY_CLAIMED');await f.go('WAIT',{ticks:4});}assert.equal(Object.keys(f.s.npcCombat.rewards).length,8);return {head:await verify(f),revision:f.s.revision,memory:Object.keys(f.s.npcCombat.tactics.memory).length};}
  const a=await run(),b=await run();assert.deepEqual(a,b);console.log('TACT_STRESS_EVIDENCE',JSON.stringify(a));
+});
+
+test('TACT-08 active silence selects physical fallback over a ready Qi technique',async()=>{
+ const f=await fixture('tact-silence-fallback'),id='encnpc_a_074',name='Sword Art - Crescent Moon Slash';await begin(f,id,'duel');
+ const ready=clone(f.s);ready.npcCombat.active.rounds=2;
+ assert.ok(ready.actors[id].maxQi>0);assert.ok(ready.actors[id].meridianIntegrity>0);
+ assert.equal(abilityQiBlocked({...ready,logicalTick:ready.logicalTick-1},id),false);
+ const normal=chooseNpcTactic(ready,id,false);assert.equal(normal.kind,'technique');assert.equal(normal.ability,name);
+ const sealed=clone(ready),castTick=sealed.logicalTick;
+ sealed.abilityEffects={active:{silence:{name:'Fist Art - Meridian Seal Strike',targetId:id,castTick,expiresAt:castTick+2,hitsRemaining:0}}};
+ const qiBlocked=abilityQiBlocked({...sealed,logicalTick:sealed.logicalTick-1},id);assert.equal(qiBlocked,true);
+ assert.deepEqual(chooseNpcTactic(sealed,id,qiBlocked),{kind:'strike',ability:null});
 });

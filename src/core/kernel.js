@@ -5,6 +5,17 @@ import {CLEANSING_KINDS,assertCleansing,previewCleansing,applyCleansing,advanceC
 import {ALPHA_KINDS,assertAlpha,previewAlpha,applyAlpha,advanceAlpha} from '../world/alpha-plea.js';
 import {DEN_KINDS,assertDen,previewDen,applyDen,advanceDen} from '../world/corrupted-den.js';
 import {FIRST_WAVE_KINDS,assertFirstWave,previewFirstWave,applyFirstWave,advanceFirstWave} from '../world/first-wave.js';
+import {ALCHEMY_TRIAL_KINDS,assertAlchemyTrial,previewAlchemyTrial,applyAlchemyTrial} from '../world/alchemy-trial.js';
+import {PILL_TOWER_INITIATION_KINDS,assertPillTowerInitiation,previewPillTowerInitiation,applyPillTowerInitiation} from '../world/pill-tower-initiation.js';
+import {DRINKING_CHALLENGE_KINDS,assertDrinkingChallenge,previewDrinkingChallenge,applyDrinkingChallenge} from '../world/drinking-challenge.js';
+import {NASCENT_SOUL_CORE_PREPARATION_KINDS,assertNascentSoulPreparation,previewNascentSoulPreparation,applyNascentSoulPreparation} from '../world/nascent-soul-preparation.js';
+import {CORE_FORMATION_PREPARATION_KINDS,assertCoreFormationPreparation,previewCoreFormationPreparation,applyCoreFormationPreparation} from '../world/core-formation-preparation.js';
+import {BEAST_BOND_QI_KINDS,assertBeastBondQiDrills,previewBeastBondQiDrill,applyBeastBondQiDrill} from '../world/beast-bond-qi.js';
+import {VOID_WALKER_BRIEFING_KINDS,assertVoidWalkerBriefing,previewVoidWalkerBriefing,applyVoidWalkerBriefing} from '../world/void-walker-briefing.js';
+import {FORTUNE_TELLER_READING_KINDS,assertFortuneTellerReading,previewFortuneTellerReading,applyFortuneTellerReading} from '../world/fortune-teller-reading.js';
+import {FORTUNE_TELLER_PROPHECY_KINDS,assertFortuneTellerProphecyChoice,previewFortuneTellerProphecyChoice,applyFortuneTellerProphecyChoice} from '../world/fortune-teller-prophecy-choice.js';
+import {FIRST_DEPLOYMENT_KINDS,assertFirstDeployment,previewFirstDeployment,applyFirstDeployment} from '../world/first-deployment.js';
+import {FADING_SOIL_KINDS,assertFadingSoil,previewFadingSoil,applyFadingSoil} from '../world/fading-soil.js';
 import {PROGRESSION_KINDS,assertCanonicalProgression,previewCanonicalProgression,applyCanonicalProgression,advanceCanonicalProgression} from '../world/canonical-progression.js';
 import {STORY_KINDS,assertProceduralStory,previewProceduralStory,applyProceduralStory,advanceProceduralStory} from '../world/procedural-story.js';
 import {MARKET_KINDS,assertRegionalMarket,previewRegionalMarket,applyRegionalMarket,advanceRegionalMarket} from '../world/regional-market.js';
@@ -43,6 +54,11 @@ import {RPG_KINDS,assertRpgProgression,previewRpgProgression,applyRpgProgression
 import {CURRICULUM_KINDS,assertSkillCurriculum,previewSkillCurriculum,applySkillCurriculum} from '../source-systems/skill-curriculum.js';
 import {ABILITY_KINDS,assertAbilityEffects,previewAbilityEffect,applyAbilityEffect,advanceAbilityEffects,abilityRequiresRoll,abilityMovementBlocked,abilityQiBlocked,abilityCombatModifiers,absorbAbilityDefense} from '../source-systems/ability-catalog.js';
 import {JOURNEY_QUEST_KINDS,assertJourneyQuests,previewJourneyQuest,applyJourneyQuest,advanceJourneyQuests} from '../world/journey-quests.js';
+import {FIRST_HARVEST_KINDS,assertFirstHarvest,previewFirstHarvest,applyFirstHarvest} from '../world/first-harvest.js';
+import {FIRST_FERMENT_KINDS,assertFirstFerment,previewFirstFerment,applyFirstFerment} from '../world/first-ferment.js';
+import {SPIRIT_GARDEN_KINDS,assertSpiritGardenSurvey,previewSpiritGardenSurvey,applySpiritGardenSurvey} from '../world/spirit-garden-survey.js';
+import {SPIRIT_GARDEN_GROWTH_KINDS,assertSpiritGardenGrowth,previewSpiritGardenGrowth,applySpiritGardenGrowth} from '../world/spirit-garden-growth.js';
+import {SPIRIT_FARMING_PARASITE_KINDS,assertSpiritFarmingParasite,previewSpiritFarmingParasite,applySpiritFarmingParasite} from '../world/spirit-farming-parasite.js';
 import {EXPLORATION_KINDS,assertExploration,previewExploration,applyExploration} from '../world/exploration.js';
 import {RESOURCE_RECOVERY_KINDS,assertResourceRecovery,previewResourceRecovery,applyResourceRecovery,advanceResourceRecovery} from '../source-systems/resource-recovery.js';
 import {HIGHER_CULTIVATION_KINDS,assertHigherCultivation,previewHigherCultivation,applyHigherCultivation,higherCultivationRequiresRoll} from '../source-systems/higher-cultivation.js';
@@ -78,8 +94,38 @@ import {advanceNpcRoster} from '../world/npc-roster.js';
 import {advanceNpcTactics} from '../world/npc-tactics.js';
 import {NPC_COMBAT_KINDS,assertNpcCombat,guardNpcCombat,previewNpcCombat,applyNpcCombat,settleNpcCombat} from '../world/npc-combat.js';
 
-const COMMANDS = new Set([HUA_CULTIVATION_ENABLE,...HUA_RESPONSE_KINDS,...SEAL_FIELD_KINDS,...CLEANSING_KINDS,...ALPHA_KINDS,...DEN_KINDS,...FIRST_WAVE_KINDS,...PROGRESSION_KINDS,...STORY_KINDS,...MARKET_KINDS,...AGRICULTURE_KINDS,...RESOLUTION_KINDS,...TRIGGER_QUEST_KINDS,...AUTHORED_EVENT_KINDS,...OPPORTUNITY_KINDS,...NPC_COMBAT_KINDS,...CREATOR_KINDS,...QUEST_STUDIO_KINDS,...STUDIO_KINDS,...RPG_KINDS,...CURRICULUM_KINDS,...ABILITY_KINDS,...JOURNEY_QUEST_KINDS,...EXPLORATION_KINDS,...RESOURCE_RECOVERY_KINDS,...HIGHER_CULTIVATION_KINDS,...GAME_MODE_KINDS,...WORLD_EXPEDITION_KINDS,...NPC_NETWORK_KINDS,...WORLD_WORK_KINDS,'CHARACTER_CREATE','CHARACTER_CREATE_V2','CHARACTER_DEPART','REST_RECOVER','SPAR_TRAINING','WALK_LOCATION','SKILL_LEARN',...FIRST_LESSON_KINDS,...PRODUCTION_KINDS,...RELATION_KINDS,...NARRATIVE_KINDS,'WORLD_EVENTS_ENABLE',...QUEST_KINDS,...CONTRACT_KINDS,'SHOP_RESTOCK_ENABLE','SHOP_LEDGER_COMPACT','TRAVEL_LOCATION','WORLD_LIFE_ENABLE','WORLD_LIFE_OBSERVE','COMBAT_DISCIPLINE_ENABLE','COMBAT_POWER_ENABLE','CULTIVATION_BEGIN','CULTIVATION_ADVANCE','SOURCE_PURCHASE_ITEM','COMBAT_EQUIPPED_ATTACK','SOURCE_CONSUME_ITEM','COMBAT_CAST','WAIT','MEDITATE','ATTACK','BREAKTHROUGH','PURCHASE','USE_ITEM','ADMIN_GRANT','MOVE_AREA','MEET_NPC','GIFT_SPIRIT_STONES','SOCIAL_APPROACH','SHARE_PUBLIC_REPORT','NEGOTIATE_TRADE',...SOURCE_KINDS]);
-const OWNED_PATHS = new Set(['huaCultivation','huaResponse','sealField','cleansing','alphaPlea','corruptedDen','firstWave','eventProgression','proceduralStory','regionalMarket','regionalAgriculture','questResolution','antidoteCase','localQuestWork','triggerQuests','authoredEventRuntime','worldOpportunities','npcCombat','creatorTools','questStudio','worldStudio','worldWork','worldExploration','gameMode','resourceRecovery','higherCultivation','rpgProgression','skillCurriculum','abilityEffects','journeyQuests','exploration','characterStart','characterJourney','restRecovery','trainingSpar','worldWalking','skillLearning','firstLesson','actors','wallets','inventories','logicalTick','worldPulse','npcMemory','economyLedger','factionPatronage','socialEvidence','informationEvidence','negotiationEvidence','sourceSystems','sourceCombat','sourceConsumables','sourceAcquisition','sourceCultivation','sourcePower','sourceStatuses','worldLife','worldTravel','worldContracts','sourceShopRestock','canonicalQuest','ambientEvents','narrativeAdjudication','npcRelationships','productionEconomy','factionTreasury']);
+const COMMANDS = new Set([HUA_CULTIVATION_ENABLE,...HUA_RESPONSE_KINDS,...SEAL_FIELD_KINDS,...CLEANSING_KINDS,...ALPHA_KINDS,...DEN_KINDS,...FIRST_WAVE_KINDS,...FIRST_DEPLOYMENT_KINDS,...PROGRESSION_KINDS,...STORY_KINDS,...MARKET_KINDS,...AGRICULTURE_KINDS,...RESOLUTION_KINDS,...TRIGGER_QUEST_KINDS,...AUTHORED_EVENT_KINDS,...OPPORTUNITY_KINDS,...NPC_COMBAT_KINDS,...CREATOR_KINDS,...QUEST_STUDIO_KINDS,...STUDIO_KINDS,...RPG_KINDS,...CURRICULUM_KINDS,...ABILITY_KINDS,...JOURNEY_QUEST_KINDS,...EXPLORATION_KINDS,...RESOURCE_RECOVERY_KINDS,...HIGHER_CULTIVATION_KINDS,...GAME_MODE_KINDS,...WORLD_EXPEDITION_KINDS,...NPC_NETWORK_KINDS,...WORLD_WORK_KINDS,'CHARACTER_CREATE','CHARACTER_CREATE_V2','CHARACTER_DEPART','REST_RECOVER','SPAR_TRAINING','WALK_LOCATION','SKILL_LEARN',...FIRST_LESSON_KINDS,...PRODUCTION_KINDS,...RELATION_KINDS,...NARRATIVE_KINDS,'WORLD_EVENTS_ENABLE',...QUEST_KINDS,...CONTRACT_KINDS,'SHOP_RESTOCK_ENABLE','SHOP_LEDGER_COMPACT','TRAVEL_LOCATION','WORLD_LIFE_ENABLE','WORLD_LIFE_OBSERVE','COMBAT_DISCIPLINE_ENABLE','COMBAT_POWER_ENABLE','CULTIVATION_BEGIN','CULTIVATION_ADVANCE','SOURCE_PURCHASE_ITEM','COMBAT_EQUIPPED_ATTACK','SOURCE_CONSUME_ITEM','COMBAT_CAST','WAIT','MEDITATE','ATTACK','BREAKTHROUGH','PURCHASE','USE_ITEM','ADMIN_GRANT','MOVE_AREA','MEET_NPC','GIFT_SPIRIT_STONES','SOCIAL_APPROACH','SHARE_PUBLIC_REPORT','NEGOTIATE_TRADE',...SOURCE_KINDS]);
+for(const kind of ALCHEMY_TRIAL_KINDS)COMMANDS.add(kind);
+for(const kind of PILL_TOWER_INITIATION_KINDS)COMMANDS.add(kind);
+for(const kind of DRINKING_CHALLENGE_KINDS)COMMANDS.add(kind);
+for(const kind of NASCENT_SOUL_CORE_PREPARATION_KINDS)COMMANDS.add(kind);
+for(const kind of CORE_FORMATION_PREPARATION_KINDS)COMMANDS.add(kind);
+for(const kind of BEAST_BOND_QI_KINDS)COMMANDS.add(kind);
+for(const kind of VOID_WALKER_BRIEFING_KINDS)COMMANDS.add(kind);
+for(const kind of FORTUNE_TELLER_READING_KINDS)COMMANDS.add(kind);
+for(const kind of FORTUNE_TELLER_PROPHECY_KINDS)COMMANDS.add(kind);
+const OWNED_PATHS = new Set(['huaCultivation','huaResponse','sealField','cleansing','alphaPlea','corruptedDen','firstWave','firstDeployment','eventProgression','proceduralStory','regionalMarket','regionalAgriculture','questResolution','antidoteCase','localQuestWork','triggerQuests','authoredEventRuntime','worldOpportunities','npcCombat','creatorTools','questStudio','worldStudio','worldWork','worldExploration','gameMode','resourceRecovery','higherCultivation','rpgProgression','skillCurriculum','abilityEffects','journeyQuests','exploration','characterStart','characterJourney','restRecovery','trainingSpar','worldWalking','skillLearning','firstLesson','actors','wallets','inventories','logicalTick','worldPulse','npcMemory','economyLedger','factionPatronage','socialEvidence','informationEvidence','negotiationEvidence','sourceSystems','sourceCombat','sourceConsumables','sourceAcquisition','sourceCultivation','sourcePower','sourceStatuses','worldLife','worldTravel','worldContracts','sourceShopRestock','canonicalQuest','ambientEvents','narrativeAdjudication','npcRelationships','productionEconomy','factionTreasury']);
+OWNED_PATHS.add('alchemyTrial');
+OWNED_PATHS.add('pillTowerInitiation');
+OWNED_PATHS.add('drinkingChallenge');
+OWNED_PATHS.add('nascentSoulPreparation');
+OWNED_PATHS.add('coreFormationPreparation');
+OWNED_PATHS.add('beastBondQiDrills');
+OWNED_PATHS.add('voidWalkerBriefing');
+OWNED_PATHS.add('fortuneTellerReading');
+OWNED_PATHS.add('fortuneTellerProphecy');
+for(const kind of FADING_SOIL_KINDS)COMMANDS.add(kind);
+OWNED_PATHS.add('fadingSoil');
+for(const kind of FIRST_HARVEST_KINDS)COMMANDS.add(kind);
+OWNED_PATHS.add('firstHarvest');
+for(const kind of FIRST_FERMENT_KINDS)COMMANDS.add(kind);
+OWNED_PATHS.add('firstFerment');
+for(const kind of SPIRIT_GARDEN_KINDS)COMMANDS.add(kind);
+OWNED_PATHS.add('spiritGardenSurvey');
+for(const kind of SPIRIT_GARDEN_GROWTH_KINDS)COMMANDS.add(kind);
+OWNED_PATHS.add('spiritGardenGrowth');
+for(const kind of SPIRIT_FARMING_PARASITE_KINDS)COMMANDS.add(kind);
+OWNED_PATHS.add('qiParasiteCase');
 /** @template S @param {string} code @param {S & {revision:number}} state */
 const failure = (code, state) => ({ok:/** @type {const} */(false),code,revision:state.revision,events:[],nextState:state,receipt:null});
 
@@ -92,7 +138,7 @@ function ensureActor(state, id) { const a=Object.hasOwn(state.actors,id)?state.a
 /** @param {import('./event-contracts.js').InventoryState} inv */
 function itemsCount(inv) {return Object.values(inv.items).reduce((a,v)=>safeAdd(a,number(v)),0);}
 /** Combined state projection for the engine's validated ledgers.
- * @typedef {import('../ai/gm-contracts.js').GMState & import('../source-systems/gameplay-contracts.js').StatusState & import('../source-systems/gameplay-contracts.js').ConsumableState & import('../source-systems/acquisition.js').ShopState & import('../world/training-spar.js').TrainingSparState & import('../world/walking.js').WalkingState & import('../world/first-lesson.js').FirstLessonState & {huaCultivation?:import('../world/mount-hua-cultivation.js').HuaCultivationLedger,huaResponse?:import('../world/mount-hua-response.js').HuaResponseLedger,sealField?:import('../world/seal-field.js').SealFieldLedger,cleansing?:import('../world/cleansing.js').CleansingLedger,alphaPlea?:import('../world/alpha-plea.js').AlphaLedger,corruptedDen?:import('../world/corrupted-den.js').DenLedger,firstWave?:import('../world/first-wave.js').FirstWaveLedger,eventProgression?:import('../world/canonical-progression.js').ProgressionLedger,proceduralStory?:import('../world/procedural-story.js').StoryLedger,regionalMarket?:import('../world/regional-market.js').MarketLedger,regionalAgriculture?:import('../world/regional-agriculture.js').AgricultureLedger,questResolution?:import('../world/quest-resolution.js').ResolutionLedger,antidoteCase?:import('../world/quest-resolution.js').AntidoteCase,localQuestWork?:import('../world/quest-resolution.js').LocalWorkLedger,triggerQuests?:import('../world/trigger-quests.js').TriggerQuestLedger,characterStart?:import('../source-systems/character-creation.js').CharacterStartReceipt,characterJourney?:import('../world/character-journey.js').CharacterJourneyReceipt}} KernelState */
+  * @typedef {import('../ai/gm-contracts.js').GMState & import('../source-systems/gameplay-contracts.js').StatusState & import('../source-systems/gameplay-contracts.js').ConsumableState & import('../source-systems/acquisition.js').ShopState & import('../world/training-spar.js').TrainingSparState & import('../world/walking.js').WalkingState & import('../world/first-lesson.js').FirstLessonState & {huaCultivation?:import('../world/mount-hua-cultivation.js').HuaCultivationLedger,huaResponse?:import('../world/mount-hua-response.js').HuaResponseLedger,sealField?:import('../world/seal-field.js').SealFieldLedger,cleansing?:import('../world/cleansing.js').CleansingLedger,alphaPlea?:import('../world/alpha-plea.js').AlphaLedger,corruptedDen?:import('../world/corrupted-den.js').DenLedger,firstWave?:import('../world/first-wave.js').FirstWaveLedger,firstDeployment?:import('../world/first-deployment.js').FirstDeploymentLedger,fadingSoil?:import('../world/fading-soil.js').FadingSoilLedger,firstHarvest?:import('../world/first-harvest.js').FirstHarvestLedger,firstFerment?:import('../world/first-ferment.js').FirstFermentLedger,spiritGardenSurvey?:import('../world/spirit-garden-survey.js').SpiritGardenSurveyLedger,spiritGardenGrowth?:import('../world/spirit-garden-growth.js').SpiritGardenGrowthLedger,qiParasiteCase?:import('../world/spirit-farming-parasite.js').SpiritFarmingParasiteLedger,pillTowerInitiation?:import('../world/pill-tower-initiation.js').PillTowerInitiationLedger,drinkingChallenge?:import('../world/drinking-challenge.js').DrinkingChallengeLedger,nascentSoulPreparation?:import('../world/nascent-soul-preparation.js').NascentSoulPreparationLedger,coreFormationPreparation?:import('../world/core-formation-preparation.js').CoreFormationPreparationLedger,beastBondQiDrills?:import('../world/beast-bond-qi.js').BeastBondQiLedger,voidWalkerBriefing?:import('../world/void-walker-briefing.js').VoidWalkerBriefingLedger,fortuneTellerReading?:import('../world/fortune-teller-reading.js').FortuneTellerReadingLedger,eventProgression?:import('../world/canonical-progression.js').ProgressionLedger,proceduralStory?:import('../world/procedural-story.js').StoryLedger,regionalMarket?:import('../world/regional-market.js').MarketLedger,regionalAgriculture?:import('../world/regional-agriculture.js').AgricultureLedger,questResolution?:import('../world/quest-resolution.js').ResolutionLedger,antidoteCase?:import('../world/quest-resolution.js').AntidoteCase,localQuestWork?:import('../world/quest-resolution.js').LocalWorkLedger,triggerQuests?:import('../world/trigger-quests.js').TriggerQuestLedger,characterStart?:import('../source-systems/character-creation.js').CharacterStartReceipt,characterJourney?:import('../world/character-journey.js').CharacterJourneyReceipt}} KernelState */
 /** @typedef {import('./event-contracts.js').GameCommand} GameCommand */
 /** @param {KernelState} state */
 export function assertState(state) {
@@ -119,6 +165,15 @@ export function assertState(state) {
   assertQuestStudio(state);
   assertWorldStudio(state);
   assertProduction(state);
+  assertAlchemyTrial(state);
+  assertPillTowerInitiation(state);
+  assertDrinkingChallenge(state);
+  assertNascentSoulPreparation(state);
+  assertCoreFormationPreparation(state);
+    assertBeastBondQiDrills(state);
+    assertVoidWalkerBriefing(state);
+    assertFortuneTellerReading(state);
+    assertFortuneTellerProphecyChoice(state);
   assertSourceState(state);
   assertRpgProgression(state);
   assertResourceRecovery(state);
@@ -130,6 +185,13 @@ export function assertState(state) {
   assertSkillCurriculum(state);
   assertAbilityEffects(state);
   assertJourneyQuests(state);
+  assertFirstHarvest(state);
+  assertFirstFerment(state);
+  assertSpiritGardenSurvey(state);
+  assertSpiritGardenGrowth(state);
+  assertSpiritFarmingParasite(state);
+  assertFirstDeployment(state);
+  assertFadingSoil(state);
   assertExploration(state);
   assertCharacterCreation(state);
   assertCharacterJourney(state);
@@ -139,6 +201,7 @@ export function assertState(state) {
   assertSkillLearning(state);
   assertFirstLesson(state);
   assertCultivationState(state);
+  assertNascentSoulPreparation(state);
   assertPowerState(state);
   assertCombatState(state);
   assertTypedStatuses(state);
@@ -194,6 +257,8 @@ export function preview(state, command){
     if(ALPHA_KINDS.includes(command.kind))previewAlpha(state,command);
     if(DEN_KINDS.includes(command.kind))previewDen(state,command);
     if(FIRST_WAVE_KINDS.includes(command.kind))previewFirstWave(state,command);
+    if(FIRST_DEPLOYMENT_KINDS.includes(command.kind))previewFirstDeployment(state,command);
+    if(FADING_SOIL_KINDS.includes(command.kind))previewFadingSoil(state,command);
     if(PROGRESSION_KINDS.includes(command.kind))previewCanonicalProgression(state,command);
     if(STORY_KINDS.includes(command.kind))previewProceduralStory(state,command);
     if(MARKET_KINDS.includes(command.kind))previewRegionalMarket(state,command);
@@ -215,7 +280,21 @@ export function preview(state, command){
     if(HIGHER_CULTIVATION_KINDS.includes(command.kind))previewHigherCultivation(state,command);
     if(CURRICULUM_KINDS.includes(command.kind)){const gate=previewSkillCurriculum(state,command);if(gate.qi>0&&abilityQiBlocked(state,command.actorId))throw Error('ABILITY_QI_BLOCKED');}
     if(ABILITY_KINDS.includes(command.kind))previewAbilityEffect(state,command);
-    if(JOURNEY_QUEST_KINDS.includes(command.kind))previewJourneyQuest(state,command);
+     if(JOURNEY_QUEST_KINDS.includes(command.kind))previewJourneyQuest(state,command);
+     if(VOID_WALKER_BRIEFING_KINDS.includes(command.kind))previewVoidWalkerBriefing(state,command);
+      if(FORTUNE_TELLER_READING_KINDS.includes(command.kind))previewFortuneTellerReading(state,command);
+      if(FORTUNE_TELLER_PROPHECY_KINDS.includes(command.kind))previewFortuneTellerProphecyChoice(state,command);
+    if(ALCHEMY_TRIAL_KINDS.includes(command.kind))previewAlchemyTrial(state,command);
+     if(PILL_TOWER_INITIATION_KINDS.includes(command.kind))previewPillTowerInitiation(state,command);
+     if(DRINKING_CHALLENGE_KINDS.includes(command.kind))previewDrinkingChallenge(state,command);
+     if(NASCENT_SOUL_CORE_PREPARATION_KINDS.includes(command.kind))previewNascentSoulPreparation(state,command);
+      if(CORE_FORMATION_PREPARATION_KINDS.includes(command.kind))previewCoreFormationPreparation(state,command);
+      if(BEAST_BOND_QI_KINDS.includes(command.kind))previewBeastBondQiDrill(state,command);
+    if(FIRST_HARVEST_KINDS.includes(command.kind))previewFirstHarvest(state,command);
+    if(FIRST_FERMENT_KINDS.includes(command.kind))previewFirstFerment(state,command);
+    if(SPIRIT_GARDEN_KINDS.includes(command.kind))previewSpiritGardenSurvey(state,command);
+    if(SPIRIT_GARDEN_GROWTH_KINDS.includes(command.kind))previewSpiritGardenGrowth(state,command);
+    if(SPIRIT_FARMING_PARASITE_KINDS.includes(command.kind))previewSpiritFarmingParasite(state,command);
     if(EXPLORATION_KINDS.includes(command.kind))previewExploration(state,command);
     if(['MOVE_AREA','TRAVEL_LOCATION','WALK_LOCATION','EXPEDITION_TRAVEL','WORLD_EXPEDITION_TRAVEL','CHARACTER_DEPART'].includes(command.kind)&&abilityMovementBlocked(state,command.actorId))throw Error('ABILITY_MOVEMENT_BLOCKED');
     if(['MEDITATE','USE_ITEM','SECLUSION_ENTER','SECLUSION_ADVANCE','SECLUSION_HOLD'].includes(command.kind)&&abilityQiBlocked(state,command.actorId,true))throw Error('ABILITY_QI_RECOVERY_BLOCKED');
@@ -348,6 +427,8 @@ export async function apply(state,command){
     else if(ALPHA_KINDS.includes(command.kind)){summary=applyAlpha(draft,command);}
     else if(DEN_KINDS.includes(command.kind)){summary=applyDen(draft,command);}
     else if(FIRST_WAVE_KINDS.includes(command.kind)){summary=applyFirstWave(draft,command);}
+    else if(FIRST_DEPLOYMENT_KINDS.includes(command.kind)){summary=applyFirstDeployment(draft,command);}
+    else if(FADING_SOIL_KINDS.includes(command.kind)){summary=applyFadingSoil(draft,command);}
     else if(PROGRESSION_KINDS.includes(command.kind)){summary=applyCanonicalProgression(draft,command);}
     else if(STORY_KINDS.includes(command.kind)){summary=applyProceduralStory(draft,command);}
     else if(MARKET_KINDS.includes(command.kind)){summary=applyRegionalMarket(draft,command);}
@@ -371,7 +452,21 @@ export async function apply(state,command){
       summary=applyHigherCultivation(draft,command,previewHigherCultivation(state,command),dice);
     }
     else if(CURRICULUM_KINDS.includes(command.kind)){summary=applySkillCurriculum(draft,command,previewSkillCurriculum(state,command));}
-    else if(JOURNEY_QUEST_KINDS.includes(command.kind)){summary=applyJourneyQuest(draft,command,previewJourneyQuest(state,command));}
+        else if(JOURNEY_QUEST_KINDS.includes(command.kind)){summary=applyJourneyQuest(draft,command,previewJourneyQuest(state,command));}
+        else if(VOID_WALKER_BRIEFING_KINDS.includes(command.kind)){summary=applyVoidWalkerBriefing(draft,command,previewVoidWalkerBriefing(state,command));}
+         else if(FORTUNE_TELLER_READING_KINDS.includes(command.kind)){summary=applyFortuneTellerReading(draft,command,previewFortuneTellerReading(state,command));}
+         else if(FORTUNE_TELLER_PROPHECY_KINDS.includes(command.kind)){summary=applyFortuneTellerProphecyChoice(draft,command,previewFortuneTellerProphecyChoice(state,command));}
+     else if(ALCHEMY_TRIAL_KINDS.includes(command.kind)){summary=applyAlchemyTrial(draft,command);}
+      else if(PILL_TOWER_INITIATION_KINDS.includes(command.kind)){summary=applyPillTowerInitiation(draft,command,previewPillTowerInitiation(state,command));}
+       else if(DRINKING_CHALLENGE_KINDS.includes(command.kind)){summary=applyDrinkingChallenge(draft,command,previewDrinkingChallenge(state,command));}
+       else if(NASCENT_SOUL_CORE_PREPARATION_KINDS.includes(command.kind)){summary=applyNascentSoulPreparation(draft,command,previewNascentSoulPreparation(state,command));}
+        else if(CORE_FORMATION_PREPARATION_KINDS.includes(command.kind)){summary=applyCoreFormationPreparation(draft,command,previewCoreFormationPreparation(state,command));}
+        else if(BEAST_BOND_QI_KINDS.includes(command.kind)){summary=applyBeastBondQiDrill(draft,command,previewBeastBondQiDrill(state,command));}
+    else if(FIRST_HARVEST_KINDS.includes(command.kind)){summary=applyFirstHarvest(draft,command);}
+    else if(FIRST_FERMENT_KINDS.includes(command.kind)){summary=applyFirstFerment(draft,command);}
+    else if(SPIRIT_GARDEN_KINDS.includes(command.kind)){summary=applySpiritGardenSurvey(draft,command);}
+    else if(SPIRIT_GARDEN_GROWTH_KINDS.includes(command.kind)){summary=applySpiritGardenGrowth(draft,command);}
+    else if(SPIRIT_FARMING_PARASITE_KINDS.includes(command.kind)){summary=applySpiritFarmingParasite(draft,command);}
     else if(EXPLORATION_KINDS.includes(command.kind)){summary=applyExploration(draft,command,previewExploration(state,command));}
     else if(ABILITY_KINDS.includes(command.kind)){
       const gate=previewAbilityEffect(state,command);
@@ -550,7 +645,6 @@ export async function apply(state,command){
     summary+=advanceRpgProgression(state,draft,command);
     summary+=advanceAbilityEffects(state,draft);
     expireCombatEffects(draft);
-    summary+=advanceJourneyQuests(state,draft,command);
     summary+=advanceWorldStudio(state,draft,command);
     summary+=advanceQuestStudio(state,draft,command);
     summary+=advanceDormantNpcObjectives(draft);
@@ -571,6 +665,8 @@ export async function apply(state,command){
     summary+=advanceCleansing(state,draft,command);
     summary+=advanceSealField(state,draft,command);
     summary+=advanceHuaResponse(state,draft,command);
+    // Observe after event reducers that may commit receipts during time settlement.
+    summary+=advanceJourneyQuests(state,draft,command);
     assertState({...draft,revision:safeAdd(state.revision,1)});
     const patches=changes(state,draft).filter(p=>p.path[0]!=='eventHeadHash'&&p.path[0]!=='revision');
     const nextRevision=safeAdd(state.revision,1);
@@ -580,7 +676,7 @@ export async function apply(state,command){
     // Never change the wire encoding or hashes of historical v1-v3 events.
     if(command.kind.startsWith('SOURCE_')&&draft.sourceSystems?.format===SOURCE_FORMAT_V4)
       eventBody.payload.sourceCommand=clone(command.payload);
-    if(draft.huaCultivation||command.kind===HUA_CULTIVATION_ENABLE||draft.huaResponse||HUA_RESPONSE_KINDS.includes(command.kind)||draft.sealField||SEAL_FIELD_KINDS.includes(command.kind)||draft.cleansing||CLEANSING_KINDS.includes(command.kind)||draft.alphaPlea||ALPHA_KINDS.includes(command.kind)||draft.firstWave||FIRST_WAVE_KINDS.includes(command.kind)||draft.eventProgression||PROGRESSION_KINDS.includes(command.kind)||draft.proceduralStory||STORY_KINDS.includes(command.kind)||draft.regionalMarket||MARKET_KINDS.includes(command.kind)||draft.regionalAgriculture||AGRICULTURE_KINDS.includes(command.kind)||draft.questResolution||draft.antidoteCase||draft.localQuestWork||RESOLUTION_KINDS.includes(command.kind)||draft.triggerQuests||TRIGGER_QUEST_KINDS.includes(command.kind)||draft.authoredEventRuntime||AUTHORED_EVENT_KINDS.includes(command.kind)||draft.worldOpportunities||OPPORTUNITY_KINDS.includes(command.kind)||draft.npcCombat||NPC_COMBAT_KINDS.includes(command.kind)||draft.worldStudio||STUDIO_KINDS.includes(command.kind)||draft.questStudio||QUEST_STUDIO_KINDS.includes(command.kind)||draft.creatorTools||CREATOR_KINDS.includes(command.kind)||reviewedV4(command)||draft.worldWork||draft.npcMemory?.version===2||draft.worldExploration||draft.gameMode||draft.resourceRecovery||draft.higherCultivation||draft.rpgProgression||draft.skillCurriculum||draft.abilityEffects||draft.journeyQuests||draft.exploration||reviewedV3(command)||draft.restRecovery||draft.trainingSpar||draft.worldWalking||draft.skillLearning||draft.firstLesson||draft.characterStart||reviewedV2(command)||draft.productionEconomy||draft.npcRelationships||draft.narrativeAdjudication||draft.ambientEvents||draft.canonicalQuest||draft.sourceShopRestock||draft.worldContracts||draft.worldTravel||draft.worldLife||draft.sourcePower||draft.sourceCombat||draft.sourceConsumables||draft.sourceAcquisition||draft.sourceCultivation)eventBody.payload.combatCommand={actorId:command.actorId,payload:clone(command.payload),...((reviewedV2(command)||reviewedV3(command)||reviewedV4(command))?{gmSchema:command.gmSchema}:{})};
+    if(draft.huaCultivation||command.kind===HUA_CULTIVATION_ENABLE||draft.huaResponse||HUA_RESPONSE_KINDS.includes(command.kind)||draft.sealField||SEAL_FIELD_KINDS.includes(command.kind)||draft.cleansing||CLEANSING_KINDS.includes(command.kind)||draft.alphaPlea||ALPHA_KINDS.includes(command.kind)||draft.firstWave||FIRST_WAVE_KINDS.includes(command.kind)||draft.firstDeployment||FIRST_DEPLOYMENT_KINDS.includes(command.kind)||draft.eventProgression||PROGRESSION_KINDS.includes(command.kind)||draft.proceduralStory||STORY_KINDS.includes(command.kind)||draft.regionalMarket||MARKET_KINDS.includes(command.kind)||draft.regionalAgriculture||AGRICULTURE_KINDS.includes(command.kind)||draft.questResolution||draft.antidoteCase||draft.localQuestWork||RESOLUTION_KINDS.includes(command.kind)||draft.triggerQuests||TRIGGER_QUEST_KINDS.includes(command.kind)||draft.authoredEventRuntime||AUTHORED_EVENT_KINDS.includes(command.kind)||draft.worldOpportunities||OPPORTUNITY_KINDS.includes(command.kind)||draft.npcCombat||NPC_COMBAT_KINDS.includes(command.kind)||draft.worldStudio||STUDIO_KINDS.includes(command.kind)||draft.questStudio||QUEST_STUDIO_KINDS.includes(command.kind)||draft.creatorTools||CREATOR_KINDS.includes(command.kind)||reviewedV4(command)||draft.worldWork||draft.npcMemory?.version===2||draft.worldExploration||draft.gameMode||draft.resourceRecovery||draft.higherCultivation||draft.rpgProgression||draft.skillCurriculum||draft.abilityEffects||draft.journeyQuests||draft.exploration||reviewedV3(command)||draft.restRecovery||draft.trainingSpar||draft.worldWalking||draft.skillLearning||draft.firstLesson||draft.characterStart||reviewedV2(command)||draft.productionEconomy||draft.npcRelationships||draft.narrativeAdjudication||draft.ambientEvents||draft.canonicalQuest||draft.sourceShopRestock||draft.worldContracts||draft.worldTravel||draft.worldLife||draft.sourcePower||draft.sourceCombat||draft.sourceConsumables||draft.sourceAcquisition||draft.sourceCultivation)eventBody.payload.combatCommand={actorId:command.actorId,payload:clone(command.payload),...((reviewedV2(command)||reviewedV3(command)||reviewedV4(command))?{gmSchema:command.gmSchema}:{})};
     const event=await sealEvent(eventBody);
     draft.revision=nextRevision;draft.eventHeadHash=event.eventHash;
     const stateHash=await hashObject(draft);
@@ -605,7 +701,7 @@ export async function replay(snapshot,events){
     assertState(next);
     // An unsigned, rehashed patch is not proof that progression obeyed the reducer.
     // Re-execute all v4 source actions, and prohibit unrelated events changing v4 source data.
-    if(event.kind===HUA_CULTIVATION_ENABLE||state.huaCultivation||next.huaCultivation||HUA_RESPONSE_KINDS.includes(event.kind)||state.huaResponse||next.huaResponse||SEAL_FIELD_KINDS.includes(event.kind)||state.sealField||next.sealField||CLEANSING_KINDS.includes(event.kind)||state.cleansing||next.cleansing||ALPHA_KINDS.includes(event.kind)||state.alphaPlea||next.alphaPlea||FIRST_WAVE_KINDS.includes(event.kind)||state.firstWave||next.firstWave||PROGRESSION_KINDS.includes(event.kind)||state.eventProgression||next.eventProgression||STORY_KINDS.includes(event.kind)||state.proceduralStory||next.proceduralStory||MARKET_KINDS.includes(event.kind)||state.regionalMarket||next.regionalMarket||AGRICULTURE_KINDS.includes(event.kind)||state.regionalAgriculture||next.regionalAgriculture||RESOLUTION_KINDS.includes(event.kind)||state.questResolution||next.questResolution||state.antidoteCase||next.antidoteCase||state.localQuestWork||next.localQuestWork||TRIGGER_QUEST_KINDS.includes(event.kind)||state.triggerQuests||next.triggerQuests||AUTHORED_EVENT_KINDS.includes(event.kind)||state.authoredEventRuntime||next.authoredEventRuntime||OPPORTUNITY_KINDS.includes(event.kind)||state.worldOpportunities||next.worldOpportunities||NPC_COMBAT_KINDS.includes(event.kind)||state.npcCombat||next.npcCombat||STUDIO_KINDS.includes(event.kind)||state.worldStudio||next.worldStudio||QUEST_STUDIO_KINDS.includes(event.kind)||state.questStudio||next.questStudio||CREATOR_KINDS.includes(event.kind)||state.creatorTools||next.creatorTools||[...RPG_KINDS,...CURRICULUM_KINDS,...ABILITY_KINDS,...JOURNEY_QUEST_KINDS,...EXPLORATION_KINDS,...RESOURCE_RECOVERY_KINDS,...HIGHER_CULTIVATION_KINDS,...GAME_MODE_KINDS,...WORLD_EXPEDITION_KINDS,...NPC_NETWORK_KINDS,...WORLD_WORK_KINDS].includes(event.kind)||state.worldWork||next.worldWork||state.npcMemory?.version===2||next.npcMemory?.version===2||state.worldExploration||next.worldExploration||state.gameMode||next.gameMode||state.resourceRecovery||next.resourceRecovery||state.higherCultivation||next.higherCultivation||state.rpgProgression||next.rpgProgression||state.skillCurriculum||next.skillCurriculum||state.abilityEffects||next.abilityEffects||state.journeyQuests||next.journeyQuests||state.exploration||next.exploration||['REST_RECOVER','SPAR_TRAINING','WALK_LOCATION','SKILL_LEARN',...FIRST_LESSON_KINDS].includes(event.kind)||state.restRecovery||next.restRecovery||state.trainingSpar||next.trainingSpar||state.worldWalking||next.worldWalking||state.skillLearning||next.skillLearning||state.firstLesson||next.firstLesson||event.kind==='CHARACTER_CREATE'||event.kind==='CHARACTER_CREATE_V2'||event.kind==='CHARACTER_DEPART'||state.characterStart||next.characterStart||PRODUCTION_KINDS.includes(event.kind)||state.productionEconomy||next.productionEconomy||RELATION_KINDS.includes(event.kind)||state.npcRelationships||next.npcRelationships||NARRATIVE_KINDS.includes(event.kind)||state.narrativeAdjudication||next.narrativeAdjudication||event.kind==='WORLD_EVENTS_ENABLE'||state.ambientEvents||next.ambientEvents||QUEST_KINDS.includes(event.kind)||state.canonicalQuest||next.canonicalQuest||event.kind==='SHOP_RESTOCK_ENABLE'||state.sourceShopRestock||next.sourceShopRestock||CONTRACT_KINDS.includes(event.kind)||state.worldContracts||next.worldContracts||event.kind==='TRAVEL_LOCATION'||state.worldTravel||next.worldTravel||(event.payload.origin==='gm-reviewed'&&(isV2Action(event.kind)||isV3Action(event.kind)||isV4Action(event.kind)))||state.worldLife||next.worldLife||['WORLD_LIFE_ENABLE','WORLD_LIFE_OBSERVE'].includes(event.kind)||state.sourceStatuses||next.sourceStatuses||state.sourcePower||next.sourcePower||event.kind==='COMBAT_POWER_ENABLE'||state.sourceCultivation||next.sourceCultivation||event.kind.startsWith('CULTIVATION_')||state.sourceCombat||next.sourceCombat||state.sourceConsumables||next.sourceConsumables||state.sourceAcquisition||next.sourceAcquisition||event.kind==='SOURCE_PURCHASE_ITEM'||event.kind==='SOURCE_CONSUME_ITEM'||event.kind==='COMBAT_EQUIPPED_ATTACK'||event.kind==='COMBAT_CAST'||event.payload.combatCommand!==undefined){
+    if(event.kind===HUA_CULTIVATION_ENABLE||state.huaCultivation||next.huaCultivation||HUA_RESPONSE_KINDS.includes(event.kind)||state.huaResponse||next.huaResponse||SEAL_FIELD_KINDS.includes(event.kind)||state.sealField||next.sealField||CLEANSING_KINDS.includes(event.kind)||state.cleansing||next.cleansing||ALPHA_KINDS.includes(event.kind)||state.alphaPlea||next.alphaPlea||FIRST_WAVE_KINDS.includes(event.kind)||state.firstWave||next.firstWave||FIRST_DEPLOYMENT_KINDS.includes(event.kind)||state.firstDeployment||next.firstDeployment||PROGRESSION_KINDS.includes(event.kind)||state.eventProgression||next.eventProgression||STORY_KINDS.includes(event.kind)||state.proceduralStory||next.proceduralStory||MARKET_KINDS.includes(event.kind)||state.regionalMarket||next.regionalMarket||AGRICULTURE_KINDS.includes(event.kind)||state.regionalAgriculture||next.regionalAgriculture||RESOLUTION_KINDS.includes(event.kind)||state.questResolution||next.questResolution||state.antidoteCase||next.antidoteCase||state.localQuestWork||next.localQuestWork||TRIGGER_QUEST_KINDS.includes(event.kind)||state.triggerQuests||next.triggerQuests||AUTHORED_EVENT_KINDS.includes(event.kind)||state.authoredEventRuntime||next.authoredEventRuntime||OPPORTUNITY_KINDS.includes(event.kind)||state.worldOpportunities||next.worldOpportunities||NPC_COMBAT_KINDS.includes(event.kind)||state.npcCombat||next.npcCombat||STUDIO_KINDS.includes(event.kind)||state.worldStudio||next.worldStudio||QUEST_STUDIO_KINDS.includes(event.kind)||state.questStudio||next.questStudio||CREATOR_KINDS.includes(event.kind)||state.creatorTools||next.creatorTools||[...RPG_KINDS,...CURRICULUM_KINDS,...ABILITY_KINDS,...JOURNEY_QUEST_KINDS,...EXPLORATION_KINDS,...RESOURCE_RECOVERY_KINDS,...HIGHER_CULTIVATION_KINDS,...GAME_MODE_KINDS,...WORLD_EXPEDITION_KINDS,...NPC_NETWORK_KINDS,...WORLD_WORK_KINDS].includes(event.kind)||state.worldWork||next.worldWork||state.npcMemory?.version===2||next.npcMemory?.version===2||state.worldExploration||next.worldExploration||state.gameMode||next.gameMode||state.resourceRecovery||next.resourceRecovery||state.higherCultivation||next.higherCultivation||state.rpgProgression||next.rpgProgression||state.skillCurriculum||next.skillCurriculum||state.abilityEffects||next.abilityEffects||state.journeyQuests||next.journeyQuests||state.exploration||next.exploration||['REST_RECOVER','SPAR_TRAINING','WALK_LOCATION','SKILL_LEARN',...FIRST_LESSON_KINDS].includes(event.kind)||state.restRecovery||next.restRecovery||state.trainingSpar||next.trainingSpar||state.worldWalking||next.worldWalking||state.skillLearning||next.skillLearning||state.firstLesson||next.firstLesson||event.kind==='CHARACTER_CREATE'||event.kind==='CHARACTER_CREATE_V2'||event.kind==='CHARACTER_DEPART'||state.characterStart||next.characterStart||PRODUCTION_KINDS.includes(event.kind)||state.productionEconomy||next.productionEconomy||RELATION_KINDS.includes(event.kind)||state.npcRelationships||next.npcRelationships||NARRATIVE_KINDS.includes(event.kind)||state.narrativeAdjudication||next.narrativeAdjudication||event.kind==='WORLD_EVENTS_ENABLE'||state.ambientEvents||next.ambientEvents||QUEST_KINDS.includes(event.kind)||state.canonicalQuest||next.canonicalQuest||event.kind==='SHOP_RESTOCK_ENABLE'||state.sourceShopRestock||next.sourceShopRestock||CONTRACT_KINDS.includes(event.kind)||state.worldContracts||next.worldContracts||event.kind==='TRAVEL_LOCATION'||state.worldTravel||next.worldTravel||(event.payload.origin==='gm-reviewed'&&(isV2Action(event.kind)||isV3Action(event.kind)||isV4Action(event.kind)))||state.worldLife||next.worldLife||['WORLD_LIFE_ENABLE','WORLD_LIFE_OBSERVE'].includes(event.kind)||state.sourceStatuses||next.sourceStatuses||state.sourcePower||next.sourcePower||event.kind==='COMBAT_POWER_ENABLE'||state.sourceCultivation||next.sourceCultivation||event.kind.startsWith('CULTIVATION_')||state.sourceCombat||next.sourceCombat||state.sourceConsumables||next.sourceConsumables||state.sourceAcquisition||next.sourceAcquisition||event.kind==='SOURCE_PURCHASE_ITEM'||event.kind==='SOURCE_CONSUME_ITEM'||event.kind==='COMBAT_EQUIPPED_ATTACK'||event.kind==='COMBAT_CAST'||event.payload.combatCommand!==undefined){
       const c=event.payload.combatCommand;
       if(!c||typeof c.actorId!=='string')throw Error('COMBAT_SEMANTIC_REPLAY_DRIFT');
       const result=await apply(state,{commandId:event.commandId,campaignId:state.campaignId,branchId:state.branchId,actorId:c.actorId,origin:event.payload.origin,expectedRevision:state.revision,kind:event.kind,payload:c.payload,...(Object.hasOwn(c,'gmSchema')?{gmSchema:c.gmSchema}:{})});

@@ -37,9 +37,10 @@ const stReady=(host,ctx)=>!!(stTarget(ctx)&&ctx?.chatMetadata&&typeof ctx.chatMe
 export function capabilities(root=globalThis){
   const host=/** @type {HostRoot} */(root);
   let ctx;try{ctx=contextOf(host);}catch{}
+  const eventTypes=ctx?.eventTypes??ctx?.event_types;
   const tauri=!!host.__TAURITAVERN__;
   let h; if(tauri){try{h=ttApi(host)?.current?.handle?.();}catch{}}
-  return {platform:tauri?'tauritavern':ctx?'sillytavern':'unavailable',chatStore:tauri&&storeReady(h),chatMetadata:!!ctx?.chatMetadata,saveMetadata:typeof ctx?.saveMetadata==='function',historyPaged:tauri&&historyReady(h),historyAvailable:tauri?historyReady(h):Array.isArray(ctx?.chat),findLastMessage:tauri&&typeof h?.history?.tail==='function',storageReady:tauri?storeReady(h)&&typeof h?.stableId==='function':stReady(host,ctx),promptReady:typeof ctx?.setExtensionPrompt==='function'&&typeof ctx?.eventSource?.on==='function'&&!!ctx?.eventTypes?.GENERATION_STARTED&&!!ctx?.eventTypes?.GENERATION_ENDED,modelReady:typeof ctx?.generateRaw==='function'};
+  return {platform:tauri?'tauritavern':ctx?'sillytavern':'unavailable',chatStore:tauri&&storeReady(h),chatMetadata:!!ctx?.chatMetadata,saveMetadata:typeof ctx?.saveMetadata==='function',historyPaged:tauri&&historyReady(h),historyAvailable:tauri?historyReady(h):Array.isArray(ctx?.chat),findLastMessage:tauri&&typeof h?.history?.tail==='function',storageReady:tauri?storeReady(h)&&typeof h?.stableId==='function':stReady(host,ctx),promptReady:typeof ctx?.setExtensionPrompt==='function'&&typeof ctx?.eventSource?.on==='function'&&!!eventTypes?.GENERATION_STARTED&&!!eventTypes?.GENERATION_ENDED,modelReady:typeof ctx?.generateRaw==='function'};
 }
 // Only the chat's namespaced data is compared; never log chat text or headers.
 /** @param {HostRoot} host @param {STContext} ctx @param {STTarget} target */

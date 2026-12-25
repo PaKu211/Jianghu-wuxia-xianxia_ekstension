@@ -10,6 +10,7 @@ import pathlib
 import subprocess
 
 from playwright.sync_api import sync_playwright
+from browser_executable import launch_chromium
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 script = subprocess.check_output(['node', str(ROOT / 'scripts/build_inline_host_fixture.cjs')], cwd=ROOT, text=True)
@@ -18,9 +19,10 @@ assert needle in script
 script = script.replace(needle, """
 window.__RPG_TEST={
  repo:load('/src/index.js','/src/core/repository.js'),
- host:load('/src/index.js','/src/host/adapters.js'),
- ui:load('/src/index.js','/src/ui/rpg-adventure.js'),
- world:load('/src/index.js','/src/world/world-exploration.js')
+  host:load('/src/index.js','/src/host/adapters.js'),
+  ui:load('/src/index.js','/src/ui/rpg-adventure.js'),
+  journey:load('/src/index.js','/src/world/journey-quests.js'),
+  world:load('/src/index.js','/src/world/world-exploration.js')
 };
 window.__RPG_READ=async()=>{
  const h=await window.__RPG_TEST.host.currentHost();
@@ -86,7 +88,7 @@ def world_travel(page, location, area=None):
 
 results = []
 with sync_playwright() as p:
-    browser = p.chromium.launch(headless=True, executable_path=os.environ.get('JH_CHROMIUM', '/usr/bin/chromium'), args=['--no-sandbox', '--disable-dev-shm-usage'])
+    browser = launch_chromium(p.chromium, headless=True,  args=['--no-sandbox', '--disable-dev-shm-usage'])
     for width in map(int, os.environ.get('JH_RPG_UI_WIDTHS', '390,1280').split(',')):
         page = browser.new_page(viewport={'width': width, 'height': 900}, accept_downloads=True)
         page.set_default_timeout(30000)
@@ -110,7 +112,43 @@ with sync_playwright() as p:
             action(page, name)
         state = read(page)
         assert all(name in state for name in ['rpgProgression', 'skillCurriculum', 'abilityEffects', 'journeyQuests', 'exploration'])
-        assert page.locator('[data-journey-chapter]').count() == 8
+        assert state['abilityEffects']['policy'] == 'jianghu-ability-components-v50'
+        page.locator('[data-rpg-select=ability]').select_option('Qi Vein Tap')
+        assert 'Self: restores up to 7 Qi once from ambient Qi' in page.locator('[data-rpg-part=ability-scope]').inner_text()
+        page.locator('[data-rpg-select=ability]').select_option('Spring Recovery Soak')
+        assert 'Self: restores up to 3 HP and 3 meridian once' in page.locator('[data-rpg-part=ability-scope]').inner_text()
+        page.locator('[data-rpg-select=ability]').select_option('Axe Art - Earthquake Cleave')
+        assert 'One local target: one normally rolled ground-transmitted Qi axe strike and brief stagger' in page.locator('[data-rpg-part=ability-scope]').inner_text()
+        page.locator('[data-rpg-select=ability]').select_option('Void Qi - Hungry Palm')
+        assert 'One local target: one normally rolled Void Qi palm strike that ignores up to 4 armor' in page.locator('[data-rpg-part=ability-scope]').inner_text()
+        page.locator('[data-rpg-select=ability]').select_option('Mercy Art - Karmic Shield')
+        assert 'Self: one incoming hit absorbs up to 3 damage within 1 tick' in page.locator('[data-rpg-part=ability-scope]').inner_text()
+        page.locator('[data-rpg-select=ability]').select_option('Victory Qi Absorption')
+        assert 'after a fresh NPC-combat kill, restores up to 5 HP and 5 meridian once' in page.locator('[data-rpg-part=ability-scope]').inner_text()
+        page.locator('[data-rpg-select=ability]').select_option('Vitality Conversion')
+        assert 'with an empty Qi reserve, spends 3 Vitality and restores up to 8 Qi' in page.locator('[data-rpg-part=ability-scope]').inner_text()
+        page.locator('[data-rpg-select=ability]').select_option('Mirror Image Defense')
+        assert 'one incoming hit absorbs up to 6 damage for 1 tick' in page.locator('[data-rpg-part=ability-scope]').inner_text()
+        page.locator('[data-rpg-select=ability]').select_option('Soul Ward Ritual')
+        assert 'one Qi-classified hit absorbs up to 9 damage for 1 tick' in page.locator('[data-rpg-part=ability-scope]').inner_text()
+        assert 'Qi-classified damage is only a proxy for spiritual attacks' in page.locator('[data-rpg-part=ability-scope]').inner_text()
+        assert page.locator('[data-rpg-action=upgrade-abilities]').count() == 1
+        assert not page.locator('[data-rpg-action=upgrade-abilities]').is_enabled()
+        assert page.locator('[data-journey-chapter]').count() == page.evaluate('Object.keys(window.__RPG_TEST.journey.JOURNEY_QUESTS).length')
+        shared_qi = page.locator('[data-journey-chapter=beast-bond-shared-qi]')
+        assert 'three supervised qi-synchronization drills' in shared_qi.inner_text()
+        assert 'combined technique remains unsupported' in shared_qi.inner_text()
+        first_hunt = page.locator('[data-journey-chapter=beast-bond-first-hunt]')
+        assert 'Beast Bond - The First Hunt' in first_hunt.inner_text()
+        assert 'engine-local boundary overlay' in first_hunt.inner_text()
+        assert 'same living bonded beast' in first_hunt.inner_text()
+        assert 'No authored trust stat, loot, or reward is granted.' in first_hunt.inner_text()
+        for action_name in ['antidote-consult', 'antidote-gardenA', 'antidote-gardenB', 'antidote-marsh', 'antidote-brew', 'antidote-treat']:
+            assert page.locator(f'[data-rpg-action="{action_name}"]').count() == 1
+        for action_name in ['frontier-begin', 'frontier-inspect', 'frontier-repair', 'frontier-report', 'frontier-conceal']:
+            assert page.locator(f'[data-rpg-action="{action_name}"]').count() == 1
+        for action_name in ['beast-tide-supplies', 'beast-tide-path']:
+            assert page.locator(f'[data-rpg-action="{action_name}"]').count() == 1
         assert 'Preparation chapter; the authored story stays unresolved.' in page.locator('[data-journey-chapter=brewing-preparation]').inner_text()
         assert page.locator('[data-rpg-action=enable-higher]').is_disabled()
         assert 'Dao Seeking Peak' in page.locator('[data-rpg-part=higher-note]').inner_text()
@@ -189,6 +227,30 @@ with sync_playwright() as p:
         assert 'Crossing is not supported' in page.locator('[data-rpg-part=world-admission]').inner_text()
         simple_destination = 'Cloud Recess Tavern'
         world_travel(page, simple_destination)
+        action(page, 'quest-secluded-path-step')
+        for _ in range(60):
+            card = page.locator('[data-journey-chapter=secluded-path]')
+            if 'ready to file' in card.inner_text():
+                break
+            action(page, 'quest-secluded-path-next')
+        else:
+            raise AssertionError('The Secluded Path chapter did not complete through the player UI')
+        state = read(page)
+        receipt = state['journeyQuests']['records']['secluded-path']
+        evidence = {row['objectiveId']: row for row in receipt['evidence']}
+        assert evidence['find_a_cave']['kind'] == 'SECLUSION_ENTER'
+        assert evidence['walk_the_dao_steps']['kind'] == 'SECLUSION_EMERGE'
+        assert evidence['walk_the_dao_steps']['depth'] >= 3
+        assert evidence['walk_the_dao_steps']['result'] == 'emerged'
+        before_claim = state
+        action(page, 'quest-secluded-path-step')
+        state = read(page)
+        assert state['wallets'] == before_claim['wallets']
+        assert state['sourceSystems']['inventory'] == before_claim['sourceSystems']['inventory']
+        assert 'filed' in card.inner_text()
+        # Completing the chapter takes the player from this simple location to
+        # its mapped cave. Return before asserting simple-location semantics.
+        world_travel(page, simple_destination)
         assert 'areaId' not in read(page)['actors']['pc_001']
         assert page.locator('[data-rpg-select=world-area]').input_value() == ''
         action(page, 'world-survey')
@@ -212,7 +274,41 @@ with sync_playwright() as p:
         assert after_mode['actors'] == before_mode['actors']
         assert after_mode['gameMode']['name'] == page.locator('[data-rpg-select=game-mode]').input_value()
         assert page.locator('[data-rpg-action=mode-select]').is_disabled()
-        print(json.dumps({'width': width, 'progress': 'curriculum, chapter, ability, academy return, cave seclusion, surveys'}), flush=True)
+
+        # Fading Soil is completed only by the real, ordered local investigation
+        # and one explicit policy choice at the Irrigation Hub.
+        world_travel(page, 'Spirit Grain Farmlands', 'Golden Fields')
+        action(page, 'quest-fading-soil-step')
+        moved_away_for_response = False
+        for _ in range(80):
+            card = page.locator('[data-journey-chapter=fading-soil]')
+            if 'ready to file' in card.inner_text():
+                break
+            state = read(page)
+            if state.get('fadingSoil', {}).get('study') and not state['fadingSoil'].get('response') and not moved_away_for_response:
+                world_travel(page, 'Spirit Grain Farmlands', 'Golden Fields')
+                moved_away_for_response = True
+            if page.locator('[data-rpg-action=soil-sustainable]:visible:enabled').count():
+                action(page, 'soil-sustainable')
+                continue
+            action(page, 'quest-fading-soil-next')
+        else:
+            raise AssertionError('Fading Soil did not complete through the player UI')
+        state = read(page)
+        soil = state['fadingSoil']
+        evidence = {row['objectiveId']: row for row in state['journeyQuests']['records']['fading-soil']['evidence']}
+        assert evidence['trace_the_soil']['kind'] == 'FADING_SOIL_STUDY'
+        assert soil['trace']['areaId'] == 'Depleted Zone'
+        assert soil['study']['areaId'] == 'Irrigation Hub'
+        assert soil['response']['choice'] == 'sustainable-farming'
+        before_claim = state
+        action(page, 'quest-fading-soil-step')
+        state = read(page)
+        assert 'filed' in page.locator('[data-journey-chapter=fading-soil]').inner_text()
+        assert state['wallets'] == before_claim['wallets']
+        assert state['sourceSystems']['inventory'] == before_claim['sourceSystems']['inventory']
+
+        print(json.dumps({'width': width, 'progress': 'Fading Soil, RPG chapters, ability, seclusion, world routes'}), flush=True)
 
         # Host generation makes command controls inert, then restores readiness.
         before = read(page)
@@ -346,10 +442,106 @@ with sync_playwright() as p:
             page.evaluate("()=>{const panel=document.getElementById('jianghu-panel'),section=document.querySelector('[data-rpg-part=work-status]').closest('details');panel.scrollTop+=section.getBoundingClientRect().top-panel.getBoundingClientRect().top-75;}")
             page.screenshot(path=str(screenshot_dir / f'rpg-work-{width}.png'))
         assert errors == [], errors
-        row = {'suite': 'RPG_ADVENTURE_UI', 'width': width, 'status': 'PASS', 'revision': expected['revision'], 'trips': expected['exploration']['trips'], 'world_trips': expected['worldExploration']['trips'], 'work_campaign_revision': worked['revision'], 'work_earned': worked['worldWork']['totalEarned'], 'work_collected': worked['worldWork']['totalCollected'], 'work_shifts': worked['worldWork']['shiftCount'], 'cases': ['explicit_opt_ins', 'escaped_name', 'curriculum_paid_study_practice', 'ordered_brewing_chapter_no_duplicate_rewards', 'ability_learn_use', 'natural_recovery_stone', 'safe_full_rest', 'higher_cultivation_admission_gate', 'academy_return', 'cave_seclusion', 'survey_cooldown', 'world_public_destinations', 'expanded_npc_network_preserves_contacts', 'simple_location_arrival_survey_return', 'whole_location_npc_meeting', 'realm_crossing_disclosure', 'all_twelve_guidance_modes', 'world_work_route_and_meeting', 'world_work_short_and_long_shift', 'world_work_explicit_once_only_payment', 'world_work_reload_replay', 'host_generation_lock', 'reload_replay', 'chat_scope_reset'], 'controller': controller, 'page_errors': 0, 'overflow_pixels': overflow}
+        row = {'suite': 'RPG_ADVENTURE_UI', 'width': width, 'status': 'PASS', 'revision': expected['revision'], 'trips': expected['exploration']['trips'], 'world_trips': expected['worldExploration']['trips'], 'work_campaign_revision': worked['revision'], 'work_earned': worked['worldWork']['totalEarned'], 'work_collected': worked['worldWork']['totalCollected'], 'work_shifts': worked['worldWork']['shiftCount'], 'cases': ['explicit_opt_ins', 'escaped_name', 'curriculum_paid_study_practice', 'ordered_brewing_chapter_no_duplicate_rewards', 'ability_learn_use', 'natural_recovery_stone', 'safe_full_rest', 'higher_cultivation_admission_gate', 'academy_return', 'cave_seclusion', 'survey_cooldown', 'world_public_destinations', 'expanded_npc_network_preserves_contacts', 'simple_location_arrival_survey_return', 'whole_location_npc_meeting', 'void_walker_refuge_briefing', 'fortune_teller_reading_and_local_choice', 'realm_crossing_disclosure', 'all_twelve_guidance_modes', 'world_work_route_and_meeting', 'world_work_short_and_long_shift', 'world_work_explicit_once_only_payment', 'world_work_reload_replay', 'host_generation_lock', 'reload_replay', 'chat_scope_reset'], 'controller': controller, 'page_errors': 0, 'overflow_pixels': overflow}
         results.append(row)
         print(json.dumps(row), flush=True)
         page.close()
+
+        # Use a separate Earth-Realm campaign because the main fixture is a
+        # Mortal-Realm start and world-realm crossing is intentionally absent.
+        void_page = browser.new_page(viewport={'width': width, 'height': 900})
+        void_page.set_default_timeout(30000)
+        void_errors = []
+        void_page.on('pageerror', lambda error: void_errors.append(str(error)))
+        void_page.route('https://jianghu.fixture/', lambda route: route.fulfill(status=200, content_type='text/html; charset=utf-8', body=html))
+        void_page.goto('https://jianghu.fixture/', wait_until='domcontentloaded')
+        void_page.locator('#jianghu-launcher').click()
+        void_page.locator('#jh-character-setup').evaluate('(e)=>e.open=true')
+        void_page.locator('#jh-character-story').select_option('Array Breaker')
+        void_page.locator('#jh-character-area').select_option('Observation Altar')
+        void_page.locator('#jh-character-name').fill('Void briefing witness')
+        void_page.locator('#jh-character-create').click()
+        ready(void_page, 1)
+        void_page.locator('#jh-rpg-adventure-panel').evaluate('(e)=>e.open=true')
+        for control in ['enable-quests', 'enable-world', 'enable-npc-network']:
+            action(void_page, control)
+        world_travel(void_page, 'Dimensional Breach Point')
+        action(void_page, 'quest-void-walker-refuge-briefing-step')
+        void_card = void_page.locator('[data-journey-chapter=void-walker-refuge-briefing]')
+        for _ in range(6):
+            if 'ready to file' in void_card.inner_text():
+                break
+            action(void_page, 'quest-void-walker-refuge-briefing-next')
+        else:
+            raise AssertionError('Void Walker refuge briefing did not complete through the player UI')
+        void_state = read(void_page)
+        void_evidence = void_state['journeyQuests']['records']['void-walker-refuge-briefing']['evidence']
+        assert len(void_evidence) == 1 and void_evidence[0]['objectiveId'] == 'meet_void_echo_seven'
+        assert void_evidence[0]['kind'] == 'VOID_WALKER_REFUGE_BRIEFING'
+        assert void_state['voidWalkerBriefing']['receipt']['factsId'] == 'void-refuge-needs-v1'
+        before_void_claim = void_state
+        action(void_page, 'quest-void-walker-refuge-briefing-step')
+        void_state = read(void_page)
+        assert void_state['wallets'] == before_void_claim['wallets']
+        assert void_state['sourceSystems']['inventory'] == before_void_claim['sourceSystems']['inventory']
+        assert not void_page.evaluate("s=>window.__RPG_TEST.journey.journeyQuestView(s).find(q=>q.id==='void-walker-refuge-briefing').authoredStoryComplete", void_state)
+        assert void_errors == [], void_errors
+        void_page.close()
+
+        fortune_page = browser.new_page(viewport={'width': width, 'height': 900})
+        fortune_page.set_default_timeout(30000)
+        fortune_errors = []
+        fortune_page.on('pageerror', lambda error: fortune_errors.append(str(error)))
+        fortune_page.route('https://jianghu.fixture/', lambda route: route.fulfill(status=200, content_type='text/html; charset=utf-8', body=html))
+        fortune_page.goto('https://jianghu.fixture/', wait_until='domcontentloaded')
+        fortune_page.locator('#jianghu-launcher').click()
+        fortune_page.locator('#jh-character-setup').evaluate('(e)=>e.open=true')
+        fortune_page.locator('#jh-character-story').select_option('A Seat at the Table')
+        fortune_page.locator('#jh-character-name').fill('Jina reading witness')
+        fortune_page.locator('#jh-character-create').click()
+        ready(fortune_page, 1)
+        fortune_page.locator('#jh-rpg-adventure-panel').evaluate('(e)=>e.open=true')
+        for control in ['enable-quests', 'enable-world', 'enable-npc-network']:
+            action(fortune_page, control)
+        world_travel(fortune_page, 'Lantern Night Market')
+        action(fortune_page, 'quest-fortune-teller-prophecy-reading-step')
+        fortune_card = fortune_page.locator('[data-journey-chapter=fortune-teller-prophecy-reading]')
+        for _ in range(8):
+            if read(fortune_page).get('fortuneTellerReading', {}).get('receipt'):
+                break
+            action(fortune_page, 'quest-fortune-teller-prophecy-reading-next')
+        else:
+            raise AssertionError('Fortune Teller paid reading did not complete through the player UI')
+        fortune_state = read(fortune_page)
+        fortune_evidence = fortune_state['journeyQuests']['records']['fortune-teller-prophecy-reading']['evidence']
+        assert len(fortune_evidence) == 1
+        assert fortune_evidence[0]['objectiveId'] == 'ask_jina_for_a_reading'
+        assert fortune_evidence[0]['kind'] == 'FORTUNE_TELLER_READING'
+        fortune_receipt = fortune_state['fortuneTellerReading']['receipt']
+        assert fortune_receipt['amount'] == 5
+        assert fortune_receipt['balanceAfter'] == fortune_receipt['balanceBefore'] - 5
+        assert fortune_state['wallets']['pc_001']['spirit_stones'] == fortune_receipt['balanceAfter']
+        assert 'active' in fortune_card.inner_text()
+        assert fortune_page.locator('[data-rpg-action=fortune-choice-prevent]').is_visible()
+        assert fortune_page.locator('[data-rpg-action=fortune-choice-fulfill]').is_visible()
+        assert fortune_page.locator('[data-rpg-action=fortune-choice-disprove]').is_visible()
+        action(fortune_page, 'fortune-choice-disprove')
+        fortune_state = read(fortune_page)
+        choice = fortune_state['fortuneTellerProphecy']['receipt']
+        assert choice['choice'] == 'disprove'
+        assert 'deadlineTick' not in choice and 'prophecy' not in choice
+        fortune_evidence = fortune_state['journeyQuests']['records']['fortune-teller-prophecy-reading']['evidence']
+        assert [row['objectiveId'] for row in fortune_evidence] == [
+            'ask_jina_for_a_reading', 'record_local_response_choice'
+        ]
+        assert 'ready to file' in fortune_card.inner_text()
+        before_fortune_claim = fortune_state
+        action(fortune_page, 'quest-fortune-teller-prophecy-reading-step')
+        fortune_state = read(fortune_page)
+        assert fortune_state['wallets'] == before_fortune_claim['wallets']
+        assert not fortune_page.evaluate("s=>window.__RPG_TEST.journey.journeyQuestView(s).find(q=>q.id==='fortune-teller-prophecy-reading').authoredStoryComplete", fortune_state)
+        assert fortune_errors == [], fortune_errors
+        fortune_page.close()
     browser.close()
 if os.environ.get('JH_RPG_UI_RESULTS'):
     pathlib.Path(os.environ['JH_RPG_UI_RESULTS']).write_text(json.dumps(results, indent=2) + '\n')

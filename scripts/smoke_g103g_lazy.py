@@ -2,6 +2,7 @@
 """Actual extension modules through inline CommonJS browser mock, not native ESM timing."""
 import hashlib,json,os,pathlib,subprocess,sys
 from playwright.sync_api import sync_playwright
+from browser_executable import launch_chromium
 ROOT=pathlib.Path(__file__).resolve().parents[1]
 BASE=pathlib.Path(sys.argv[1]).resolve() if len(sys.argv)>1 else None
 OPTIONAL=['/src/ui/map.js','/src/world/browser.js','/src/host/preflight.js','/src/ai/gm-orchestrator.js']
@@ -37,7 +38,7 @@ def run(browser,root,width,modern):
  result={'version':'alpha.53' if modern else 'alpha.52','width':width,'startup_modules':len(startup),'startup_atlas_descendants':nodes,'optional_loaded':[p for p in OPTIONAL if p in startup],'startup_module_paths':startup}
  page.close();return result
 with sync_playwright() as p:
- browser=p.chromium.launch(headless=True,executable_path='/usr/bin/chromium',args=['--no-sandbox','--disable-dev-shm-usage'])
+ browser=launch_chromium(p.chromium, headless=True,args=['--no-sandbox','--disable-dev-shm-usage'])
  for width in (390,1280):
   if BASE:print(json.dumps(run(browser,BASE,width,False)),flush=True)
   print(json.dumps(run(browser,ROOT,width,True)),flush=True)

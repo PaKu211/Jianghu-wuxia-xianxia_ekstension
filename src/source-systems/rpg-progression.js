@@ -36,7 +36,7 @@ const STEP_COSTS=Object.freeze([0,0,5,12,18,25]);
 const STEP_QI=Object.freeze([0,5,10,15,20,25]);
 // These explicit configuration commands consume no time and cannot interrupt
 // meditation. An unexpected time-consuming version still interrupts normally.
-const SECLUSION_CONFIG_KINDS=new Set(['STUDIO_ENABLE','CREATOR_DEFINE_NPC','CREATOR_DEFINE_ABILITY','CREATOR_CONFIG','CREATOR_ITEM','CREATOR_CURRENCY','CREATOR_RESOURCE','CREATOR_RESTORE','CREATOR_DEFINE_ITEM','GAME_MODE_SELECT','NPC_NETWORK_ENABLE','WORLD_EXPEDITION_ENABLE','WORLD_WORK_ENABLE','CURRICULUM_ENABLE','ABILITY_EFFECTS_ENABLE','JOURNEY_QUESTS_ENABLE','EXPEDITION_ENABLE','RESOURCE_RECOVERY_ENABLE']);
+const SECLUSION_CONFIG_KINDS=new Set(['STUDIO_ENABLE','CREATOR_DEFINE_NPC','CREATOR_DEFINE_ABILITY','CREATOR_CONFIG','CREATOR_ITEM','CREATOR_CURRENCY','CREATOR_RESOURCE','CREATOR_RESTORE','CREATOR_DEFINE_ITEM','GAME_MODE_SELECT','NPC_NETWORK_ENABLE','WORLD_EXPEDITION_ENABLE','WORLD_WORK_ENABLE','CURRICULUM_ENABLE','ABILITY_EFFECTS_ENABLE','ABILITY_EFFECTS_UPGRADE','JOURNEY_QUESTS_ENABLE','EXPEDITION_ENABLE','RESOURCE_RECOVERY_ENABLE']);
 const rpgKeys=['format','policy','sourceHash','enabledRevision','enabledTick','lastSettledRevision','lastSettledTick','willpower','maxWillpower','meditationDepth','seclusion','lastSeclusion','earnedTraits','awakeningPreparation','awakening'];
 const realmNames=new Set(REALMS);
 /** @param {string} code @returns {never} */

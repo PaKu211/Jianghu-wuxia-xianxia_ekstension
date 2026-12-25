@@ -1,6 +1,6 @@
 /** Structural host bridge contracts. The host is external; capability checks remain runtime checks.
  * @typedef {{scope:string[],path:string,body:Record<string,string>}} STTarget
- * @typedef {{chatId?:string|number,groupId?:string|number|null,characterId?:string|number,characters?:Record<string,{avatar?:string,name?:string}>,chatMetadata?:Record<string,unknown>,chat?:unknown[],saveMetadata?:()=>unknown,getRequestHeaders?:()=>HeadersInit,setExtensionPrompt?:import('./prompt.js').PromptHostContext['setExtensionPrompt'],eventSource?:{on?:Function},eventTypes?:{GENERATION_STARTED?:unknown,GENERATION_ENDED?:unknown},generateRaw?:Function}} STContext
+ * @typedef {{chatId?:string|number,groupId?:string|number|null,characterId?:string|number,characters?:Record<string,{avatar?:string,name?:string}>,chatMetadata?:Record<string,unknown>,chat?:unknown[],saveMetadata?:()=>unknown,getRequestHeaders?:()=>HeadersInit,setExtensionPrompt?:import('./prompt.js').PromptHostContext['setExtensionPrompt'],eventSource?:{on?:Function},eventTypes?:{GENERATION_STARTED?:unknown,GENERATION_ENDED?:unknown},event_types?:{GENERATION_STARTED?:unknown,GENERATION_ENDED?:unknown},generateRaw?:Function}} STContext
  * @typedef {{namespace:string,key:string}} StoreKey
  * @typedef {{getJson:(key:StoreKey)=>Promise<unknown>,setJson:(key:StoreKey & {value:unknown})=>Promise<unknown>,deleteJson:(key:StoreKey)=>Promise<unknown>,listKeys:(key:{namespace:string})=>Promise<unknown>}} TTStore
  * @typedef {{kind:'character',characterId:string,fileName:string}|{kind:'group',chatId:string}} TTChatRef

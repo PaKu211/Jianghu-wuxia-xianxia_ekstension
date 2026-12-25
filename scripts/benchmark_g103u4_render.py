@@ -1,6 +1,7 @@
 """Actual UI modules, mock host. Compare stable-region DOM mutations, not app-wide latency."""
 import hashlib, json, os, pathlib, subprocess, sys, statistics
 from playwright.sync_api import sync_playwright
+from browser_executable import launch_chromium
 ROOT=pathlib.Path(__file__).resolve().parents[1]
 BASE=pathlib.Path(sys.argv[1]).resolve() if len(sys.argv)>1 else None
 
@@ -37,7 +38,7 @@ def run(browser,root,width,current):
  assert not errors,errors
  page.close();return data
 with sync_playwright() as p:
- browser=p.chromium.launch(headless=True,executable_path='/usr/bin/chromium',args=['--no-sandbox','--disable-dev-shm-usage'])
+ browser=launch_chromium(p.chromium, headless=True,args=['--no-sandbox','--disable-dev-shm-usage'])
  for width in (390,1280):
   if BASE:print(json.dumps({'version':'baseline','width':width,**run(browser,BASE,width,False)}),flush=True)
   print(json.dumps({'version':'alpha.70','width':width,**run(browser,ROOT,width,True)}),flush=True)

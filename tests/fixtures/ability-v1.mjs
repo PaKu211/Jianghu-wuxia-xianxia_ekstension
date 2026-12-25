@@ -12,13 +12,13 @@ export async function dispatch(repo,kind,payload={},overrides={}){
 let cached;
 async function createBundle(){
  const repo=new CampaignRepository(new MemoryStorage());await repo.create({campaignId:'ability-v1-acceptance'});
- await dispatch(repo,'SOURCE_ATTACH',{storyStart:'The Heavens Take Notice',traits:[],skills:['Qi Circulation','Chain Fighting']});
- await dispatch(repo,'SOURCE_ASSIGN_ATTRIBUTES',{attributes:{body:13,agility:13,endurance:13,spirit:13,comprehension:13,presence:11}});
- await dispatch(repo,'SOURCE_ENABLE_PROGRESSION');
- for(const [name,level,kind] of [['Qi Circulation',12,'SOURCE_TRAIN_SKILL'],['Chain Fighting',8,'SOURCE_TRAIN_EXTENDED']]){
-  while(skillProgress((await repo.read()).state.sourceSystems.training?.[name]?.sessions??0).level<level)await dispatch(repo,kind,{name});
- }
- for(const name of ['Defensive Qi Circulation','Binding Chain Snare'])await dispatch(repo,'SOURCE_LEARN_ABILITY',{name});
+  await dispatch(repo,'SOURCE_ATTACH',{storyStart:'The Heavens Take Notice',traits:[],skills:['Qi Circulation','Chain Fighting','Medical Art']});
+  await dispatch(repo,'SOURCE_ASSIGN_ATTRIBUTES',{attributes:{body:13,agility:13,endurance:13,spirit:13,comprehension:13,presence:11}});
+  await dispatch(repo,'SOURCE_ENABLE_PROGRESSION');
+  for(const [name,level,kind] of [['Qi Circulation',12,'SOURCE_TRAIN_SKILL'],['Chain Fighting',8,'SOURCE_TRAIN_EXTENDED'],['Medical Art',17,'SOURCE_TRAIN_SKILL']]){
+   while(skillProgress((await repo.read()).state.sourceSystems.training?.[name]?.sessions??0).level<level)await dispatch(repo,kind,{name});
+  }
+  for(const name of ['Defensive Qi Circulation','Binding Chain Snare','Qi Pulse Heal'])await dispatch(repo,'SOURCE_LEARN_ABILITY',{name});
  await dispatch(repo,'COMBAT_POWER_ENABLE');
  const beforeEnable=(await repo.read()).state.revision;
  await dispatch(repo,'ABILITY_EFFECTS_ENABLE');

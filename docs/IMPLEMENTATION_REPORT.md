@@ -1,5 +1,7 @@
 > **Latest v0.5.0-alpha.6:** See [Atlas & Lore Iteration](ATLAS_AND_CONTEXT_ITERATION_v0.5.md) and [Lore Benchmark](LORE_LOOKUP_BENCHMARK_v0.5.json). The original v0.2 gate table below is a historical snapshot, not the v0.5 test count. Real host gate remains open.
 
+> **Historical report:** The G0/M1 status and candidate version below are from the original 2026-11-23 report. They are not the current Gate 1 result. See the [2026-12-08 Gate 1 report](GATE1_VERIFIED_FOUNDATION_2026-12-08.md) and [verification matrix](GATE1_VERIFICATION_MATRIX_2026-12-08.md).
+
 # Jianghu Engine 0.2.0-alpha.1 — Implementation and Independent Gate Report
 
 **Date:** 2026-11-23

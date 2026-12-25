@@ -2,13 +2,14 @@
 """Actual extension JS and UI with a mock active host, not a real provider."""
 import hashlib,os,pathlib,subprocess
 from playwright.sync_api import sync_playwright
+from browser_executable import launch_chromium
 ROOT=pathlib.Path(__file__).resolve().parents[1]
 js=subprocess.check_output(['node',str(ROOT/'scripts/build_inline_host_fixture.cjs')],text=True)
 html='<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1"><style>'+(ROOT/'src/ui/style.css').read_text()+'''</style></head><body><script>
 window.__JH_MODEL_CALLS=[];window.__JH_MODEL_RESULT='{"version":2,"action":{"kind":"SOCIAL_APPROACH","payload":{"name":"Ferry Captain Yoon","topic":"greeting"}}}';window.__JH_ST_CONTEXT={chatMetadata:{},chatId:'m91-browser',chat:[],mainApi:'openai',getChatCompletionModel:()=> 'mock-model',async generateRaw(opts){window.__JH_MODEL_CALLS.push(opts);return window.__JH_MODEL_RESULT;}};
 </script><script>'''+js+'</script></body></html>'
 with sync_playwright() as p:
- browser=p.chromium.launch(headless=True,executable_path=os.environ.get('JH_CHROMIUM','/usr/bin/chromium'),args=['--no-sandbox','--disable-dev-shm-usage'])
+ browser=launch_chromium(p.chromium, headless=True,args=['--no-sandbox','--disable-dev-shm-usage'])
  for width in (390,1280):
   page=browser.new_page(viewport={'width':width,'height':850});page.set_default_timeout(15000);errors=[];page.on('pageerror',lambda e:errors.append(str(e)))
   page.expose_function('__shaBytes',lambda arr:list(hashlib.sha256(bytes(arr)).digest()))

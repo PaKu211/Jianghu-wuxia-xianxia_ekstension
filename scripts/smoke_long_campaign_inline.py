@@ -2,13 +2,14 @@
 """M4 UI smoke on real source JS in Chromium + mock SillyTavern, not native TauriTavern."""
 import hashlib,pathlib,subprocess
 from playwright.sync_api import sync_playwright
+from browser_executable import launch_chromium
 ROOT=pathlib.Path(__file__).resolve().parents[1]
 script=subprocess.run(['node',str(ROOT/'scripts/build_inline_host_fixture.cjs')],capture_output=True,text=True,check=True).stdout
 html='''<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1"><style>'''+(ROOT/'src/ui/style.css').read_text()+'''</style></head><body><script>
 window.__JH_ST_CONTEXT={chatMetadata:{},chatId:'m4-mock',chat:[],async saveMetadata(){},eventTypes:{},eventSource:{on(){}}};
 </script><script>'''+script+'''</script></body></html>'''
 with sync_playwright() as p:
- browser=p.chromium.launch(headless=True,executable_path='/usr/bin/chromium',args=['--no-sandbox','--disable-dev-shm-usage'])
+ browser=launch_chromium(p.chromium, headless=True,args=['--no-sandbox','--disable-dev-shm-usage'])
  for width in (390,1280):
   page=browser.new_page(viewport={'width':width,'height':850})
   errors=[];page.on('pageerror',lambda e:errors.append(str(e)))

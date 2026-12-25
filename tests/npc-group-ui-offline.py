@@ -3,12 +3,13 @@
 from pathlib import Path
 import json,os,subprocess
 from playwright.sync_api import sync_playwright
+from browser_executable import launch_chromium
 ROOT=Path(__file__).resolve().parents[1]
 script=subprocess.check_output(['node','scripts/build_inline_host_fixture.cjs'],cwd=ROOT,text=True)
 script=script.replace("window.__JH_ENTRY=load('/src/index.js','/src/index.js');", "window.__STUDIO_UI=load('/src/index.js','/src/ui/creator-tools.js');")
 rows=[]
 with sync_playwright() as p:
- b=p.chromium.launch(headless=True,executable_path=os.environ.get('JH_CHROMIUM','/usr/bin/chromium'),args=['--no-sandbox','--disable-dev-shm-usage'])
+ b=launch_chromium(p.chromium, headless=True,args=['--no-sandbox','--disable-dev-shm-usage'])
  for width in (390,1280):
   process=subprocess.Popen(['node','scripts/npc_group_ui_bridge.mjs'],cwd=ROOT,text=True,stdin=subprocess.PIPE,stdout=subprocess.PIPE,stderr=subprocess.PIPE,bufsize=1)
   try:
@@ -25,7 +26,7 @@ with sync_playwright() as p:
     before=page.evaluate('window.__STUDIO_STATE.revision');btn=page.locator('[data-creator-action="'+k+'"]');assert btn.is_enabled(),(k,btn.get_attribute('title'));btn.click();page.wait_for_function('n=>window.__STUDIO_STATE.revision===n',arg=before+1);page.wait_for_function('!document.querySelector("[data-creator-field=search]").disabled');return page.evaluate('window.__STUDIO_STATE')
    page.locator('[data-creator-part="npc-combat-panel"]').evaluate('(e)=>e.open=true')
    action('studio-enable')
-   for slug,name in [('browser-foe-a','Browser Foe A'),('browser-foe-b','Browser Foe B'),('browser-ally','Browser Companion')]:
+   for slug,name in [('browser-foe-a','Browser Foe A'),('browser-foe-b','Browser Foe B'),('browser-single-foe','Browser Pair Foe'),('browser-ally','Browser Companion')]:
     field('studio-npc-id',slug);field('studio-npc-name',name);field('studio-npc-role','Wanderer');field('studio-npc-desc','Explicit test NPC');action('studio-npc-define')
    field('studio-ability-id','cloud-fist');field('studio-ability-name','Cloud Fist');field('studio-ability-desc','A physical strike.');select('studio-effect','damage_physical');field('studio-amount',1000000);field('studio-cost',0);field('studio-cooldown',1);action('studio-ability-define')
    action('npc-combat-power');action('npc-combat-enable');action('npc-tactics-enable');action('npc-social-enable');s=action('npc-group-enable');assert s['npcCombat']['party']['policy']=='jianghu-npc-group-v1'
@@ -38,6 +39,9 @@ with sync_playwright() as p:
    for foe in [a,foe_b]:
     select('npc-combat-orb',foe);s=action('npc-combat-claim');assert s['npcCombat']['rewards'][foe]['claimedRevision'] is not None
    assert 'Group victory' in page.locator('[data-creator-part="npc-group-status"]').inner_text()
+   single='encnpc_c_browser-single-foe';select('npc-combat-candidate',single);select('npc-group-second','none');select('npc-group-third','none');select('npc-group-ally',ally);s=action('npc-group-begin');assert s['npcCombat']['party']['encounter']['enemyIds']==[single]
+   s=action('npc-combat-wait');g=s['npcCombat']['party']['encounter'];assert len(g['lastRound']['actions'])==2;assert g['lastRound']['actions'][0]['attackerId']==ally
+   s=action('npc-combat-retreat');assert s['npcCombat']['party']['encounter']['status']=='retreat'
    verification=bridge({'verify':True});assert verification['head']==verification['replay']==verification['import'];assert not errors,errors
    overflow=page.evaluate('document.documentElement.scrollWidth>innerWidth+2');assert not overflow,(width,overflow)
    rows.append({'viewport':width,'commits':verification['revision']-start,'head':verification['head'],'replayAndImportMatch':True,'overflow':overflow,'pageErrors':errors});page.close()

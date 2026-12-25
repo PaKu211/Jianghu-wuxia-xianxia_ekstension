@@ -2,6 +2,7 @@
 import json
 from pathlib import Path
 from playwright.sync_api import sync_playwright
+from browser_executable import launch_chromium
 from atlas_smoke_fixture import build_fixture
 root=Path(__file__).resolve().parents[1]
 html=build_fixture().replace('<script>window.__GEO__=', '<script>window.__geoCalls=0;window.__assetCalls=0;window.__player={locationId:"Amber Brew Village",areaId:"Market Square"};window.__ASSETS__='+json.dumps(json.loads((root/'worldpack/image-assets.json').read_text())).replace('</','<\\/')+';window.__GEO__=',1)
@@ -10,7 +11,7 @@ html=html.replace('return Promise.resolve(window.__ASSETS__||{regions:{},locatio
 html=html.replace("pc_001:{locationId:'Amber Brew Village',areaId:'Market Square'}",'pc_001:window.__player')
 html=html.replace('window.map.open().then(', 'Promise.all([window.map.open(),window.map.open(),window.map.open()]).then(')
 with sync_playwright() as p:
-    browser=p.chromium.launch(headless=True,executable_path='/usr/bin/chromium',args=['--no-sandbox','--disable-dev-shm-usage'])
+    browser=launch_chromium(p.chromium, headless=True,args=['--no-sandbox','--disable-dev-shm-usage'])
     for width in (390,1280):
         page=browser.new_page(viewport={'width':width,'height':844});errors=[]
         page.on('pageerror',lambda e:errors.append(str(e)))

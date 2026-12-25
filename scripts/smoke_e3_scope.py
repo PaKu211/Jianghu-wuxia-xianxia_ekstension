@@ -8,6 +8,7 @@ import pathlib
 import threading
 
 from playwright.sync_api import sync_playwright
+from browser_executable import launch_chromium
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 
@@ -25,9 +26,8 @@ thread.start()
 errors = []
 try:
     with sync_playwright() as playwright:
-        browser = playwright.chromium.launch(
+        browser = launch_chromium(playwright.chromium,
             headless=True,
-            executable_path=os.environ.get("JH_CHROMIUM", "/usr/bin/chromium"),
             args=["--no-sandbox", "--disable-dev-shm-usage"],
         )
         page = browser.new_page(viewport={"width": 390, "height": 850})

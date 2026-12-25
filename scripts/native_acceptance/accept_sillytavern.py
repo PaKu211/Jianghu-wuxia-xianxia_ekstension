@@ -1,7 +1,10 @@
 #!/usr/bin/env python3
 """Real, pinned SillyTavern acceptance. Uses its HTTP/ESM APIs; no host mocks."""
 import argparse,json,pathlib,subprocess,time,urllib.request,shutil,hashlib,traceback,uuid,os
+import sys
+sys.path.insert(0,str(pathlib.Path(__file__).resolve().parents[1]))
 from playwright.sync_api import sync_playwright
+from browser_executable import launch_chromium
 P=argparse.ArgumentParser();P.add_argument('--extension',type=pathlib.Path,required=True);P.add_argument('--output',type=pathlib.Path,required=True);P.add_argument('--widths',default='390,1280');P.add_argument('--local-model',action='store_true');P.add_argument('--package',type=pathlib.Path);a=P.parse_args()
 HOST_ROOT=pathlib.Path(os.environ['JH_NATIVE_HOSTS']).resolve();BASE=HOST_ROOT.parent;HOST=HOST_ROOT/'SillyTavern';OUT=a.output.resolve();a.extension=a.extension.resolve();OUT.mkdir(parents=True,exist_ok=True);DATA=OUT/'host-data';DATA.mkdir(exist_ok=True);target=DATA/'default-user/extensions/jianghu-engine';
 if target.exists():shutil.rmtree(target)
@@ -62,7 +65,7 @@ try:
   else:raise RuntimeError('Local model startup timeout')
  start_server()
  with sync_playwright() as p:
-  browser=p.chromium.launch(headless=True,executable_path=os.environ.get('JH_CHROMIUM','/usr/bin/chromium'),args=['--no-sandbox','--disable-dev-shm-usage'])
+  browser=launch_chromium(p.chromium, headless=True,args=['--no-sandbox','--disable-dev-shm-usage'])
   for width in map(int,a.widths.split(',')):
    results['widths'].append(width);context=browser.new_context(viewport={'width':width,'height':900},accept_downloads=True);page=context.new_page();page.set_default_timeout(30000);errors=[];console=[];network=[]
    page.on('pageerror',lambda e:errors.append(str(e)));page.on('console',lambda m:console.append({'type':m.type,'text':m.text}));page.on('request',lambda r:network.append({'method':r.method,'url':r.url}))

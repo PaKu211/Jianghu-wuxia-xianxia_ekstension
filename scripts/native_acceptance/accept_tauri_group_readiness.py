@@ -13,7 +13,7 @@ import time
 import traceback
 import uuid
 
-from native_tauri_runtime import NativeTauri, HOST
+from native_tauri_runtime import NativeTauri, TARGET, HOST_VERSION, HOST_COMMIT, HOST_BINARY_SHA256, RUNTIME_DESCRIPTION
 
 parser = argparse.ArgumentParser()
 parser.add_argument('--output', type=pathlib.Path, required=True)
@@ -21,16 +21,17 @@ parser.add_argument('--package', type=pathlib.Path, required=True)
 args = parser.parse_args()
 OUT = args.output.resolve()
 OUT.mkdir(parents=True, exist_ok=True)
-TARGET = HOST / 'squashfs-root/usr/bin/data/default-user/extensions/jianghu-engine'
 run_id = uuid.uuid4().hex[:12]
 R = {
     'schema': 'jianghu-native-group-readiness-v1',
-    'hostVersion': '2.4.0',
-    'hostCommit': subprocess.check_output(['git', 'rev-parse', 'HEAD'], cwd=HOST / 'TauriTavern', text=True).strip(),
+    'hostVersion': HOST_VERSION,
+    'hostCommit': HOST_COMMIT,
+    'hostExecutableSha256': HOST_BINARY_SHA256,
     'extensionVersion': json.loads((TARGET / 'manifest.json').read_text())['version'],
     'packageSha256': hashlib.sha256(args.package.read_bytes()).hexdigest(),
     'hostMocked': False,
-    'driver': 'Official group APIs, delivered Creator DOM controls, real WebKitGTK and Rust group store',
+    'driver': 'Official group APIs, delivered Creator DOM controls and the native group store',
+    'runtime': RUNTIME_DESCRIPTION,
     'fileHashes': {p.relative_to(TARGET).as_posix(): hashlib.sha256(p.read_bytes()).hexdigest() for p in sorted(TARGET.rglob('*')) if p.is_file()},
     'runId': run_id,
     'gates': [],

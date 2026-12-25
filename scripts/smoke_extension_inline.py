@@ -7,6 +7,7 @@ import hashlib
 import pathlib
 import subprocess
 from playwright.sync_api import sync_playwright
+from browser_executable import browser_artifact_path, launch_chromium
 
 ROOT=pathlib.Path(__file__).resolve().parents[1]
 script=subprocess.run(['node',str(ROOT/'scripts/build_inline_host_fixture.cjs')],capture_output=True,text=True,check=True).stdout
@@ -15,7 +16,7 @@ page_html='''<!doctype html><html><head><meta name="viewport" content="width=dev
 window.__JH_ST_CONTEXT={chatMetadata:{},chatId:'smoke-local',chat:[],async saveMetadata(){},eventTypes:{},eventSource:{on(){}}};
 </script><script>'''+script+'''</script></body></html>'''
 with sync_playwright() as p:
- browser=p.chromium.launch(headless=True,executable_path='/usr/bin/chromium',args=['--no-sandbox','--disable-dev-shm-usage'])
+ browser=launch_chromium(p.chromium, headless=True,args=['--no-sandbox','--disable-dev-shm-usage'])
  for width in (390,1280):
   page=browser.new_page(viewport={'width':width,'height':850})
   errors=[];page.on('pageerror',lambda e:errors.append(str(e)))
@@ -63,7 +64,7 @@ with sync_playwright() as p:
   page.wait_for_function("document.getElementById('jh-gm-confirm').disabled === false",timeout=12000)
   assert page.locator('#jianghu-state').inner_text().find('Rev 1')>=0
   assert 'Nothing has been saved' in page.locator('#jh-gm-output').inner_text()
-  if width == 390: page.locator('#jh-gm-panel').screenshot(path='/mnt/data/JIANGHU_ENGINE_GM_REVIEW_PREVIEW_v0.6.png')
+  if width == 390: page.locator('#jh-gm-panel').screenshot(path=str(browser_artifact_path('JIANGHU_ENGINE_GM_REVIEW_PREVIEW_v0.6.png')))
   page.locator('#jh-gm-confirm').click()
   page.wait_for_function("document.getElementById('jianghu-state').textContent.includes('Rev 2')",timeout=12000)
   assert page.locator('#jh-gm-confirm').is_disabled()
@@ -103,7 +104,7 @@ with sync_playwright() as p:
   assert page.evaluate("window.__JH_ST_CONTEXT.chatMetadata['jianghu.engine.v1']['head/branch-main'].revision") == 3
   page.wait_for_function("document.querySelector('#jh-archive-select option[value=branch-main]') !== null",timeout=10000)
   assert page.locator('#jh-export-archive').is_enabled()
-  if width==390: page.locator('#jh-reconcile-panel').screenshot(path='/mnt/data/JIANGHU_ENGINE_REWIND_PREVIEW_v0.8.png')
+  if width==390: page.locator('#jh-reconcile-panel').screenshot(path=str(browser_artifact_path('JIANGHU_ENGINE_REWIND_PREVIEW_v0.8.png')))
   # Normal manual review remains available on the new branch.
   page.locator('#jh-gm-input').fill('wait 8 ticks')
   page.locator('#jh-gm-propose').click()
@@ -113,7 +114,7 @@ with sync_playwright() as p:
   assert 'Tick 11' in page.locator('#jianghu-state').inner_text()
   page.locator('#jh-worldpulse-panel').evaluate('(e)=>e.open=true')
   assert page.locator('#jh-worldpulse').inner_text().strip()
-  if width==390:page.locator('#jh-worldpulse-panel').screenshot(path='/mnt/data/JIANGHU_ENGINE_M3_WORLD_PULSE_PREVIEW_v0.7.png')
+  if width==390:page.locator('#jh-worldpulse-panel').screenshot(path=str(browser_artifact_path('JIANGHU_ENGINE_M3_WORLD_PULSE_PREVIEW_v0.7.png')))
   # Malicious GM payload cannot create money or change actor.
   page.locator('#jh-gm-input').fill('{"version":1,"action":{"kind":"ADMIN_GRANT","payload":{"resource":"spirit_stones","amount":999999}}}')
   page.locator('#jh-gm-propose').click()
