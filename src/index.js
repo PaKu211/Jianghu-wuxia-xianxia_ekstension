@@ -38,7 +38,7 @@ import {localNPCIntents,localNewsEvidence} from './world/npc-intelligence.js';
 import {localTradeOffers} from './world/negotiation.js';
 import {getRuleset} from './core/rulesets.js';
 import {discardOwnedNarratorContext} from './ai/prompt-provenance.js';
-import {clearHostPrompt,publishHostPrompt,supportsNarration} from './host/prompt.js';
+import {clearHostPrompt,publishHostPrompt,serverTurnGuard,supportsNarration} from './host/prompt.js';
 import {createHostGMModel,modelAvailable,modelInFlight} from './host/gm-model.js';
 import {directorQuery,worldDirectorHints} from './world/world-director.js';
 import {gmPromptScope} from './ai/adaptive-context.js';
@@ -142,11 +142,15 @@ const panel = ()=>qs('jianghu-panel');
 /** @param {string} message */
 function status(message,error=false){const el=qs('jianghu-status');if(el){el.className=error?'jh-error':'jh-ok';el.textContent=message;}}
 function activate(){
-  if(session.mounted){if(session.suspended){session.resume();control("jianghu-launcher").hidden=false;control("jh-injection").checked=false;void reload();}return;}
+  if(session.mounted){if(session.suspended){session.resume();control("jianghu-launcher").hidden=false;control("jh-injection").checked=false;narratorStatus("Narrator context off");void reload();}return;}
   const launcher=document.createElement('button');launcher.id='jianghu-launcher';launcher.type='button';launcher.setAttribute('aria-label','Open Jianghu Engine');launcher.textContent='江';
   const windowEl=document.createElement('section');windowEl.id='jianghu-panel';windowEl.setAttribute('role','dialog');windowEl.setAttribute('aria-modal','false');windowEl.setAttribute('aria-label','Jianghu Engine');windowEl.hidden=true;
   windowEl.innerHTML=`<div class="jh-head"><h2>Jianghu Engine <small>v${RELEASE_VERSION} · Stories, journeys &amp; cultivation</small></h2><div class="jh-head-buttons"><button type="button" id="jh-overview" aria-label="Back to roleplay overview">Overview</button><button type="button" id="jianghu-close" aria-label="Close panel">✕</button></div></div>
    <div id="jianghu-host" class="jh-muted">Host detection...</div><div id="jianghu-status" role="status" class="jh-muted">Ready.</div>
+   <div class="jh-cell">
+     <label><input type="checkbox" id="jh-injection"> Share campaign context with narrator</label>
+     <p class="jh-muted" id="jh-narrator-link" role="status">Narrator context off</p>
+   </div>
    <div id="jianghu-state"></div>
    <details id="jh-character-setup"><summary>Create a character · choose your story</summary>
    <p class="jh-muted">Begin at the story’s actual location with its items, chosen traits and skills. Review the starting resources before creating your character.</p>
@@ -308,7 +312,6 @@ function activate(){
    <div id="jh-world-results" class="jh-result jh-muted">Enter a search phrase (two characters or more).</div>
    </details>
    <details id="jh-config-panel"><summary>Configuration & diagnostics</summary>
-   <label><input type="checkbox" id="jh-injection"> Inject compact, read-only RPG state into narrator prompt</label>
    <label><input type="checkbox" id="jh-public-lore"> Include matching public lore when needed (no GM secrets)</label>
    <label><input type="checkbox" id="jh-ambient"> Include local world hints and query-matched history (optional; costs prompt budget)</label>
    <label>Context profile <select id="jh-context-profile" aria-label="Narrator context profile"><option value="ultra" selected>Ultra · adaptive minimal context</option><option value="lean">Lean · contextual details</option><option value="balanced">Balanced · full compatibility</option></select></label>
@@ -455,7 +458,7 @@ function activate(){
   control('jh-optimize-save').addEventListener('click',optimizeSaveHistory);
   control('jh-import').addEventListener('click',()=>control('jh-file').click());
   control('jh-file').addEventListener('change',importCampaign);
-  control('jh-injection').addEventListener('change',()=>{updatePreferences({enabled:control('jh-injection').checked});status(`Read-only injection ${preferences.enabled?'ON':'OFF'}`);});
+  control('jh-injection').addEventListener('change',()=>{updatePreferences({enabled:control('jh-injection').checked});narratorStatus(preferences.enabled?'Ready for next turn':'Narrator context off');status(`Read-only injection ${preferences.enabled?'ON':'OFF'}`);});
   control('jh-public-lore').addEventListener('change',()=>{updatePreferences({lore:control('jh-public-lore').checked});status(`Context public lore ${preferences.lore?'ON':'OFF'}`);});
   control('jh-ambient').addEventListener('change',()=>{updatePreferences({ambient:control('jh-ambient').checked});});
   control('jh-token-budget').addEventListener('change',()=>{const node=control('jh-token-budget'),value=selectedContextBudget(node.value);if(value===null){node.value=String(preferences.budget);return;}updatePreferences({budget:value});});
@@ -542,8 +545,22 @@ function activate(){
 // Rebind on a changed event bus or event vocabulary; never accumulate handlers.
 const hostLifecycle=new HostLifecycle({
   isLive:()=>session.mounted&&!session.suspended,
-  onChatChanged:()=>{session.invalidate();clearNarrativeDrafts();control('jh-native-download').disabled=true;control('jh-native-report').hidden=true;control('jh-narrative-note').value='';control('jh-narrative-confirm').checked=false;abortGMRequest();clearPrompt();gmHandoff='';clearChatDraft({clearInput:true});clearGMReview();record=null;active=null;repo=null;chatGuard=null;guardStatus=null;render();status('Chat changed. Checking campaign…');if(!panel()?.hidden||preferences.enabled)void reload();},
-  onMessageChanged:()=>{abortGMRequest();clearPrompt();if((!panel()?.hidden||preferences.enabled)&&!gmPending&&!actionPending)void reload();},
+  onAfterCommands:async(type,options,dryRun)=>{
+    if(!options||typeof options!=='object'||!('serverOwned' in options)||options.serverOwned!==true)return;
+    clearPrompt();
+    if(!preferences.enabled)return;
+    narratorStatus(!record?'Multihog · open or create a campaign first':'Multihog · context skipped');
+    try{
+      const current=()=>(/** @type {import('./host/adapter-contracts.js').HostRoot} */(globalThis)).SillyTavern?.getContext?.();
+      const guard=serverTurnGuard(type,options,dryRun,()=>current()?.getCurrentChatId?.());
+      // Pending input is not in chat yet. Never use a draft or the previous turn as the query.
+      if(guard)await stageNarrator([],type,guard);
+    }catch{ /* A failed context lookup must not cancel the player's turn. */ }
+  },
+  onChatChanged:()=>{narratorStatus(preferences.enabled?'Chat changed · waiting for next turn':'Narrator context off');session.invalidate();clearNarrativeDrafts();control('jh-native-download').disabled=true;control('jh-native-report').hidden=true;control('jh-narrative-note').value='';control('jh-narrative-confirm').checked=false;abortGMRequest();clearPrompt();gmHandoff='';clearChatDraft({clearInput:true});clearGMReview();record=null;active=null;repo=null;chatGuard=null;guardStatus=null;render();status('Chat changed. Checking campaign…');if(!panel()?.hidden||preferences.enabled)void reload();},
+  onMessageChanged:event=>{
+    if(event==='MESSAGE_RECEIVED'&&preferences.enabled)narratorStatus('Host received a message · model use of context unverified');
+    abortGMRequest();clearPrompt();if((!panel()?.hidden||preferences.enabled)&&!gmPending&&!actionPending)void reload();},
   onGenerationChanged:generating=>{if(generating)abortGMRequest();clearPrompt();syncGMControls();rpgAdventure?.refresh(rpgAdventureStatus());creatorTools?.refresh(rpgAdventureStatus());}
 });
 // Public teardown for integration testing / host adapters; host native disable
@@ -1130,12 +1147,20 @@ async function onSearch(e){
 // fresh campaign/host check. No API request or campaign write from interceptor.
 /** @param {unknown} chat @param {unknown} _maxContext @param {unknown} _abort @param {unknown} type */
 async function generateInterceptor(chat,_maxContext,_abort,type){
+  return stageNarrator(chat,type);
+}
+/** @param {string} message */
+function narratorStatus(message){
+  const el=qs('jh-narrator-link');if(el)el.textContent=message;
+}
+/** @param {unknown} chat @param {unknown} type @param {null|(()=>boolean)} [serverGuard] */
+async function stageNarrator(chat,type,serverGuard=null){
   clearPrompt();const generation=promptEpoch;
   if(!Array.isArray(chat))return;
   discardOwnedNarratorContext(chat);
   if(!session.mounted||session.suspended||session.loadingTicket||actionPending||gmPending||!preferences.enabled||!supportsNarration(type)||!record||!active)return;
   const current=record,scope=active,runEpoch=session.epoch,settings=preferences,repository=repo,manager=chatGuard;
-  const valid=()=>session.mounted&&!session.suspended&&!session.loadingTicket&&!actionPending&&!gmPending&&generation===promptEpoch&&session.epoch===runEpoch&&record===current&&active===scope&&preferences===settings&&repo===repository&&chatGuard===manager&&settings.enabled;
+  const valid=()=>(!serverGuard||serverGuard())&&session.mounted&&!session.suspended&&!session.loadingTicket&&!actionPending&&!gmPending&&generation===promptEpoch&&session.epoch===runEpoch&&record===current&&active===scope&&preferences===settings&&repo===repository&&chatGuard===manager&&settings.enabled;
   const isCurrent=async()=>{if(!valid())return false;try{await scope.storage.assertCurrent();return valid();}catch{return false;}};
   if(!await isCurrent())return;
   if(manager){try{const check=await manager.inspect(await currentHost());if(check.status!=='intact')return;}catch{return;}}
@@ -1143,7 +1168,9 @@ async function generateInterceptor(chat,_maxContext,_abort,type){
   if(!result||!valid())return;
   const ctx=(/** @type {import('./host/adapter-contracts.js').HostRoot} */(globalThis)).SillyTavern?.getContext?.();
   if(!capabilities().promptReady||!hostLifecycle.promptSource||ctx?.eventSource!==hostLifecycle.promptSource)return;
-  publishHostPrompt(ctx,result.text,isCurrent);
+  if(valid()&&publishHostPrompt(ctx,result.text,isCurrent,!!serverGuard)){
+    narratorStatus((serverGuard?'Multihog':'SillyTavern')+` · context staged · Rev ${current.state.revision} · ${result.bytes} bytes (delivery unverified)`);
+  }
 }
 /** @type {typeof globalThis & {jianghuGenerateInterceptor?:typeof generateInterceptor}} */
 const generationHost=globalThis;

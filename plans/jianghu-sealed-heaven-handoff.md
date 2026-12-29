@@ -1,6 +1,6 @@
 # Jianghu × Sealed Heaven — Progress and Handoff
 
-**Updated:** 2026-12-24
+**Updated:** 2026-12-29
 **Workspace:** `D:\projek\Jianghu-wuxia-xianxia_ekstension-multihog-jianghu`
 **Branch:** `multihog-jianghu` (local branch created from `main`)
 **Remote:** `origin` → `https://github.com/PaKu211/Jianghu-wuxia-xianxia_ekstension.git`; `multihog-jianghu` tracks `origin/multihog-jianghu`.
@@ -12,6 +12,17 @@ Make the user-supplied Sealed Heaven world playable through the existing Jianghu
 The supplied archive catalog is byte-identical to the target `worldpack/New World.json` (SHA-256 `c5990bafbc0f76fedc5594219d5c7dbe612f011f4d07cecb6d9e16b45b6e0072`), so a new importer is not needed. The existing White Jade first-lesson path is already playable; build on it rather than duplicating it. Source JS / inline trigger scripts are untrusted data and must never be evaluated or executed.
 
 Fresh-session navigation: start at the repository-root [`AGENTS.md`](../AGENTS.md). This handoff is the canonical live implementation, verification, blocker, and next-slice record. The broader [full-assimilation roadmap](jianghu-multihog-full-assimilation.md#current-status-addendum) retains its original phases; its dated addendum supersedes only the stale workspace/progress snapshot.
+
+### 2026-12-29 • Multihog narrator and atlas preview
+
+Base main 20d3611. Prioritize existing host facilities and data-driven lore. Server-owned turns use the Quick Reply before-generation event and script injection namespace. Standard ST keeps the interceptor. Context sharing remains opt-in and read-only. Added an atlas locator and destination inspection, plus an optional compact World Info exporter. No save schema or ability policy changes. See [preview guide](../docs/MULTIHOG-PREVIEW.md). Live host and provider acceptance remain open.
+
+The initial White Jade browser fixture returned zero eligible prompt slots. After the fix, one system context reached the upstream composer at cec96fb. WAIT changed the committed revision and switching chats cleared the slot. Server mode uses an empty lookup query because pending input is unavailable. Native World Info can match the current message.
+
+- VOYAGE_WORLD="worldpack/New World.json" node --test tests/{compact-world-info,multihog-narrator,session-g103u1,controls-g103u2,host-*,narrator-g103u4,first-lesson-e3,gm-native-prompt-g11,prompt-provenance,context-g*,living-context,native-preflight-g11}.test.js passed 114/114. node --test tests/map-layout.test.js passed 8/8.
+- node_modules/.bin/tsc and node_modules/.bin/tsc -p tsconfig.boundaries.json completed without diagnostics.
+- With JH_CHROMIUM=/tmp/chromium, MULTIHOG_ROOT=../mh python3 -B tests/multihog-narrator-ui.py, python3 -B tests/narrative-preferences-ui.py, python3 tests/map-player-ui.py and python3 scripts/smoke_atlas_browser.py passed. The browser event bus and storage were simulated. Packaged ESM load, disable and re-enable passed in isolated Chromium.
+- Next verify native one-on-one metadata readback, actual provider input and response, then group chat. Full repository suite was not rerun. The earlier Windows workspace below is historical.
 
 ## Latest development slice — 2026-12-24 — Soul Ward Ritual policy v50
 

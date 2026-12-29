@@ -94,6 +94,7 @@ export const CONTROL_TAGS=Object.freeze(/** @type {const} */ ({
   'jh-herb-gather':'button',
   'jh-herb-sell':'button',
   'jh-import':'button',
+  'jh-narrator-link':'p',
   'jh-injection':'input',
   'jh-intelligence-panel':'details',
   'jh-life-enable':'button',

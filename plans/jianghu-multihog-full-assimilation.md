@@ -177,9 +177,13 @@ Planning research only. No source code copied, no repo history changed, no depen
 
 ## Current Status Addendum
 
-**Updated:** 2026-12-24
+**Updated:** 2026-12-29
 
 This addendum supersedes only the workspace and execution-state snapshot above. Preserve the original roadmap phases, assumptions, and release gates as historical planning context.
+
+### 2026-12-29 • Multihog narrator and atlas preview
+
+Base main 20d3611. Prioritize existing host facilities and data-driven lore. Server-owned turns use the Quick Reply before-generation event and script injection namespace. Standard ST keeps the interceptor. Context sharing remains opt-in and read-only. Added an atlas locator and destination inspection, plus an optional compact World Info exporter. No save schema or ability policy changes. See [preview guide](../docs/MULTIHOG-PREVIEW.md). Live host and provider acceptance remain open.
 
 ### Continued bounded development — 2026-12-24 — Soul Ward Ritual policy v50
 

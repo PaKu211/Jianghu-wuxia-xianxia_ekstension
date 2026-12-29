@@ -243,3 +243,30 @@
 #jianghu-panel #jh-creator-root :focus-visible {outline:2px solid #d9bf7c;outline-offset:2px}
 @media(max-width:700px){#jianghu-panel .jh-creator-grid {grid-template-columns:1fr}#jianghu-panel .jh-creator-bonus {grid-template-columns:minmax(0,1fr) minmax(0,1.4fr)}#jianghu-panel .jh-creator-bonus input {grid-column:1}#jianghu-panel .jh-creator-bonus button {grid-column:2}}
 @media(max-width:360px){#jianghu-panel .jh-creator-fields {grid-template-columns:1fr}}
+
+/* Atlas: distinguish the actual position from a destination being inspected. */
+#jianghu-panel .jh-map .jh-atlas-home:not([hidden]) {
+  display:grid;grid-template-columns:16px minmax(0,1fr) auto;align-items:center;gap:10px;
+  width:100%;margin:0 0 12px;padding:12px;text-align:left;
+  background:linear-gradient(110deg,#153832,#102327);border:1px solid #397565;color:#e6fff3;
+}
+#jianghu-panel .jh-map .jh-atlas-home:hover {border-color:#89dbc0}
+#jianghu-panel .jh-map .jh-atlas-beacon {
+  width:10px;height:10px;border-radius:50%;background:#84f1ce;box-shadow:0 0 0 4px #295c53,0 0 12px #69dbaf80;
+}
+#jianghu-panel .jh-map .jh-atlas-home-place {display:grid;gap:3px;font:12px/1.35 system-ui,sans-serif;color:#c4dfd7;overflow-wrap:anywhere}
+#jianghu-panel .jh-map .jh-atlas-home-place strong {font-size:16px;color:#f2fff8}
+#jianghu-panel .jh-map .jh-atlas-home-place small,
+#jianghu-panel .jh-map .jh-atlas-destination small {font:700 10px/1.4 system-ui,sans-serif;text-transform:uppercase;letter-spacing:.11em;color:#8ce6c6}
+#jianghu-panel .jh-map .jh-atlas-center {font:600 12px system-ui,sans-serif;color:#9ce8cf}
+#jianghu-panel .jh-map .jh-atlas-destination:not([hidden]) {display:flex;gap:4px 10px;align-items:baseline;flex-wrap:wrap;margin:0 0 9px;padding-left:10px;border-left:2px solid #e6bb71;color:#ffe4b5;overflow-wrap:anywhere;font-size:15px}
+#jianghu-panel .jh-map .jh-atlas-destination small {color:#e6bb71}
+#jianghu-panel .jh-map .jh-atlas-player-ring {stroke:#84f1ce;filter:drop-shadow(0 0 3px #061c17)}
+#jianghu-panel .jh-map .jh-atlas-location-active:not(.jh-atlas-location-player) .jh-atlas-dot {fill:#ffda8a;stroke:#5d4216}
+#jianghu-panel .jh-map .jh-atlas-title {white-space:normal;overflow-wrap:anywhere;font-size:13px;color:#c2d5ce}
+@media(max-width:530px){
+  #jianghu-panel .jh-map .jh-atlas-filters {display:grid;grid-template-columns:1fr 2fr}
+  #jianghu-panel .jh-map .jh-atlas-filters .jh-atlas-filter {font-size:11px;min-height:40px;white-space:normal;padding:4px}
+  #jianghu-panel .jh-map .jh-atlas-tabs .jh-atlas-tab {padding:4px 2px;letter-spacing:0;min-height:42px}
+  #jianghu-panel .jh-map .jh-atlas-search {font-size:16px}
+}

@@ -103,6 +103,17 @@ export function mountWorldMap(host,{getState=()=>null,onMove=async()=>{}}={}){
   const artToggle=dom('label','jh-atlas-art-toggle');
   const artCheck=dom('input');artCheck.type='checkbox';artCheck.checked=false;
   artToggle.append(artCheck,dom('span','','Original map artwork (optional)'));toolbar.append(artToggle);
+  const home=dom('button','jh-atlas-home');
+  home.type='button';home.hidden=true;
+  const homeLabel=dom('span','jh-atlas-home-place');
+  home.append(dom('span','jh-atlas-beacon'),homeLabel,dom('span','jh-atlas-center','Recenter'));
+  home.addEventListener('click',()=>{
+    const id=getState()?.actors?.pc_001?.locationId;
+    if(!id||!geo?.locations?.[id]?.known)return;
+    search.value='';activeFilter='all';followPlayer();activateLocation(id);
+  });
+  const destination=dom('div','jh-atlas-destination');
+  destination.setAttribute('role','status');
   const title=dom('div','jh-atlas-title');title.textContent='Mortal Realm';
   const canvas=dom('div','jh-atlas-canvas');
   const compass=dom('span','jh-atlas-compass','北');compass.setAttribute('aria-label','North');canvas.append(compass);
@@ -130,7 +141,7 @@ export function mountWorldMap(host,{getState=()=>null,onMove=async()=>{}}={}){
   const directoryItems=dom('div','jh-atlas-directory-cards');directory.append(directoryHeading,directoryItems);
   const details=dom('div','jh-map-details');
   const credits=dom('p','jh-atlas-credits');const codex=dom('a','','Explore the original Codex of the Jianghu');codex.href='https://thesealedheavens.pages.dev/#/map';codex.target='_blank';codex.rel='noopener noreferrer';credits.append(codex);
-  root.append(realmTabs,filters,toolbar,title,canvas,foot,roadStatus,notice,directory,details,credits);host.append(root);
+  root.append(home,realmTabs,filters,toolbar,title,destination,canvas,foot,roadStatus,notice,directory,details,credits);host.append(root);
 
   function applyView(){
     ({zoom,tx,ty}=clampAtlasTransform(zoom,tx,ty));
@@ -258,6 +269,19 @@ export function mountWorldMap(host,{getState=()=>null,onMove=async()=>{}}={}){
   function paint(){
     if(!atlas||!geo)return;
     const player=getState()?.actors?.pc_001;lastPlayerLocation=player?.locationId??'';lastPlayerArea=player?.areaId??'';
+    const current=geo.locations[lastPlayerLocation];
+    home.hidden=!current?.known;
+    homeLabel.replaceChildren();
+    if(current?.known){
+      homeLabel.append(dom('small','','Your location'),dom('strong','',current.name),
+        dom('span','',[lastPlayerArea,current.region].filter(Boolean).join(' · ')));
+    }
+    const target=selected();
+    destination.hidden=!target?.known || target.id===lastPlayerLocation;
+    destination.replaceChildren();
+    if(target?.known && !destination.hidden){
+      destination.append(dom('small','','Inspecting'),dom('strong','',target.name));
+    }
     for(const [key,btn] of tabButtons){const on=key===realm;btn.setAttribute('aria-selected',String(on));btn.classList.toggle('is-active',on);}
     for(const [key,btn] of filterButtons){const on=key===activeFilter;btn.setAttribute('aria-pressed',String(on));btn.classList.toggle('is-active',on);}
     mapMarkers.replaceChildren();
@@ -300,13 +324,17 @@ export function mountWorldMap(host,{getState=()=>null,onMove=async()=>{}}={}){
       const g=svg('g',{role:'button',tabindex:0,'aria-label':`Location ${l.name}`});
       g.setAttribute('class',`jh-atlas-location jh-atlas-pin-${l.complexityType||'simple'}${isSelected?' jh-atlas-location-active':''}${isCurrent?' jh-atlas-location-player':''}`);
       g.append(svg('circle',{cx:x,cy:y,r:17,class:'jh-atlas-hit'}),svg('circle',{cx:x,cy:y,r:isSelected?11:7,class:'jh-atlas-dot'}));
-      if(isCurrent)g.append(svg('circle',{cx:x,cy:y,r:15,class:'jh-atlas-player-ring'}));
+      if(isCurrent){
+        g.setAttribute('aria-current','location');
+        selectionLayer.append(svg('circle',{cx:x,cy:y,r:16,class:'jh-atlas-player-ring','pointer-events':'none'}));
+      }
       S(g,`${l.name} — ${l.region}`);
       g.addEventListener('click',()=>activateLocation(l.id));
       g.addEventListener('keydown',e=>{if(preventSelect(e))activateLocation(l.id);});
       markerLayer.append(g);
       if(isSelected){
-        const text=svg('text',{x:x+14,y:y-14,class:'jh-atlas-selected-label'});text.textContent=l.name;selectionLayer.append(text);
+        const left=x>ATLAS_SIZE/2;
+        const text=svg('text',{x:x+(left?-16:16),y:y<40?y+30:y-16,'text-anchor':left?'end':'start',class:'jh-atlas-selected-label'});text.textContent=l.name;selectionLayer.append(text);
       }
     }
     const count=atlas.locations.length;
@@ -387,7 +415,7 @@ export function mountWorldMap(host,{getState=()=>null,onMove=async()=>{}}={}){
     const match=Object.values(geo?.locations||{}).find(l=>l.known && l.name.toLocaleLowerCase()===search.value.trim().toLocaleLowerCase());
     if(!match||!geo)return;
     if(realm!==match.realm){realm=match.realm;realms.value=realm;atlas=realmAtlas(geo,realm);resetView();}
-    search.value='';activateLocation(match.id);
+    search.value='';activeFilter='all';activateLocation(match.id);
   });
   artCheck.addEventListener('change',async()=>{
     const request=++artRequest;

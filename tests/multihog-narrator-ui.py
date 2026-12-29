@@ -1,0 +1,115 @@
+#!/usr/bin/env python3
+"""Real extension UI, simulated Multihog server-owned turn. No live provider."""
+import json
+import os
+from pathlib import Path
+import subprocess
+
+from playwright.sync_api import sync_playwright
+from browser_executable import launch_chromium
+
+ROOT = Path(__file__).resolve().parents[1]
+script = subprocess.check_output(
+    ['node', 'scripts/build_inline_host_fixture.cjs'], cwd=ROOT, text=True
+)
+entry = "window.__JH_ENTRY=load('/src/index.js','/src/index.js');"
+assert script.count(entry) == 1
+script = script.replace(entry, """
+__ctx.eventTypes.GENERATION_AFTER_COMMANDS = 'after_commands';
+__ctx.getCurrentChatId = () => __ctx.chatId === 'opening' ? 'id' : 'other-id';
+window.turn = async (options = {}, dryRun = false) => {
+    const opts = {serverOwned:true, chatId:'id', signal:new AbortController().signal, ...options};
+    for (const listener of __events.get('after_commands') || []) {
+        await listener('normal', opts, dryRun);
+    }
+    // Multihog public/script.js collects qualifying slots immediately, without filter callbacks.
+    return [...__slots].filter(([key, slot]) => key.startsWith('script_inject_') && slot.value.trim())
+        .map(([key, slot]) => [key, slot.value]);
+};
+window.hasPrompt = () => [...__slots.values()].some(slot => slot.value.trim());
+""" + entry)
+html = (
+    '<!doctype html><html><head><meta charset="UTF-8"><meta name="viewport" '
+    'content="width=device-width,initial-scale=1"><style>'
+    + (ROOT / 'src/ui/style.css').read_text()
+    + '</style></head><body><script>window.__JH_ST_CONTEXT={chatMetadata:{},'
+    'chatId:"opening",chat:[]};</script><script>' + script + '</script></body></html>'
+)
+
+
+def exercise(page):
+    errors = []
+    page.on('pageerror', lambda e: errors.append(str(e)))
+    page.route('https://jianghu.fixture/', lambda route: route.fulfill(
+        content_type='text/html; charset=utf-8', body=html))
+    page.goto('https://jianghu.fixture/', wait_until='domcontentloaded')
+    page.locator('#jianghu-launcher').click()
+    page.locator('#jh-character-setup').evaluate('(e)=>e.open=true')
+    page.locator('#jh-character-story').select_option('White Jade Initiate')
+    page.locator('#jh-character-name').fill('Lin Yue')
+    page.locator('#jh-character-create').click()
+    page.wait_for_function("document.querySelector('#jianghu-state').textContent.includes('Rev 1')")
+    assert page.evaluate('turn()') == [], 'Injection must remain opt-in'
+    page.locator('#jh-config-panel').evaluate('(e)=>e.open=true')
+    page.locator('#jh-injection').check()
+    default_turn = page.evaluate('turn()')
+    assert len(default_turn) == 1 and 'White Jade' in default_turn[0][1]
+    page.locator('#jh-token-budget').select_option('600')
+    before = page.evaluate('turn()')
+    assert len(before) == 1 and before[0][0] == 'script_inject_jianghu.engine.v1.narrator', before
+    status = page.locator('#jh-narrator-link')
+    assert 'Multihog · context staged' in status.text_content(), status.text_content()
+    assert 'White Jade' in before[0][1], before
+    assert not page.evaluate('window.__JH_HOST_SLOT()?.value'), 'Duplicate standard prompt'
+    page.evaluate("__JH_HOST_EMIT('GENERATION_STARTED')")
+    assert not page.evaluate('hasPrompt()')
+    page.evaluate("__JH_HOST_EMIT('GENERATION_ENDED')")
+    page.locator('#jh-actions [data-kind="WAIT"]').click()
+    page.wait_for_function("document.querySelector('#jianghu-state').textContent.includes('Rev 2')")
+    after = page.evaluate('turn()')
+    assert len(after) == 1 and after[0][1] != before[0][1], (before, after)
+    assert 'WAIT:' in after[0][1] and 'CHARACTER_CREATE:' not in after[0][1], after
+    if os.environ.get('MULTIHOG_ROOT'):
+        module = Path(os.environ['MULTIHOG_ROOT']).resolve() / 'public/scripts/multihog/prompt-snapshot.js'
+        subprocess.run(['node', '--input-type=module', '-e', """
+            import assert from 'node:assert/strict';
+            import { readFileSync } from 'node:fs';
+            const {composeNarratorMessages} = await import(process.argv[1]);
+            for (const content of JSON.parse(readFileSync(0,'utf8'))) {
+                const extensionPrompts = [{content, position:'inChat', depth:0, role:'system'}];
+                const messages = composeNarratorMessages({extensionPrompts});
+                assert.equal(messages.filter(m=>m.role==='system' && m.content===content).length,1);
+                assert.ok(!JSON.stringify(composeNarratorMessages({extensionPrompts,skipWIAN:true})).includes('JIANGHU_STATE_READ_ONLY'));
+            }
+        """,module.as_uri()],input=json.dumps([default_turn[0][1],before[0][1],after[0][1]]),text=True,check=True)
+    assert page.evaluate('turn({chatId:"stale"})') == []
+    assert page.evaluate('turn({skipWIAN:true})') == []
+    assert page.evaluate('turn({}, true)') == []
+    assert page.evaluate('turn({serverOwned:false})') == []
+    assert page.evaluate('turn()') == after
+    page.evaluate("__JH_HOST_EMIT('MESSAGE_RECEIVED')")
+    assert 'Host received a message' in status.text_content(), status.text_content()
+    assert not page.evaluate('hasPrompt()')
+    page.wait_for_function("async () => (await turn()).length === 1")
+    assert page.evaluate('turn()') == after
+    page.evaluate("""() => {
+        __JH_ST_CONTEXT.chatId='other';
+        __JH_ST_CONTEXT.chatMetadata={};
+        __JH_HOST_EMIT('CHAT_CHANGED');
+    }""")
+    assert not page.evaluate('hasPrompt()'), 'Narration leaked to another chat'
+    page.wait_for_function("document.querySelector('#jianghu-state').textContent.includes('No campaign')")
+    assert page.evaluate('turn({chatId:"other-id"})') == []
+    assert not errors, errors
+    assert not page.evaluate('document.documentElement.scrollWidth > innerWidth + 2')
+
+
+with sync_playwright() as playwright:
+    browser = launch_chromium(playwright.chromium, headless=True,
+                              args=['--no-sandbox', '--disable-dev-shm-usage'])
+    for width in (390, 1280):
+        page = browser.new_page(viewport={'width': width, 'height': 900})
+        exercise(page)
+        page.close()
+        print(json.dumps({'fixture': 'Multihog White Jade', 'width': width, 'pass': True}))
+    browser.close()
