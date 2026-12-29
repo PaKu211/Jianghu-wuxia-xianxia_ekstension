@@ -131,6 +131,21 @@ def exercise(page):
     assert not page.evaluate('hasPrompt()'), 'Narration leaked to another chat'
     page.wait_for_function("document.querySelector('#jianghu-state').textContent.includes('No campaign')")
     assert page.evaluate('turn({chatId:"other-id"})') == []
+    page.locator('#jh-create').click(timeout=4000)
+    page.wait_for_function("document.querySelector('#jianghu-state').textContent.includes('Rev 0')",timeout=4000)
+    page.locator('#jh-fight').evaluate('e=>e.open=true')
+    page.wait_for_function("document.querySelector('#jh-fight-choice').options.length>1",timeout=4000)
+    moves=page.locator('#jh-fight-choice')
+    attack=moves.evaluate("e=>Array.from(e.options).find(o=>o.text.includes('basic sword'))?.value")
+    assert attack,moves.text_content()
+    moves.select_option(attack)
+    page.locator('#jh-fight-run').click(timeout=4000)
+    page.wait_for_function("document.querySelector('#jianghu-state').textContent.includes('Rev 1')",timeout=4000)
+    exchange=page.evaluate('turn({chatId:"other-id"})')
+    assert len(exchange)==1 and 'Player decides the next move' in exchange[0][1],exchange
+    result=page.locator('#jh-fight-result').text_content()
+    assert 'basic sword' in exchange[0][1] and result and result in exchange[0][1],(result,exchange)
+    assert page.locator('#jh-fight-run').is_disabled()
     assert not errors, errors
     assert not page.evaluate('document.documentElement.scrollWidth > innerWidth + 2')
 

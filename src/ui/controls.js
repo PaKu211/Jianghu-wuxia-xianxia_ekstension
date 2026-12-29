@@ -97,6 +97,7 @@ export const CONTROL_TAGS=Object.freeze(/** @type {const} */ ({
   'jh-narrator-link':'p',
   'jh-injection':'input',
   'jh-turn-review':'button',
+  'jh-fight':'details','jh-fight-choice':'select','jh-fight-run':'button','jh-fight-result':'p',
   'jh-retreat':'details','jh-retreat-target':'input','jh-retreat-run':'button','jh-retreat-stop':'button','jh-retreat-result':'p',
   'jh-intelligence-panel':'details',
   'jh-life-enable':'button',

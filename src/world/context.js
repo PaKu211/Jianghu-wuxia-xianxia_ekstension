@@ -294,6 +294,8 @@ export function composeLegacyNarratorContext(state,{index=null,query='',regionId
   // location. Use the compact projection, retaining its explicit overflow signal.
   if(sumBytes(base+note)>maxBytes)return {...composeNarratorContext(state,{index,query,regionId,lastEvent,memories,budgetTokens:budget,includeAmbient,narrative:style,profile:'ultra'}),fallbackProfile:/** @type {const} */('ultra')};
   text+=note;
+  const scene=fightCue(state,lastEvent);if(sumBytes(text+scene)<=maxBytes)text+=scene;
+  else if(scene&&sumBytes(text+'\nPlayer decides the next move.')<=maxBytes)text+='\nPlayer decides the next move.';
   text=appendCleansing(state,text,maxBytes);
   text=appendSealField(state,text,maxBytes);
   text=appendHuaResponse(state,text,maxBytes);
@@ -468,6 +470,43 @@ function compactBase(state,profile,query='',event=null){
   ];
   return base.join('\n');
 }
+/** Situational guidance only. No generated movements, injuries or extra rolls.
+ * @param {PresentationState} state @param {PresentationEvent|null|undefined} event */
+function fightCue(state,event){
+  if(!event?.eventHash||event.eventHash!==state.eventHeadHash||!currentEvent(state,event))return '';
+  const kind=event.kind??'';
+  if(!['ATTACK','COMBAT_EQUIPPED_ATTACK','COMBAT_CAST','NPC_COMBAT_STRIKE','NPC_COMBAT_BEGIN','NPC_COMBAT_RETREAT','NPC_COMBAT_YIELD','SPAR_TRAINING'].includes(kind))return '';
+  const c=event.payload?.combatCommand,d=c?.payload;
+  const actor=typeof c?.actorId==='string'?state.actors[c.actorId]:null;
+  const id=d?.targetId??d?.npcId??state.npcCombat?.active?.npcId;
+  const target=typeof id==='string'&&Object.hasOwn(state.actors,id)?state.actors[id]:null;
+  const technique=d?.techniqueId??d?.name;
+  const facts=[
+    actor?'By '+safeAtom(actor.displayName,36):'',
+    typeof technique==='string'?safeAtom(technique.replaceAll('_',' '),45):'',
+    target?safeAtom(target.displayName,36)+' HP '+amount(target.hp)+'/'+amount(target.maxHp):'',
+    state.npcCombat?.active?safeAtom(state.npcCombat.active.stakes,18):'',
+  ].filter(Boolean);
+  const pc=state.actors.pc_001;
+  const summary=String(event.payload?.summary??'');
+  const angles=[
+    'ground the exchange in the terrain and footing',
+    'show distance, timing and what the opponent can see',
+    'contrast intent with the outcome through sound and motion',
+    'let posture and breath reveal tactical pressure'
+  ];
+  let angle=angles[Number.parseInt(event.eventHash.slice(-4),16)%angles.length]??angles[0];
+  if(!pc.alive||target?.alive===false)angle='show the aftermath without giving a fallen fighter another move';
+  else if(kind==='NPC_COMBAT_RETREAT'||kind==='NPC_COMBAT_YIELD')angle='show the disengagement and its social consequences';
+  else if(kind==='SPAR_TRAINING')angle='show a controlled practice exchange without inventing injury';
+  else if(/absorbed|reduced|prevented/i.test(summary))angle='show how the defense changed the impact';
+  else if(/^Missed/.test(summary)&&pc.qi*4<=pc.maxQi)angle='show the missed line and the strain of low Qi. Leave the opening unresolved';
+  else if(pc.hp*4<=pc.maxHp)angle='convey danger through breathing and stance';
+  else if(pc.qi*4<=pc.maxQi)angle='make scarce Qi tangible in the rhythm of the fight';
+  else if(/^Missed/.test(summary))angle='show the missed line and an opening, without resolving a counter';
+  else if(target&&target.hp*4<=target.maxHp)angle='show the opponent under pressure without assuming surrender';
+  return '\n'+(facts.length?facts.join(' · ')+'. ':'')+'If not already narrated, '+angle+'. No extra outcome. Player decides the next move.';
+}
 /** @param {PresentationState} state @param {PresentationEvent|null|undefined} event */
 function shortReceipt(state,event){
   if(!event||!currentEvent(state,event))return '';
@@ -501,6 +540,9 @@ export function composeNarratorContext(state,options={}){
   if(sumBytes(text)>maxBytes)text=text.replace(/\nsource bag [^\n]+/,'');
   const essentialBytes=sumBytes(text);
   if(essentialBytes>maxBytes)return {text,estimatedTokens:conservativeTokenEstimate(text),loreCount:0,profile,bytes:essentialBytes,overBudget:true,minimumBudget:Math.ceil(essentialBytes/3)};
+  const scene=fightCue(state,event);
+  if(sumBytes(text+scene)<=maxBytes)text+=scene;
+  else if(scene&&sumBytes(text+'\nPlayer decides the next move.')<=maxBytes)text+='\nPlayer decides the next move.';
   text=appendCleansing(state,text,maxBytes);
   text=appendSealField(state,text,maxBytes);
   text=appendHuaResponse(state,text,maxBytes);

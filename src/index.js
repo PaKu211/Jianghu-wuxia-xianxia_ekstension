@@ -1,3 +1,4 @@
+import {fightChoices} from './ui/fight.js';
 import {retreatStop} from './ui/retreat.js';
 import {quickIntent,turnPreview} from './ai/quick-intent.js';
 import {parseNarrativePreferences} from './world/narrative-preferences.js';
@@ -142,6 +143,7 @@ function syncGMControls(){
       }).catch(()=>{ /* Unavailable or already consumed turns stay hidden. */ });
     }
   }
+  syncFight();
   const train=qs('jh-retreat-run');if(train)train.disabled=disabled;
   syncPlanControls(disabled);
 }
@@ -181,6 +183,12 @@ function activate(){
    </div>
    <button type="button" class="jh-primary" id="jh-turn-review" hidden>Review last turn</button>
    <div id="jianghu-state"></div>
+   <details id="jh-fight"><summary>Combat · choose one exchange</summary>
+    <p class="jh-muted">A live attack can injure or kill. A controlled spar is nonlethal. Each choice resolves one action and any immediate response.</p>
+    <label>Available moves <select id="jh-fight-choice"></select></label>
+    <button type="button" id="jh-fight-run" disabled>Resolve move</button>
+    <p id="jh-fight-result" role="status"></p>
+   </details>
    <details id="jh-retreat"><summary>Cultivation · train to a target</summary>
     <label>Target progress (%) <input id="jh-retreat-target" type="number" min="1" max="100" step="1" value="100"></label>
     <p class="jh-muted">Each session advances world time and saves separately. Stops at the target or an interruption. Breakthrough stays manual.</p>
@@ -254,7 +262,7 @@ function activate(){
    <button data-kind="MEDITATE" data-payload="{}">Meditate</button>
    <button data-kind="WAIT" data-payload='{"ticks":1}'>Wait 1 tick</button>
    <button data-kind="BREAKTHROUGH" data-payload="{}">Breakthrough</button>
-   <button data-kind="ATTACK" data-payload='{"targetId":"npc_001","techniqueId":"basic_sword"}'>Sword attack · can injure or kill</button>
+
    <button data-kind="PURCHASE" data-payload='{"itemId":"training_herb","quantity":1}'>Buy training herb</button>
    <button data-kind="USE_ITEM" data-payload='{"itemId":"training_herb"}'>Use training herb</button>
    </div></details>
@@ -493,6 +501,15 @@ function activate(){
   control('jh-optimize-save').addEventListener('click',optimizeSaveHistory);
   control('jh-import').addEventListener('click',()=>control('jh-file').click());
   control('jh-file').addEventListener('change',importCampaign);
+  control('jh-fight').addEventListener('toggle',syncFight);
+  control('jh-fight-choice').addEventListener('change',syncFight);
+  control('jh-fight-run').addEventListener('click',async()=>{
+    if(!record||session.loadingTicket||gmPending||actionPending||hostBusy()||session.suspended)return;
+    const key=control('jh-fight-choice').value,move=fightChoices(record.state).find(row=>JSON.stringify(row)===key);
+    if(!move){syncFight();return;}
+    control('jh-fight-choice').value='';
+    await action(move.kind,move.payload);
+  });
   control('jh-retreat-run').addEventListener('click',runRetreat);
   control('jh-retreat-stop').addEventListener('click',()=>{stopRetreat=true;});
   control('jh-turn-review').addEventListener('click',async()=>{
@@ -601,7 +618,7 @@ const hostLifecycle=new HostLifecycle({
     // Pending input is not in chat yet. Never treat the preceding message as a new query.
     await narratorBridge.server(type,options,dryRun,guard=>stageNarrator([],type,guard));
   },
-  onChatChanged:()=>{stopRetreat=true;control('jh-retreat-result').textContent='';narratorStatus(preferences.enabled?'Chat changed · waiting for next turn':'Narrator context off');session.invalidate();clearNarrativeDrafts();control('jh-native-download').disabled=true;control('jh-native-report').hidden=true;control('jh-narrative-note').value='';control('jh-narrative-confirm').checked=false;abortGMRequest();clearPrompt();gmHandoff='';clearChatDraft({clearInput:true});clearGMReview();record=null;active=null;repo=null;chatGuard=null;guardStatus=null;render();status('Chat changed. Checking campaign…');if(!panel()?.hidden||preferences.enabled)void reload();},
+  onChatChanged:()=>{control('jh-fight-choice').value='';stopRetreat=true;control('jh-retreat-result').textContent='';narratorStatus(preferences.enabled?'Chat changed · waiting for next turn':'Narrator context off');session.invalidate();clearNarrativeDrafts();control('jh-native-download').disabled=true;control('jh-native-report').hidden=true;control('jh-narrative-note').value='';control('jh-narrative-confirm').checked=false;abortGMRequest();clearPrompt();gmHandoff='';clearChatDraft({clearInput:true});clearGMReview();record=null;active=null;repo=null;chatGuard=null;guardStatus=null;render();status('Chat changed. Checking campaign…');if(!panel()?.hidden||preferences.enabled)void reload();},
   onMessageChanged:event=>{
     if(event==='MESSAGE_RECEIVED'&&preferences.enabled)narratorStatus('Host received a message · model use of context unverified');
     abortGMRequest();clearPrompt();if((!panel()?.hidden||preferences.enabled)&&!gmPending&&!actionPending)void reload();},
@@ -871,7 +888,7 @@ async function action(kind,payload,actorId='pc_001'){
   try{
     const boundRepo=repo,boundChat=active?.chatId,boundEpoch=actionEpoch,boundRecord=record,boundGuard=chatGuard;
     const isCurrent=()=>session.isCurrent(boundEpoch)&&boundRepo===repo&&boundChat===active?.chatId&&boundGuard===chatGuard&&boundRecord===record;
-    const outcome=await dispatchManual({repo:boundRepo,state:boundRecord.state,kind,payload,actorId,commandId:newId('cmd'),isCurrent,reconcile:syncGuardBeforeMutation});
+    const outcome=await dispatchManual({repo:boundRepo,state:boundRecord.state,kind,payload,actorId,commandId:newId(kind==='ATTACK'?'exchange_v1':'cmd'),isCurrent,reconcile:syncGuardBeforeMutation});
     if(!outcome||!isCurrent())return;
     if(!outcome.ok){status(`Action rejected: ${outcome.code}`,true);return;}
     const {result,saved}=outcome;
@@ -879,6 +896,21 @@ async function action(kind,payload,actorId='pc_001'){
     render();if(kind==='WORLD_EXPEDITION_TRAVEL'||kind==='EXPEDITION_TRAVEL'||kind==='TRAVEL_LOCATION'||kind==='WALK_LOCATION'||kind==='CHARACTER_CREATE'||kind==='CHARACTER_CREATE_V2'||kind==='CHARACTER_DEPART')worldMap?.followPlayer();else worldMap?.refresh();status(`${result.receipt.summary} (revision ${result.revision})`);
   }catch(e){if(session.isCurrent(actionEpoch)){status(errorMessage(e),true);await reload();}}
   finally{actionPending=false;for(const button of (panel()?ownedButtons(control('jianghu-panel'),'#jh-actions button'):[]))button.disabled=!record||gmPending;if(record)render();}
+}
+function syncFight(){
+  const box=qs('jh-fight');
+  if(!box?.open)return;
+  const list=control('jh-fight-choice'),button=control('jh-fight-run'),result=control('jh-fight-result');
+  const rows=record?fightChoices(record.state):[];
+  const event=record?.event;
+  const busy=!record||actionPending||gmPending||!!session.loadingTicket||session.suspended||hostBusy();
+  syncOptions(list,[{label:rows.length?'Choose your move':'No available move here',value:''},...rows.map(row=>({label:row.label,value:JSON.stringify(row)}))]);
+  list.disabled=busy||!rows.length;
+  button.disabled=busy||!list.value;
+  const move=rows.find(row=>JSON.stringify(row)===list.value);
+  button.textContent=move?.kind==='ATTACK'||move?.kind==='COMBAT_EQUIPPED_ATTACK'?'Attack · potentially lethal':'Resolve move';
+  result.textContent=event&&['ATTACK','SPAR_TRAINING','COMBAT_EQUIPPED_ATTACK','NPC_COMBAT_STRIKE','NPC_COMBAT_BEGIN','NPC_COMBAT_YIELD','NPC_COMBAT_RETREAT'].includes(event.kind)
+    ?String(event.payload.summary):'';
 }
 let stopRetreat=false;
 async function runRetreat(){

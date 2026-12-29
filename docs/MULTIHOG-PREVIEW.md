@@ -33,3 +33,9 @@ Tunggu respons selesai. Jika tombol 江 menampilkan nama aksi, buka panel dan pi
 The Quick Reply event and the script injection namespace are integration patterns. No third-party code ships in this package. Ordinary SillyTavern retains the named generation interceptor. Server-owned turns use GENERATION_AFTER_COMMANDS and script_inject_jianghu.engine.v1.narrator. No provider is contacted by the bridge.
 
 Run MULTIHOG_ROOT=/path/to/Multihog python3 tests/multihog-narrator-ui.py after installing upstream dependencies to exercise the simulated browser host, upstream prompt composer and offline OpenAI and OpenRouter request builders. Generate an optional compact book using node scripts/export-compact-world-info.mjs "worldpack/New World.json" Sealed-Heaven-World-Info.json.
+
+## RC4 • Pertarungan per giliran
+
+Buka **Combat · choose one exchange**. Pilih latihan terkendali untuk berlatih. Serangan langsung bisa mematikan. Pilihan mengikuti lawan yang hadir, teknik, Qi, dan syarat duel. Jika tidak ada pilihan, periksa lokasi dan kondisi karakter.
+
+Setelah satu gerakan, baca hasilnya lalu lanjutkan lewat chat dengan **Share campaign context with narrator** aktif. Beri narator giliran sebelum memilih aksi lain karena konteks menyorot kejadian terakhir. Jika rincian terpotong, gunakan anggaran 600 token. Narator bisa menggambarkan jarak dan pijakan secara kreatif. Engine tidak menyimulasikan posisi fisik. Setiap gerakan berikutnya tetap pilihan pemain.

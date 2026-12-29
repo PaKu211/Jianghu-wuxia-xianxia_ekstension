@@ -13,6 +13,10 @@ The supplied archive catalog is byte-identical to the target `worldpack/New Worl
 
 Fresh-session navigation: start at the repository-root [`AGENTS.md`](../AGENTS.md). This handoff is the canonical live implementation, verification, blocker, and next-slice record. The broader [full-assimilation roadmap](jianghu-multihog-full-assimilation.md#current-status-addendum) retains its original phases; its dated addendum supersedes only the stale workspace/progress snapshot.
 
+### 2026-12-29 • Player-led combat exchanges
+
+RC4 filters moves through the current kernel and resolves one selection at a time. New manual ATTACK IDs beginning with exchange_v1_ retain command arguments for replay in older campaigns. Historical events remain unchanged. Optional narration cues use the latest matching event and available bytes. Terrain and distance are narrative detail only. No automatic provider request or enemy turn. Live narration and group chat remain unverified.
+
 ### 2026-12-29 • Target-based offline cultivation
 
 RC3 runs the existing manual MEDITATE command to a chosen threshold. Each session uses the existing local rules and journal. No automatic breakthrough or model request. Interruptions preserve committed sessions. The last verified meditation includes progress in narrator context. The White Jade browser fixture advances 5% to 20% in three sessions and checks the next turn. See tests/cultivation-retreat.test.js and tests/multihog-narrator-ui.py. Provider output and group chat remain open.
