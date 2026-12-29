@@ -38,7 +38,7 @@ import {localNPCIntents,localNewsEvidence} from './world/npc-intelligence.js';
 import {localTradeOffers} from './world/negotiation.js';
 import {getRuleset} from './core/rulesets.js';
 import {discardOwnedNarratorContext} from './ai/prompt-provenance.js';
-import {clearHostPrompt,publishHostPrompt,serverTurnGuard,supportsNarration} from './host/prompt.js';
+import {NarratorBridge,publishHostPrompt,supportsNarration} from './host/prompt.js';
 import {createHostGMModel,modelAvailable,modelInFlight} from './host/gm-model.js';
 import {directorQuery,worldDirectorHints} from './world/world-director.js';
 import {gmPromptScope} from './ai/adaptive-context.js';
@@ -72,10 +72,13 @@ let preferences=defaultNarratorPreferences();
 function updatePreferences(patch){preferences=Object.freeze({...preferences,...patch});clearPrompt();const preview=qs('jh-prompt-preview');if(preview){preview.hidden=true;preview.textContent='';}}
 /** @type {ReturnType<typeof import('./ui/map.js').mountWorldMap>|null} */
 let worldMap=null;
-let promptEpoch=0;
+const narratorBridge=new NarratorBridge(
+  ()=>(/** @type {import('./host/adapter-contracts.js').HostRoot} */(globalThis)).SillyTavern?.getContext?.(),
+  ()=>{if(preferences.enabled)narratorStatus('Multihog · turn cancelled or interrupted · context cleared');}
+);
 /** @type {(()=>void)[]} */
 const subscriptions=[];
-function clearPrompt(){promptEpoch++;try{clearHostPrompt((/** @type {import('./host/adapter-contracts.js').HostRoot} */(globalThis)).SillyTavern?.getContext?.());}catch{}}
+function clearPrompt(){narratorBridge.clear();}
 
 let actionPending=false,gmPending=false,gmHandoff='',narrativeDraftKey='',archiveRequest=0;
 /** @type {import('./ui/action-controller.js').ApprovedReview|null} */
@@ -546,16 +549,11 @@ function activate(){
 const hostLifecycle=new HostLifecycle({
   isLive:()=>session.mounted&&!session.suspended,
   onAfterCommands:async(type,options,dryRun)=>{
-    if(!options||typeof options!=='object'||!('serverOwned' in options)||options.serverOwned!==true)return;
-    clearPrompt();
-    if(!preferences.enabled)return;
-    narratorStatus(!record?'Multihog · open or create a campaign first':'Multihog · context skipped');
-    try{
-      const current=()=>(/** @type {import('./host/adapter-contracts.js').HostRoot} */(globalThis)).SillyTavern?.getContext?.();
-      const guard=serverTurnGuard(type,options,dryRun,()=>current()?.getCurrentChatId?.());
-      // Pending input is not in chat yet. Never use a draft or the previous turn as the query.
-      if(guard)await stageNarrator([],type,guard);
-    }catch{ /* A failed context lookup must not cancel the player's turn. */ }
+    if(preferences.enabled&&options&&typeof options==='object'&&'serverOwned' in options&&options.serverOwned===true){
+      narratorStatus(!record?'Multihog · open or create a campaign first':'Multihog · context skipped');
+    }
+    // Pending input is not in chat yet. Never treat the preceding message as a new query.
+    await narratorBridge.server(type,options,dryRun,guard=>stageNarrator([],type,guard));
   },
   onChatChanged:()=>{narratorStatus(preferences.enabled?'Chat changed · waiting for next turn':'Narrator context off');session.invalidate();clearNarrativeDrafts();control('jh-native-download').disabled=true;control('jh-native-report').hidden=true;control('jh-narrative-note').value='';control('jh-narrative-confirm').checked=false;abortGMRequest();clearPrompt();gmHandoff='';clearChatDraft({clearInput:true});clearGMReview();record=null;active=null;repo=null;chatGuard=null;guardStatus=null;render();status('Chat changed. Checking campaign…');if(!panel()?.hidden||preferences.enabled)void reload();},
   onMessageChanged:event=>{
@@ -1155,12 +1153,13 @@ function narratorStatus(message){
 }
 /** @param {unknown} chat @param {unknown} type @param {null|(()=>boolean)} [serverGuard] */
 async function stageNarrator(chat,type,serverGuard=null){
-  clearPrompt();const generation=promptEpoch;
+  if(!serverGuard)clearPrompt();
+  const generation=narratorBridge.epoch;
   if(!Array.isArray(chat))return;
   discardOwnedNarratorContext(chat);
   if(!session.mounted||session.suspended||session.loadingTicket||actionPending||gmPending||!preferences.enabled||!supportsNarration(type)||!record||!active)return;
   const current=record,scope=active,runEpoch=session.epoch,settings=preferences,repository=repo,manager=chatGuard;
-  const valid=()=>(!serverGuard||serverGuard())&&session.mounted&&!session.suspended&&!session.loadingTicket&&!actionPending&&!gmPending&&generation===promptEpoch&&session.epoch===runEpoch&&record===current&&active===scope&&preferences===settings&&repo===repository&&chatGuard===manager&&settings.enabled;
+  const valid=()=>(!serverGuard||serverGuard())&&session.mounted&&!session.suspended&&!session.loadingTicket&&!actionPending&&!gmPending&&generation===narratorBridge.epoch&&session.epoch===runEpoch&&record===current&&active===scope&&preferences===settings&&repo===repository&&chatGuard===manager&&settings.enabled;
   const isCurrent=async()=>{if(!valid())return false;try{await scope.storage.assertCurrent();return valid();}catch{return false;}};
   if(!await isCurrent())return;
   if(manager){try{const check=await manager.inspect(await currentHost());if(check.status!=='intact')return;}catch{return;}}

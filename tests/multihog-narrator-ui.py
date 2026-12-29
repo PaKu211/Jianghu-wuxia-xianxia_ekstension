@@ -75,10 +75,19 @@ def exercise(page):
             import assert from 'node:assert/strict';
             import { readFileSync } from 'node:fs';
             const {composeNarratorMessages} = await import(process.argv[1]);
+            const root = new URL('../../../',process.argv[1]);
+            const util = await import(new URL('src/util.js',root));
+            util.setConfigFilePath(new URL('default/config.yaml',root).pathname);
+            const {buildProviderRequest} = await import(new URL('src/multihog/provider-dispatch.js',root));
             for (const content of JSON.parse(readFileSync(0,'utf8'))) {
                 const extensionPrompts = [{content, position:'inChat', depth:0, role:'system'}];
                 const messages = composeNarratorMessages({extensionPrompts});
                 assert.equal(messages.filter(m=>m.role==='system' && m.content===content).length,1);
+                for(const provider of ['openai','openrouter']){
+                    const request=buildProviderRequest({profile:{provider,config:{model:'test'}},
+                        secrets:{apiKey:'offline-placeholder'},messages});
+                    assert.equal(request.body.messages.filter(m=>m.content===content).length,1);
+                }
                 assert.ok(!JSON.stringify(composeNarratorMessages({extensionPrompts,skipWIAN:true})).includes('JIANGHU_STATE_READ_ONLY'));
             }
         """,module.as_uri()],input=json.dumps([default_turn[0][1],before[0][1],after[0][1]]),text=True,check=True)

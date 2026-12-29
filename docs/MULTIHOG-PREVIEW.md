@@ -1,6 +1,6 @@
 # Jianghu • Multihog preview
 
-Based on Jianghu 0.60.13-alpha.1. Tested against the narrator composer in MultihogAurelius/MultihogDnDFramework-Standalone at cec96fb. This is a preview. A live model, native persistence and group chat still need verification.
+Based on Jianghu 0.60.13-alpha.1. Tested against the narrator composer in MultihogAurelius/MultihogDnDFramework-Standalone at cec96fb. This is a preview. A local native character chat survived a server restart. Live model output and group chat still need verification.
 
 ## Pasang
 
@@ -22,4 +22,4 @@ Based on Jianghu 0.60.13-alpha.1. Tested against the narrator composer in Multih
 
 The Quick Reply event and the script injection namespace are integration patterns. No third-party code ships in this package. Ordinary SillyTavern retains the named generation interceptor. Server-owned turns use GENERATION_AFTER_COMMANDS and script_inject_jianghu.engine.v1.narrator. No provider is contacted by the bridge.
 
-Run MULTIHOG_ROOT=/path/to/Multihog python3 tests/multihog-narrator-ui.py to exercise the simulated browser host and the actual upstream prompt composer. Generate an optional compact book using node scripts/export-compact-world-info.mjs "worldpack/New World.json" Sealed-Heaven-World-Info.json.
+Run MULTIHOG_ROOT=/path/to/Multihog python3 tests/multihog-narrator-ui.py after installing upstream dependencies to exercise the simulated browser host, upstream prompt composer and offline OpenAI and OpenRouter request builders. Generate an optional compact book using node scripts/export-compact-world-info.mjs "worldpack/New World.json" Sealed-Heaven-World-Info.json.

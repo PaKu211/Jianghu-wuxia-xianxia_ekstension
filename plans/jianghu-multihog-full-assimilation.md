@@ -181,6 +181,12 @@ Planning research only. No source code copied, no repo history changed, no depen
 
 This addendum supersedes only the workspace and execution-state snapshot above. Preserve the original roadmap phases, assumptions, and release gates as historical planning context.
 
+### 2026-12-29 • Native single-character restart and cancellation
+
+Supersedes preview evidence below. Multihog standalone main cec96fb, Node 24.24, isolated SQLite profile. Chromium loaded the native extension, created Lin Yue at White Jade Academy and reopened revision 1 after a server restart with 180 HP and 100 Qi. An early attempt during startup reported a campaign loading error. The post-startup rerun loaded one launcher and the saved campaign. An explicitly emitted server-owned event produced the read-only slot. Aborting cleared both context and status. Newer turns survive late aborts. Standard ST and server-owned turns share the same guarded lifecycle. No schema change.
+
+The previous focused Node command including map-layout.test.js passed 124/124. The Chromium fixture with MULTIHOG_ROOT additionally exercised the actual OpenAI and OpenRouter request builders offline. No live provider, group chat or full-suite pass claimed. Next verify an actual generated turn with a configured provider. For native checks, wait for APP_READY before selecting a character.
+
 ### 2026-12-29 • Multihog narrator and atlas preview
 
 Base main 20d3611. Prioritize existing host facilities and data-driven lore. Server-owned turns use the Quick Reply before-generation event and script injection namespace. Standard ST keeps the interceptor. Context sharing remains opt-in and read-only. Added an atlas locator and destination inspection, plus an optional compact World Info exporter. No save schema or ability policy changes. See [preview guide](../docs/MULTIHOG-PREVIEW.md). Live host and provider acceptance remain open.

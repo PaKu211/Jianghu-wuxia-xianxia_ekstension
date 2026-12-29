@@ -16,7 +16,7 @@ export class HostLifecycle {
     this.names=[];
     /** @type {(()=>void)[]} */
     this.cleanups=[];this.generating=false;}
-  get promptSource(){return this.source&&this.names[6]&&this.names[7]?this.source:null;}
+  get promptSource(){return this.source&&this.names[HOST_EVENTS.indexOf('GENERATION_STARTED')]&&this.names[HOST_EVENTS.indexOf('GENERATION_ENDED')]?this.source:null;}
   unbind(){for(const off of this.cleanups.splice(0)){try{off();}catch{}}this.source=null;this.names=[];this.generating=false;}
   /** @param {EventContext|null|undefined} ctx */
   bind(ctx){
@@ -27,15 +27,17 @@ export class HostLifecycle {
     // Record cleanup before registration: an emitter may attach then throw.
     try{
       for(let i=0;i<names.length;i++){
-        const t=names[i];if(!t||(i===9&&!this.callbacks.onAfterCommands))continue;
+        const event=HOST_EVENTS[i],t=names[i];if(!t||(event==='GENERATION_AFTER_COMMANDS'&&!this.callbacks.onAfterCommands))continue;
         let live=true;
         /** @type {EventHandler} */
-        const guarded=(...args)=>{if(!live||!this.callbacks.isLive())return;if(i===9)return this.callbacks.onAfterCommands?.(args[0],args[1],args[2]);
-          if(i===0)this.callbacks.onChatChanged();else if(i<6)this.callbacks.onMessageChanged(HOST_EVENTS[i]);else{
+        const guarded=(...args)=>{if(!live||!this.callbacks.isLive())return;if(event==='GENERATION_AFTER_COMMANDS')return this.callbacks.onAfterCommands?.(args[0],args[1],args[2]);
+          if(event==='CHAT_CHANGED')this.callbacks.onChatChanged();
+          else if(event.startsWith('MESSAGE_'))this.callbacks.onMessageChanged(event);
+          else{
           // ST emits STARTED(type, options, true) for prompt previews without a
           // matching ENDED. Clear the prompt but preserve any real generation.
-          if(i===6&&args[2]===true){this.callbacks.onGenerationChanged(this.generating);return;}
-          this.generating=i===6;this.callbacks.onGenerationChanged(this.generating);
+          if(event==='GENERATION_STARTED'&&args[2]===true){this.callbacks.onGenerationChanged(this.generating);return;}
+          this.generating=event==='GENERATION_STARTED';this.callbacks.onGenerationChanged(this.generating);
         }};
         this.cleanups.push(()=>{live=false;if(typeof source.removeListener==='function')source.removeListener(t,guarded);else if(typeof source.off==='function')source.off(t,guarded);});
         source.on(t,guarded);

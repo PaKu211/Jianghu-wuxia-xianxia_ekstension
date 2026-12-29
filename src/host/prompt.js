@@ -26,3 +26,42 @@ export function serverTurnGuard(type,options,dryRun,readId){
   const current=()=>{try{return !signal?.aborted&&readId()===chatId;}catch{return false;}};
   return current()?current:null;
 }
+
+/** Own the lifetime of both host slots. A cancelled request must not clear
+ * another request, even if it was sent from the same chat. */
+export class NarratorBridge {
+  /** @param {()=>import('./adapter-contracts.js').STContext|undefined} context @param {()=>void} [cancelled] */
+  constructor(context,cancelled=()=>{}){
+    this.cancelled=cancelled;
+    this.context=context;
+    this.epoch=0;
+    /** @type {null|(()=>void)} */
+    this.detach=null;
+  }
+  clear(){
+    this.epoch++;
+    this.detach?.();
+    this.detach=null;
+    try{clearHostPrompt(this.context());}catch{ /* host may already be gone */ }
+  }
+  /** @param {unknown} type @param {unknown} options @param {unknown} dryRun
+   * @param {(current:()=>boolean)=>Promise<void>} stage */
+  async server(type,options,dryRun,stage){
+    if(!options||typeof options!=='object'||!('serverOwned' in options)||options.serverOwned!==true)return;
+    this.clear();
+    const epoch=this.epoch;
+    const sameChat=serverTurnGuard(type,options,dryRun,()=>this.context()?.getCurrentChatId?.());
+    if(!sameChat)return;
+    const current=()=>epoch===this.epoch&&sameChat();
+    const abort=()=>{if(epoch===this.epoch){this.clear();this.cancelled();}};
+    const {signal}=/** @type {{signal?:AbortSignal}} */(options);
+    try{
+      if(signal){
+        signal.addEventListener('abort',abort,{once:true});
+        this.detach=()=>signal.removeEventListener('abort',abort);
+      }
+      if(current())await stage(current);
+      if(!current())abort();
+    }catch{abort();}
+  }
+}

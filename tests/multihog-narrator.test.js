@@ -30,3 +30,22 @@ test('event emitter awaits narrator and retires callbacks on teardown',async()=>
  assert.ok(fn);const result=fn('normal',{serverOwned:true},false);assert.ok(result instanceof Promise);
  await result;assert.equal(calls,1);lifecycle.unbind();await fn();assert.equal(calls,1);assert.equal(listeners.size,0);
 });
+
+test('aborted server turn clears its own staged prompt without deleting a later turn',async()=>{
+ const {NarratorBridge}=await import('../src/host/prompt.js');
+ const slots=new Map(),ctx={getCurrentChatId:()=> 'a',setExtensionPrompt:(k,v)=>slots.set(k,v)};
+ let cancelled=0;const bridge=new NarratorBridge(()=>ctx,()=>cancelled++);
+ const start=async(signal,text)=>bridge.server('normal',{serverOwned:true,chatId:'a',signal},false,async guard=>{
+   assert.ok(guard());publishHostPrompt(ctx,text,undefined,true);
+ });
+ const a=new AbortController(),b=new AbortController(),key='script_inject_'+PROMPT_KEY;
+ await start(a.signal,'old');await start(b.signal,'new');
+ a.abort();assert.equal(cancelled,0);assert.equal(slots.get(key),'new');b.abort();assert.equal(slots.get(key),'');assert.equal(cancelled,1);
+});
+test('late turn cannot pass its guard after teardown or replacement',async()=>{
+ const {NarratorBridge}=await import('../src/host/prompt.js');
+ const bridge=new NarratorBridge(()=>({getCurrentChatId:()=> 'a'}));
+ let check;
+ await bridge.server('normal',{serverOwned:true,chatId:'a'},false,async guard=>{check=guard;});
+ bridge.clear();assert.equal(check(),false);
+});
