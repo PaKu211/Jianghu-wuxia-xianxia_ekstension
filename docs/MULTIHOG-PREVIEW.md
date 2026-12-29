@@ -11,6 +11,12 @@ Based on Jianghu 0.60.13-alpha.1. Tested against the narrator composer in Multih
 5. Kirim “Di mana aku berada dan bagaimana kondisi qi-ku?” Bandingkan jawaban dengan data di panel. Lakukan Wait di panel, periksa perubahan revisi, lalu kirim pesan lagi. Teks bebas saja belum menjalankan perintah mekanis Jianghu.
 6. Pada peta, Your location menunjukkan posisi karakter. Inspecting menunjukkan tempat yang dipilih. Recenter membersihkan filter dan memusatkan kembali peta.
 
+## Aksi dari percakapan
+
+Setelah berbagi konteks aktif, kirim satu aksi sebagai pesan pemain. Contoh yang didukung termasuk “Aku duduk bersila dan bermeditasi.”, “Aku menunggu 2 giliran.” dan “Aku mencoba menembus ranah.” Tanda bintang untuk narasi juga diterima.
+
+Tunggu respons selesai. Jika tombol 江 menampilkan nama aksi, buka panel dan pilih Review last turn. Lihat perubahan yang dihitung dari kampanye aktif. Pilih Confirm & commit untuk menyimpan atau Discard proposal untuk membatalkan. Narator menerima hasil pada giliran berikutnya. Tidak ada panggilan model tambahan untuk saran ini. Prasyarat breakthrough tetap berlaku. Untuk kalimat bebas atau beberapa aksi sekaligus, gunakan Action review.
+
 ## Membaca hasil
 
 - Context staged berarti ekstensi sudah menyiapkan konteks. Host received a message berarti host memberi tahu ada pesan masuk. Keduanya belum membuktikan model memakai isinya.

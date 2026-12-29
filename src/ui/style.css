@@ -270,3 +270,5 @@
   #jianghu-panel .jh-map .jh-atlas-tabs .jh-atlas-tab {padding:4px 2px;letter-spacing:0;min-height:42px}
   #jianghu-panel .jh-map .jh-atlas-search {font-size:16px}
 }
+#jianghu-launcher[data-turn]::before{content:attr(data-turn);position:absolute;right:calc(100% + 6px);background:#173e34;color:#f8e1a2;padding:6px 10px;border:1px solid #a17f3b;border-radius:12px;font:600 12px/1.25 system-ui;white-space:nowrap;pointer-events:none}
+#jianghu-panel #jh-turn-review:not([hidden]){width:100%;margin:6px 0}

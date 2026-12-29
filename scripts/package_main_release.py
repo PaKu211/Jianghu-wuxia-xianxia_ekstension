@@ -20,7 +20,7 @@ PUBLIC_FILES={'manifest.json',INSTALL_NOTES[0],'src/ui/style.css',
  *{'worldpack/'+f for f in ['catalog.json','codex-region-urls.json','context-index.json','geography-audit.json','geography.json','image-assets.json']}}
 PUBLIC_FILES.update(p.relative_to(ROOT).as_posix() for p in (ROOT/'src').rglob('*.js'))
 LORE_FILES={p.relative_to(ROOT).as_posix() for p in (ROOT/'lorebooks').glob('*PUBLIC*.json')}
-EXCLUDES={'__pycache__','.git','.DS_Store','node_modules','.pytest_cache'}
+EXCLUDES={'.codegraph','__pycache__','.git','.DS_Store','node_modules','.pytest_cache'}
 STAMP=(2026,11,24,0,0,0)
 def hash_bytes(data):return hashlib.sha256(data).hexdigest()
 def select(files):

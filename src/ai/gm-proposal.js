@@ -1,3 +1,4 @@
+import {quickIntent} from './quick-intent.js';
 import {directorQuery} from '../world/world-director.js';
 import {creatorNumericTokenError,creatorAuthoredTimingTokenError} from '../creator/numeric-input.js';
 import {localNpcContentions,localNpcCooperation} from '../world/npc-awareness.js';
@@ -161,6 +162,8 @@ export function parseGMJSON(input){
 /** @param {unknown} input @param {GMState} state @returns {GMProposal|null} */
 export function parseExplicitPlayerAction(input,state){
   if(typeof input!=='string'||input.length>600)return null;
+  const quick=quickIntent(input);
+  if(quick)return {kind:quick.kind,payload:quick.payload};
   let s=input.trim().replace(/[.!]+$/,'').trim();
   if(state.worldStudio||state.questStudio){if(/[\r\n\u2028\u2029]/.test(s))return null;s=s.replace(/^(?:i want to|i would like to|aku ingin|saya ingin|aku mau|saya mau)\s+/i,'');}
   if(!s || /\n/.test(s))return null;

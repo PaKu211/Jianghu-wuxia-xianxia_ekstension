@@ -102,6 +102,20 @@ def exercise(page):
     page.wait_for_function("async () => (await turn()).length === 1")
     assert page.evaluate('turn()') == after
     page.evaluate("""() => {
+        __JH_ST_CONTEXT.chat.push({is_user:true,mes:'*Aku duduk bersila dan bermeditasi.*',send_date:'2026-12-29'});
+        __JH_HOST_EMIT('MESSAGE_RECEIVED');
+    }""")
+    page.wait_for_function("document.querySelector('#jianghu-launcher').dataset.turn==='Meditate'")
+    page.locator('#jh-turn-review').click()
+    page.wait_for_function("!document.querySelector('#jh-gm-confirm').disabled || document.querySelector('#jh-gm-output').textContent.includes('not accepted')")
+    assert 'MEDITATE' in page.locator('#jh-gm-output').text_content(),page.locator('#jh-gm-output').text_content()
+    assert 'Cultivation 0% → 5%' in page.locator('#jh-gm-output').text_content(),page.locator('#jh-gm-output').text_content()
+    assert 'Rev 2' in page.locator('#jianghu-state').text_content()
+    page.locator('#jh-gm-confirm').click()
+    page.wait_for_function("document.querySelector('#jianghu-state').textContent.includes('Rev 3')")
+    page.wait_for_function("async () => (await turn())[0]?.[1].includes('MEDITATE')")
+    assert not page.locator('#jh-turn-review').is_visible()
+    page.evaluate("""() => {
         __JH_ST_CONTEXT.chatId='other';
         __JH_ST_CONTEXT.chatMetadata={};
         __JH_HOST_EMIT('CHAT_CHANGED');

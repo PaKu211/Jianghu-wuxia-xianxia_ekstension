@@ -96,6 +96,7 @@ export const CONTROL_TAGS=Object.freeze(/** @type {const} */ ({
   'jh-import':'button',
   'jh-narrator-link':'p',
   'jh-injection':'input',
+  'jh-turn-review':'button',
   'jh-intelligence-panel':'details',
   'jh-life-enable':'button',
   'jh-life-npc':'select',

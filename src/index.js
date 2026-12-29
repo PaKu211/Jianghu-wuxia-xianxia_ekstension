@@ -1,3 +1,4 @@
+import {quickIntent,turnPreview} from './ai/quick-intent.js';
 import {parseNarrativePreferences} from './world/narrative-preferences.js';
 import {requestEventDesigner} from './ai/event-designer.js';
 import {mountRpgAdventure} from './ui/rpg-adventure.js';
@@ -115,9 +116,31 @@ function clearChatDraft({clearInput=false}={}){if((chatDraft||clearInput)&&qs('j
 function hostBusy(){const stop=document.getElementById('stop_but');return hostLifecycle.generating||!!(stop&&stop.getClientRects().length&&getComputedStyle(stop).visibility!=='hidden');}
 /** The visible GM entry points must reflect the same current readiness as their
  * handlers. Recompute after asynchronous work; never restore an old enabled state. */
+let turnCheck=0;
 function syncGMControls(){
   const disabled=!session.mounted||session.suspended||!!session.loadingTicket||actionPending||gmPending||hostBusy()||!record||!repo||!active||!chatGuard;
   for(const id of /** @type {const} */ (['jh-gm-from-chat','jh-gm-chat-review','jh-gm-propose','jh-gm-ai','jh-gm-contract','jh-gm-strategy'])){const button=qs(id);if(button)button.disabled=disabled;}
+  const quick=qs('jh-turn-review'),launcher=qs('jianghu-launcher'),check=++turnCheck;
+  if(quick&&launcher){
+    quick.hidden=true;
+    quick.disabled=true;
+    delete launcher.dataset.turn;
+    launcher.setAttribute('aria-label','Open Jianghu Engine');
+    const host=active,manager=chatGuard;
+    if(!disabled&&preferences.enabled&&host&&manager&&Array.isArray(host.context?.chat)){
+      const text=latestNarratorQuery(host.context.chat.slice(-24)),intent=quickIntent(text);
+      if(intent)void captureRecentPlayerTurn(host).then(async draft=>{
+        if(draft.text!==text||check!==turnCheck)return;
+        await manager.assertUnconsumedTurn(draft);
+        if(check!==turnCheck||active!==host||!preferences.enabled||!session.mounted||session.suspended)return;
+        quick.textContent='Review last turn · '+intent.label;
+        quick.hidden=false;
+        quick.disabled=false;
+        launcher.dataset.turn=intent.label;
+        launcher.setAttribute('aria-label','Open Jianghu to review '+intent.label);
+      }).catch(()=>{ /* Unavailable or already consumed turns stay hidden. */ });
+    }
+  }
   syncPlanControls(disabled);
 }
 /** @type {UIControls|null} */
@@ -154,6 +177,7 @@ function activate(){
      <label><input type="checkbox" id="jh-injection"> Share campaign context with narrator</label>
      <p class="jh-muted" id="jh-narrator-link" role="status">Narrator context off</p>
    </div>
+   <button type="button" class="jh-primary" id="jh-turn-review" hidden>Review last turn</button>
    <div id="jianghu-state"></div>
    <details id="jh-character-setup"><summary>Create a character · choose your story</summary>
    <p class="jh-muted">Begin at the story’s actual location with its items, chosen traits and skills. Review the starting resources before creating your character.</p>
@@ -461,7 +485,19 @@ function activate(){
   control('jh-optimize-save').addEventListener('click',optimizeSaveHistory);
   control('jh-import').addEventListener('click',()=>control('jh-file').click());
   control('jh-file').addEventListener('change',importCampaign);
-  control('jh-injection').addEventListener('change',()=>{updatePreferences({enabled:control('jh-injection').checked});narratorStatus(preferences.enabled?'Ready for next turn':'Narrator context off');status(`Read-only injection ${preferences.enabled?'ON':'OFF'}`);});
+  control('jh-turn-review').addEventListener('click',async()=>{
+    const host=active;
+    if(!preferences.enabled||!host||!Array.isArray(host.context?.chat)||hostBusy())return;
+    const text=latestNarratorQuery(host.context.chat.slice(-24));
+    if(!quickIntent(text))return;
+    const draft=await importLastPlayerMessage();
+    if(!draft||draft!==chatDraft||draft.text!==text||active!==host||!preferences.enabled)return;
+    await reviewGMAction(false);
+    if(draft!==chatDraft||active!==host)return;
+    control('jh-gm-panel').open=true;
+    control('jh-gm-output').scrollIntoView({block:'center'});
+  });
+  control('jh-injection').addEventListener('change',()=>{updatePreferences({enabled:control('jh-injection').checked});syncGMControls();narratorStatus(preferences.enabled?'Ready for next turn':'Narrator context off');status(`Read-only injection ${preferences.enabled?'ON':'OFF'}`);});
   control('jh-public-lore').addEventListener('change',()=>{updatePreferences({lore:control('jh-public-lore').checked});status(`Context public lore ${preferences.lore?'ON':'OFF'}`);});
   control('jh-ambient').addEventListener('change',()=>{updatePreferences({ambient:control('jh-ambient').checked});});
   control('jh-token-budget').addEventListener('change',()=>{const node=control('jh-token-budget'),value=selectedContextBudget(node.value);if(value===null){node.value=String(preferences.budget);return;}updatePreferences({budget:value});});
@@ -977,11 +1013,13 @@ async function reviewGMAction(useAI=false,creatorRequest=false,planned=false){
     gmReview={staged,repo:boundRepo,epoch:boundEpoch,chatId:boundChat,anchor,input};
     if(planned)planReview=gmReview;
     if(creatorRequest&&staged.command.gmSchema===4&&boundRecord.state.creatorTools?.agentMode==='auto')autoReview=gmReview;
+    const preview=anchor&&quickIntent(input)&&['MEDITATE','WAIT'].includes(staged.command.kind)
+      ?turnPreview(staged.review.changes,boundRecord.state):'';
     control('jh-gm-output').textContent=(boundPlan?`Plan step ${boundPlan.cursor.index+1}/${boundPlan.cursor.steps.length}\n`:'')+`${staged.command.kind} · ${autoReview?'CREATOR REQUEST':'REVIEW ONLY'} (${source})\n`+
       `Outcome: ${staged.review.summary}\n`+
       `Next revision: ${staged.review.revision}\n`+
       (staged.review.dice?`D20: ${staged.review.dice.face}\n`:'')+
-      `State changes:\n${JSON.stringify(staged.review.changes,null,2)}\n`+
+      (preview?preview+'\n':`State changes:\n${JSON.stringify(staged.review.changes,null,2)}\n`)+
       (autoReview?'Creator Auto is enabled. Applying this requested edit…':'Nothing has been saved. Press Confirm to commit.');
     control('jh-gm-confirm').disabled=false;control('jh-gm-cancel').disabled=false;
     if(!autoReview)status('Dry-run passed. Confirm the proposed outcome or discard it.');

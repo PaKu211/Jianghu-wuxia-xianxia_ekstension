@@ -181,6 +181,12 @@ Planning research only. No source code copied, no repo history changed, no depen
 
 This addendum supersedes only the workspace and execution-state snapshot above. Preserve the original roadmap phases, assumptions, and release gates as historical planning context.
 
+### 2026-12-29 • Review a narrated action from chat
+
+RC2 adds a launcher badge and a Review last turn shortcut for single explicit English and Indonesian meditation, wait and breakthrough attempts while sharing is enabled. The shortcut uses a local parser and the existing anchored review. Only confirmation commits. Time, HP, Qi and cultivation changes come from the actual dry run. No save migration. See [examples](../docs/MULTIHOG-PREVIEW.md).
+
+The Chromium fixture with MULTIHOG_ROOT=../mh and JH_CHROMIUM=/tmp/chromium passed at 390 and 1280. White Jade progressed from 0 to 5 percent after confirming meditation. The next prompt contained MEDITATE. Local index files are excluded from archives after an earlier npm test run reported 2148 passes, one optional skip and a packaging failure. Both release-g10 tests passed on rerun. Live provider and native group chat acceptance remain open.
+
 ### 2026-12-29 • Native single-character restart and cancellation
 
 Supersedes preview evidence below. Multihog standalone main cec96fb, Node 24.24, isolated SQLite profile. Chromium loaded the native extension, created Lin Yue at White Jade Academy and reopened revision 1 after a server restart with 180 HP and 100 Qi. An early attempt during startup reported a campaign loading error. The post-startup rerun loaded one launcher and the saved campaign. An explicitly emitted server-owned event produced the read-only slot. Aborting cleared both context and status. Newer turns survive late aborts. Standard ST and server-owned turns share the same guarded lifecycle. No schema change.
