@@ -115,6 +115,14 @@ def exercise(page):
     page.wait_for_function("document.querySelector('#jianghu-state').textContent.includes('Rev 3')")
     page.wait_for_function("async () => (await turn())[0]?.[1].includes('MEDITATE')")
     assert not page.locator('#jh-turn-review').is_visible()
+    page.locator('#jh-retreat').evaluate('(e)=>e.open=true')
+    page.locator('#jh-retreat-target').fill('20')
+    page.locator('#jh-retreat-run').click()
+    page.wait_for_function("!document.querySelector('#jh-retreat-run').disabled")
+    report=page.locator('#jh-retreat-result').text_content()
+    assert 'Sessions 3' in report and '20%' in report and 'Time +3' in report,report
+    assert 'Rev 6' in page.locator('#jianghu-state').text_content()
+    assert 'Cultivation 20%' in page.evaluate('turn()')[0][1]
     page.evaluate("""() => {
         __JH_ST_CONTEXT.chatId='other';
         __JH_ST_CONTEXT.chatMetadata={};

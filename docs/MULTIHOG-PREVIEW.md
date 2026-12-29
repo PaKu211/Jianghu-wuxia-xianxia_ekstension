@@ -11,6 +11,10 @@ Based on Jianghu 0.60.13-alpha.1. Tested against the narrator composer in Multih
 5. Kirim “Di mana aku berada dan bagaimana kondisi qi-ku?” Bandingkan jawaban dengan data di panel. Lakukan Wait di panel, periksa perubahan revisi, lalu kirim pesan lagi. Teks bebas saja belum menjalankan perintah mekanis Jianghu.
 6. Pada peta, Your location menunjukkan posisi karakter. Inspecting menunjukkan tempat yang dipilih. Recenter membersihkan filter dan memusatkan kembali peta.
 
+## Latihan sampai target
+
+Buka Cultivation · train to a target di bawah status karakter. Masukkan persentase tujuan dan pilih Train offline. Untuk menjeda, pilih Stop after session. Sesi yang selesai tetap tersimpan. Target adalah ambang, sehingga sesi terakhir dapat melampaui angka pilihan hingga maksimal 100%. Tiap sesi memakai aturan meditasi dunia, termasuk perubahan waktu dan efek lokasi. Saat ada gangguan yang tercatat pada hasil aksi, progres terhenti atau karakter terluka, periksa hasil sebelum melanjutkan. Breakthrough dilakukan terpisah. Aksi panel ini tersimpan sebagai tindakan manual.
+
 ## Aksi dari percakapan
 
 Setelah berbagi konteks aktif, kirim satu aksi sebagai pesan pemain. Contoh yang didukung termasuk “Aku duduk bersila dan bermeditasi.”, “Aku menunggu 2 giliran.” dan “Aku mencoba menembus ranah.” Tanda bintang untuk narasi juga diterima.

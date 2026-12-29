@@ -1,3 +1,4 @@
+import {retreatStop} from './ui/retreat.js';
 import {quickIntent,turnPreview} from './ai/quick-intent.js';
 import {parseNarrativePreferences} from './world/narrative-preferences.js';
 import {requestEventDesigner} from './ai/event-designer.js';
@@ -141,6 +142,7 @@ function syncGMControls(){
       }).catch(()=>{ /* Unavailable or already consumed turns stay hidden. */ });
     }
   }
+  const train=qs('jh-retreat-run');if(train)train.disabled=disabled;
   syncPlanControls(disabled);
 }
 /** @type {UIControls|null} */
@@ -179,6 +181,12 @@ function activate(){
    </div>
    <button type="button" class="jh-primary" id="jh-turn-review" hidden>Review last turn</button>
    <div id="jianghu-state"></div>
+   <details id="jh-retreat"><summary>Cultivation · train to a target</summary>
+    <label>Target progress (%) <input id="jh-retreat-target" type="number" min="1" max="100" step="1" value="100"></label>
+    <p class="jh-muted">Each session advances world time and saves separately. Stops at the target or an interruption. Breakthrough stays manual.</p>
+    <div class="jh-btns"><button type="button" id="jh-retreat-run">Train offline</button><button type="button" id="jh-retreat-stop" disabled>Stop after session</button></div>
+    <p role="status" id="jh-retreat-result"></p>
+   </details>
    <details id="jh-character-setup"><summary>Create a character · choose your story</summary>
    <p class="jh-muted">Begin at the story’s actual location with its items, chosen traits and skills. Review the starting resources before creating your character.</p>
    <label>Character name <input id="jh-character-name" type="text" value="Jianghu Wanderer" maxlength="60" autocomplete="off"></label>
@@ -485,6 +493,8 @@ function activate(){
   control('jh-optimize-save').addEventListener('click',optimizeSaveHistory);
   control('jh-import').addEventListener('click',()=>control('jh-file').click());
   control('jh-file').addEventListener('change',importCampaign);
+  control('jh-retreat-run').addEventListener('click',runRetreat);
+  control('jh-retreat-stop').addEventListener('click',()=>{stopRetreat=true;});
   control('jh-turn-review').addEventListener('click',async()=>{
     const host=active;
     if(!preferences.enabled||!host||!Array.isArray(host.context?.chat)||hostBusy())return;
@@ -591,7 +601,7 @@ const hostLifecycle=new HostLifecycle({
     // Pending input is not in chat yet. Never treat the preceding message as a new query.
     await narratorBridge.server(type,options,dryRun,guard=>stageNarrator([],type,guard));
   },
-  onChatChanged:()=>{narratorStatus(preferences.enabled?'Chat changed · waiting for next turn':'Narrator context off');session.invalidate();clearNarrativeDrafts();control('jh-native-download').disabled=true;control('jh-native-report').hidden=true;control('jh-narrative-note').value='';control('jh-narrative-confirm').checked=false;abortGMRequest();clearPrompt();gmHandoff='';clearChatDraft({clearInput:true});clearGMReview();record=null;active=null;repo=null;chatGuard=null;guardStatus=null;render();status('Chat changed. Checking campaign…');if(!panel()?.hidden||preferences.enabled)void reload();},
+  onChatChanged:()=>{stopRetreat=true;control('jh-retreat-result').textContent='';narratorStatus(preferences.enabled?'Chat changed · waiting for next turn':'Narrator context off');session.invalidate();clearNarrativeDrafts();control('jh-native-download').disabled=true;control('jh-native-report').hidden=true;control('jh-narrative-note').value='';control('jh-narrative-confirm').checked=false;abortGMRequest();clearPrompt();gmHandoff='';clearChatDraft({clearInput:true});clearGMReview();record=null;active=null;repo=null;chatGuard=null;guardStatus=null;render();status('Chat changed. Checking campaign…');if(!panel()?.hidden||preferences.enabled)void reload();},
   onMessageChanged:event=>{
     if(event==='MESSAGE_RECEIVED'&&preferences.enabled)narratorStatus('Host received a message · model use of context unverified');
     abortGMRequest();clearPrompt();if((!panel()?.hidden||preferences.enabled)&&!gmPending&&!actionPending)void reload();},
@@ -869,6 +879,42 @@ async function action(kind,payload,actorId='pc_001'){
     render();if(kind==='WORLD_EXPEDITION_TRAVEL'||kind==='EXPEDITION_TRAVEL'||kind==='TRAVEL_LOCATION'||kind==='WALK_LOCATION'||kind==='CHARACTER_CREATE'||kind==='CHARACTER_CREATE_V2'||kind==='CHARACTER_DEPART')worldMap?.followPlayer();else worldMap?.refresh();status(`${result.receipt.summary} (revision ${result.revision})`);
   }catch(e){if(session.isCurrent(actionEpoch)){status(errorMessage(e),true);await reload();}}
   finally{actionPending=false;for(const button of (panel()?ownedButtons(control('jianghu-panel'),'#jh-actions button'):[]))button.disabled=!record||gmPending;if(record)render();}
+}
+let stopRetreat=false;
+async function runRetreat(){
+  if(!record||!repo||!active||!chatGuard||actionPending||gmPending||hostBusy()||session.loadingTicket||session.suspended)return;
+  const target=control('jh-retreat-target').valueAsNumber,initial=record.state,epoch=session.epoch;
+  const output=control('jh-retreat-result'),stop=control('jh-retreat-stop'),field=control('jh-retreat-target');
+  const store=repo,scope=active,manager=chatGuard;
+  const current=()=>session.isCurrent(epoch)&&scope===active&&store===repo&&manager===chatGuard;
+  const reason=retreatStop(initial,target);if(reason){output.textContent=reason;return;}
+  let count=0,note='';
+  stopRetreat=false;actionPending=true;stop.disabled=false;field.disabled=true;
+  clearPrompt();clearGMReview();render();
+  try{
+    while(current()&&record&&!stopRetreat&&!hostBusy()){
+      const before=record.state,pc=before.actors.pc_001;
+      note=retreatStop(before,target);if(note)break;
+      const outcome=await dispatchManual({repo:store,state:before,actorId:'pc_001',kind:'MEDITATE',payload:{},
+        commandId:newId('cmd'),isCurrent:current,reconcile:async()=>await syncGuardBeforeMutation()&&!stopRetreat&&!hostBusy()&&record?.state===before});
+      if(!outcome||!current())break;
+      if(!outcome.ok){note=outcome.code;break;}
+      record=outcome.saved;count++;
+      const next=record.state,p=next.actors.pc_001;
+      output.textContent=`Sessions ${count} · ${p.cultivationProgress}% · Qi ${p.qi} · Time +${next.logicalTick-initial.logicalTick}`;
+      if(next.revision!==before.revision+1||p.hp<pc.hp||!p.alive||p.locationId!==pc.locationId||p.areaId!==pc.areaId||p.realmId!==pc.realmId||outcome.result.receipt.summary!=='Meditated'){
+        note='Paused · '+outcome.result.receipt.summary;break;
+      }
+      if(p.cultivationProgress<=pc.cultivationProgress){note='Progress stalled.';break;}
+      note=retreatStop(next,target);if(note)break;
+      await new Promise(resolve=>setTimeout(resolve,0));
+    }
+    if(current())output.textContent=(count?output.textContent+' · ':'')+(note||'Training paused.');
+  }catch(e){if(current()){output.textContent=errorMessage(e);await reload();}}
+  finally{
+    actionPending=false;stop.disabled=true;field.disabled=false;
+    if(session.mounted&&!session.suspended){render();worldMap?.refresh();}
+  }
 }
 async function refreshArchivedBranchList(){
   if(!chatGuard)return;

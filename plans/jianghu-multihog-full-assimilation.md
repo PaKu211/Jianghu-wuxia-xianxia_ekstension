@@ -181,6 +181,10 @@ Planning research only. No source code copied, no repo history changed, no depen
 
 This addendum supersedes only the workspace and execution-state snapshot above. Preserve the original roadmap phases, assumptions, and release gates as historical planning context.
 
+### 2026-12-29 • Target-based offline cultivation
+
+RC3 runs the existing manual MEDITATE command to a chosen threshold. Each session uses the existing local rules and journal. No automatic breakthrough or model request. Interruptions preserve committed sessions. The last verified meditation includes progress in narrator context. The White Jade browser fixture advances 5% to 20% in three sessions and checks the next turn. See tests/cultivation-retreat.test.js and tests/multihog-narrator-ui.py. Provider output and group chat remain open.
+
 ### 2026-12-29 • Review a narrated action from chat
 
 RC2 adds a launcher badge and a Review last turn shortcut for single explicit English and Indonesian meditation, wait and breakthrough attempts while sharing is enabled. The shortcut uses a local parser and the existing anchored review. Only confirmation commits. Time, HP, Qi and cultivation changes come from the actual dry run. No save migration. See [examples](../docs/MULTIHOG-PREVIEW.md).
